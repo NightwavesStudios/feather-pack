@@ -1,11 +1,12 @@
-import type { Category, GearItem, Pack } from "../types";
+import type { Activity, Category, Gear, GearItem, Pack } from "../types";
 import { createId } from "./ids";
 
-export function makePack(name = "Untitled pack"): Pack {
+export function makePack(name = "Untitled pack", activity: Activity = "backpacking"): Pack {
   return {
     id: createId("pack"),
     name,
     createdAt: Date.now(),
+    activity,
     categories: [makeCategory("Gear")],
   };
 }
@@ -14,8 +15,34 @@ export function makeCategory(name = "New category"): Category {
   return { id: createId("cat"), name, items: [] };
 }
 
-export function makeItem(name: string, grams = 0, qty = 1): GearItem {
-  return { id: createId("item"), name, grams, qty, worn: false, consumable: false };
+export function makeGear(
+  name: string,
+  grams = 0,
+  category = "Uncategorised",
+  activities: Activity[] = ["other"],
+  owned = true,
+): Gear {
+  return {
+    id: createId("gear"),
+    name,
+    grams,
+    category,
+    activities: activities.length > 0 ? [...new Set(activities)] : ["other"],
+    owned,
+  };
+}
+
+/** A pack occurrence that points at a locker record. */
+export function makeItemForGear(gear: Gear, qty = 1): GearItem {
+  return {
+    id: createId("item"),
+    gearId: gear.id,
+    name: gear.name,
+    grams: gear.grams,
+    qty,
+    worn: false,
+    consumable: false,
+  };
 }
 
 export function clonePack(pack: Pack, name?: string): Pack {
@@ -23,6 +50,7 @@ export function clonePack(pack: Pack, name?: string): Pack {
     id: createId("pack"),
     name: name ?? `${pack.name} copy`,
     createdAt: Date.now(),
+    activity: pack.activity,
     categories: pack.categories.map((category) => ({
       id: createId("cat"),
       name: category.name,

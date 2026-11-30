@@ -1,12 +1,13 @@
 import { useRef, useState, type DragEvent, type FormEvent } from "react";
-import type { Category, CategoryDrop, DragState, GearItem, ItemDrop, Unit } from "../types";
+import type { Category, CategoryDrop, DragState, Gear, GearItem, ItemDrop, Unit } from "../types";
 import { formatWeight, parseWeight, unitSuffix } from "../lib/weight";
-import { ChevronDownIcon, GripIcon, PlusIcon, TrashIcon } from "./icons";
+import { CheckIcon, ChevronDownIcon, GripIcon, PlusIcon, TrashIcon } from "./icons";
 import { WeightInput } from "./WeightInput";
 
 interface CategoryCardProps {
   category: Category;
   categories: Category[];
+  gearById: Map<string, Gear>;
   unit: Unit;
   drag: DragState | null;
   itemDrop: ItemDrop | null;
@@ -24,11 +25,13 @@ interface CategoryCardProps {
   onCategoryHover: (after: boolean) => void;
   onCategoryDrop: () => void;
   onDragEnd: () => void;
+  onToggleOwned: (gearId: string) => void;
 }
 
 export function CategoryCard({
   category,
   categories,
+  gearById,
   unit,
   drag,
   itemDrop,
@@ -46,6 +49,7 @@ export function CategoryCard({
   onCategoryHover,
   onCategoryDrop,
   onDragEnd,
+  onToggleOwned,
 }: CategoryCardProps) {
   const count = category.items.reduce((sum, item) => sum + item.qty, 0);
   const weight = category.items.reduce((sum, item) => sum + item.grams * item.qty, 0);
@@ -123,10 +127,13 @@ export function CategoryCard({
       </header>
 
       <ul className="item-list">
-        {category.items.map((item) => (
+        {category.items.map((item) => {
+          const record = gearById.get(item.gearId);
+          const owned = record?.owned ?? true;
+          return (
           <li
             key={item.id}
-            className={`item-row${
+            className={`item-row${owned ? "" : " is-needed"}${
               drag?.kind === "item" && itemDrop?.categoryId === category.id && itemDrop.beforeId === item.id
                 ? " is-drop-before"
                 : ""
@@ -160,6 +167,25 @@ export function CategoryCard({
             >
               <GripIcon size={13} />
             </span>
+
+            <button
+              type="button"
+              className={`gear-state${owned ? " owned" : " needed"}`}
+              aria-pressed={owned}
+              aria-label={
+                owned
+                  ? `Mark ${item.name || "item"} as needed`
+                  : `Mark ${item.name || "item"} as owned`
+              }
+              title={owned ? "In your locker — click to mark as needed" : "Still needed"}
+              onClick={() => {
+                if (record) onToggleOwned(record.id);
+              }}
+              disabled={!record}
+            >
+              {owned ? <CheckIcon size={12} /> : <span className="gear-state-dot" />}
+              <span className="gear-state-label">{owned ? "Have" : "Need"}</span>
+            </button>
 
             <input
               className="item-name"
@@ -237,7 +263,8 @@ export function CategoryCard({
               <TrashIcon size={14} />
             </button>
           </li>
-        ))}
+          );
+        })}
       </ul>
 
       <AddItemForm

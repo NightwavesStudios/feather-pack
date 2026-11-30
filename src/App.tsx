@@ -1,15 +1,39 @@
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import type { Category, CategoryDrop, DragState, GearItem, ItemDrop, Library, Pack, Unit } from "./types";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import type {
+  Activity,
+  Category,
+  CategoryDrop,
+  DragState,
+  Gear,
+  GearDraft,
+  GearItem,
+  ItemDrop,
+  Library,
+  Pack,
+  Unit,
+} from "./types";
+import { ACTIVITIES, isActivity } from "./lib/activities";
+import { packReadiness } from "./lib/gear";
 import { packTotals } from "./lib/weight";
-import { clonePack, makeCategory, makeItem, makePack } from "./lib/factories";
-import { downloadBackup, loadLibrary, mergePacks, readBackupFile, saveLibrary } from "./lib/library";
+import { clonePack, makeCategory, makeGear, makeItemForGear, makePack } from "./lib/factories";
+import { downloadBackup, loadLibrary, mergeBundle, readBackupFile, saveLibrary } from "./lib/library";
 import { buildShareUrl, clearSharedParam, readSharedPack } from "./lib/share";
-import { Sidebar } from "./components/Sidebar";
+import { Sidebar, type WorkspaceView } from "./components/Sidebar";
 import { Summary } from "./components/Summary";
 import { CategoryCard } from "./components/CategoryCard";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { ShareDialog } from "./components/ShareDialog";
-import { CopyIcon, FeatherMark, PlusIcon, ShareIcon, TrashIcon } from "./components/icons";
+import { GearLocker } from "./components/GearLocker";
+import { LockerPicker } from "./components/LockerPicker";
+import { PackReadiness } from "./components/PackReadiness";
+import {
+  ChevronDownIcon,
+  CopyIcon,
+  FeatherMark,
+  PlusIcon,
+  ShareIcon,
+  TrashIcon,
+} from "./components/icons";
 
 interface ConfirmState {
   title: string;
@@ -19,42 +43,54 @@ interface ConfirmState {
 }
 
 export default function App() {
-  const sharedPackRef = useRef<Pack | null>(null);
+  const hadSharedPack = useRef(false);
   const [library, setLibrary] = useState<Library>(() => {
     const base = loadLibrary();
     const shared = readSharedPack();
-    sharedPackRef.current = shared;
     if (!shared) return base;
 
-    const existing = base.packs.some((pack) => pack.id === shared.id);
-    return {
-      ...base,
-      packs: existing
-        ? base.packs.map((pack) => (pack.id === shared.id ? shared : pack))
-        : [shared, ...base.packs],
-      activePackId: shared.id,
-    };
+    hadSharedPack.current = true;
+    const merged = mergeBundle(
+      base,
+      { packs: [shared.pack], gear: shared.gear },
+      false,
+    );
+    return { ...merged.library, activePackId: shared.pack.id };
   });
+  const [view, setView] = useState<WorkspaceView>("packs");
   const [drag, setDrag] = useState<DragState | null>(null);
   const [itemDrop, setItemDrop] = useState<ItemDrop | null>(null);
   const [categoryDrop, setCategoryDrop] = useState<CategoryDrop | null>(null);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
-  const [toast, setToast] = useState<string | null>(() => (sharedPackRef.current ? "Shared pack loaded" : null));
+  const [toast, setToast] = useState<string | null>(() =>
+    hadSharedPack.current ? "Shared pack loaded" : null,
+  );
   const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const titleRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const activePack = library.packs.find((pack) => pack.id === library.activePackId) ?? library.packs[0] ?? null;
   const totals = activePack ? packTotals(activePack) : { base: 0, worn: 0, consumable: 0, total: 0, count: 0 };
+  const gearById = useMemo(() => new Map(library.gear.map((entry) => [entry.id, entry])), [library.gear]);
+  const readiness = useMemo(
+    () => (activePack ? packReadiness(activePack, gearById) : null),
+    [activePack, gearById],
+  );
 
   useEffect(() => {
     saveLibrary(library);
   }, [library]);
 
   useEffect(() => {
-    document.title = activePack ? `${activePack.name || "Untitled pack"} · Feather` : "Feather — pack lighter";
-  }, [activePack]);
+    document.title =
+      view === "gear"
+        ? "Gear locker · Feather"
+        : activePack
+          ? `${activePack.name || "Untitled pack"} · Feather`
+          : "Feather — gear tracker & pack planner";
+  }, [activePack, view]);
 
   useEffect(() => {
     if (!toast) return;
@@ -84,11 +120,15 @@ export default function App() {
 
   const setUnit = (unit: Unit) => setLibrary((current) => ({ ...current, unit }));
 
-  const selectPack = (id: string) => setLibrary((current) => ({ ...current, activePackId: id }));
+  const selectPack = (id: string) => {
+    setLibrary((current) => ({ ...current, activePackId: id }));
+    setView("packs");
+  };
 
   const createPack = () => {
-    const pack = makePack("Untitled pack");
+    const pack = makePack("Untitled pack", "backpacking");
     setLibrary((current) => ({ ...current, packs: [pack, ...current.packs], activePackId: pack.id }));
+    setView("packs");
     window.setTimeout(() => {
       titleRef.current?.focus();
       titleRef.current?.select();
@@ -98,6 +138,11 @@ export default function App() {
   const renamePack = (name: string) => {
     if (!activePack) return;
     mutatePack(activePack.id, (pack) => ({ ...pack, name }));
+  };
+
+  const setPackActivity = (activity: Activity) => {
+    if (!activePack) return;
+    mutatePack(activePack.id, (pack) => ({ ...pack, activity }));
   };
 
   const duplicatePack = () => {
@@ -114,7 +159,7 @@ export default function App() {
 
   const openShare = () => {
     if (!activePack) return;
-    setShareUrl(buildShareUrl(activePack));
+    setShareUrl(buildShareUrl(activePack, library.gear));
   };
 
   const copyShareLink = async () => {
@@ -133,7 +178,7 @@ export default function App() {
     const packId = activePack.id;
     setConfirm({
       title: "Delete this pack?",
-      message: `“${activePack.name || "Untitled pack"}” and all of its gear will be removed from this browser. This can't be undone.`,
+      message: `“${activePack.name || "Untitled pack"}” and its packing list will be deleted. Your gear stays in the locker.`,
       confirmLabel: "Delete pack",
       action: () => {
         setLibrary((current) => {
@@ -171,7 +216,7 @@ export default function App() {
       title: "Delete category?",
       message:
         count > 0
-          ? `“${category.name || "Untitled category"}” and its ${count} ${count === 1 ? "item" : "items"} will be removed from this pack.`
+          ? `“${category.name || "Untitled category"}” and its ${count} ${count === 1 ? "item" : "items"} will be removed from this pack. The gear stays in your locker.`
           : `“${category.name || "Untitled category"}” will be removed from this pack.`,
       confirmLabel: "Delete category",
       action: () => {
@@ -184,20 +229,223 @@ export default function App() {
     });
   };
 
+  const addGear = (draft: GearDraft) => {
+    const gear = makeGear(draft.name, draft.grams, draft.category, draft.activities, draft.owned);
+    setLibrary((current) => ({ ...current, gear: [gear, ...current.gear] }));
+    notify("Gear added to locker");
+  };
+
+  const updateGear = (gearId: string, patch: Partial<Gear>) => {
+    setLibrary((current) => {
+      const nextGear = current.gear.map((entry) =>
+        entry.id === gearId ? { ...entry, ...patch } : entry,
+      );
+      if (patch.name === undefined && patch.grams === undefined) {
+        return { ...current, gear: nextGear };
+      }
+
+      const nextPacks = current.packs.map((pack) => ({
+        ...pack,
+        categories: pack.categories.map((category) => ({
+          ...category,
+          items: category.items.map((item) =>
+            item.gearId === gearId
+              ? {
+                  ...item,
+                  ...(patch.name !== undefined ? { name: patch.name } : {}),
+                  ...(patch.grams !== undefined ? { grams: patch.grams } : {}),
+                }
+              : item,
+          ),
+        })),
+      }));
+
+      return { ...current, gear: nextGear, packs: nextPacks };
+    });
+  };
+
+  const toggleGearOwned = (gearId: string) => {
+    setLibrary((current) => ({
+      ...current,
+      gear: current.gear.map((entry) =>
+        entry.id === gearId ? { ...entry, owned: !entry.owned } : entry,
+      ),
+    }));
+  };
+
+  const requestDeleteGear = (gear: Gear) => {
+    const usedIn = library.packs.filter((pack) =>
+      pack.categories.some((category) => category.items.some((item) => item.gearId === gear.id)),
+    );
+    setConfirm({
+      title: "Delete this gear?",
+      message:
+        usedIn.length > 0
+          ? `“${gear.name}” is used in ${usedIn.length} ${usedIn.length === 1 ? "pack" : "packs"}. Deleting it also removes it from ${usedIn.length === 1 ? "that pack" : "those packs"}.`
+          : `“${gear.name}” will be removed from your gear locker.`,
+      confirmLabel: "Delete gear",
+      action: () => {
+        setLibrary((current) => ({
+          ...current,
+          gear: current.gear.filter((entry) => entry.id !== gear.id),
+          packs: current.packs.map((pack) => ({
+            ...pack,
+            categories: pack.categories.map((category) => ({
+              ...category,
+              items: category.items.filter((item) => item.gearId !== gear.id),
+            })),
+          })),
+        }));
+        notify("Gear deleted");
+      },
+    });
+  };
+
   const addItem = (categoryId: string, name: string, grams: number) => {
     if (!activePack) return;
-    mutateCategory(activePack.id, categoryId, (category) => ({
-      ...category,
-      items: [...category.items, makeItem(name, grams)],
-    }));
+    const packId = activePack.id;
+    setLibrary((current) => {
+      const pack = current.packs.find((entry) => entry.id === packId);
+      const category = pack?.categories.find((entry) => entry.id === categoryId);
+      if (!pack || !category) return current;
+
+      let record = current.gear.find(
+        (entry) => entry.name.trim().toLowerCase() === name.trim().toLowerCase() && entry.grams === grams,
+      );
+      let nextGear = current.gear;
+      if (!record) {
+        record = makeGear(
+          name,
+          grams,
+          category.name.trim() || "Uncategorised",
+          [pack.activity],
+          true,
+        );
+        nextGear = [record, ...current.gear];
+      } else if (!record.activities.includes(pack.activity)) {
+        const updated = { ...record, activities: [...record.activities, pack.activity] };
+        nextGear = current.gear.map((entry) => (entry.id === updated.id ? updated : entry));
+        record = updated;
+      }
+
+      const item = makeItemForGear(record);
+      return {
+        ...current,
+        gear: nextGear,
+        packs: current.packs.map((entry) =>
+          entry.id === packId
+            ? {
+                ...entry,
+                categories: entry.categories.map((entryCategory) =>
+                  entryCategory.id === categoryId
+                    ? { ...entryCategory, items: [...entryCategory.items, item] }
+                    : entryCategory,
+                ),
+              }
+            : entry,
+        ),
+      };
+    });
+  };
+
+  const addItemsFromLocker = (gearIds: string[]) => {
+    if (!activePack) return;
+    const existingIds = new Set(
+      activePack.categories.flatMap((category) => category.items.map((item) => item.gearId)),
+    );
+    const additions = gearIds
+      .map((id) => library.gear.find((entry) => entry.id === id))
+      .filter((entry): entry is Gear => entry !== undefined && !existingIds.has(entry.id));
+
+    if (additions.length === 0) {
+      setPickerOpen(false);
+      notify("Those items are already in this pack");
+      return;
+    }
+
+    setLibrary((current) => {
+      const pack = current.packs.find((entry) => entry.id === activePack.id);
+      if (!pack) return current;
+      const categories = pack.categories.map((category) => ({
+        ...category,
+        items: [...category.items],
+      }));
+
+      for (const record of additions) {
+        if (categories.some((category) => category.items.some((item) => item.gearId === record.id))) {
+          continue;
+        }
+        let category = categories.find(
+          (entry) => entry.name.trim().toLowerCase() === record.category.trim().toLowerCase(),
+        );
+        if (!category) {
+          category = makeCategory(record.category);
+          categories.push(category);
+        }
+        category.items.push(makeItemForGear(record));
+      }
+
+      return {
+        ...current,
+        packs: current.packs.map((entry) =>
+          entry.id === pack.id ? { ...entry, categories } : entry,
+        ),
+      };
+    });
+
+    setPickerOpen(false);
+    notify(`Added ${additions.length} ${additions.length === 1 ? "item" : "items"} from your locker`);
   };
 
   const updateItem = (categoryId: string, itemId: string, patch: Partial<GearItem>) => {
     if (!activePack) return;
-    mutateCategory(activePack.id, categoryId, (category) => ({
-      ...category,
-      items: category.items.map((item) => (item.id === itemId ? { ...item, ...patch } : item)),
-    }));
+    const packId = activePack.id;
+    setLibrary((current) => {
+      const pack = current.packs.find((entry) => entry.id === packId);
+      const category = pack?.categories.find((entry) => entry.id === categoryId);
+      const target = category?.items.find((entry) => entry.id === itemId);
+      if (!pack || !target) return current;
+
+      const gearId = target.gearId;
+      const nextGear =
+        gearId && (patch.name !== undefined || patch.grams !== undefined)
+          ? current.gear.map((entry) =>
+              entry.id === gearId
+                ? {
+                    ...entry,
+                    ...(patch.name !== undefined ? { name: patch.name } : {}),
+                    ...(patch.grams !== undefined ? { grams: patch.grams } : {}),
+                  }
+                : entry,
+            )
+          : current.gear;
+
+      const nextPacks = current.packs.map((entry) => ({
+        ...entry,
+        categories: entry.categories.map((entryCategory) => ({
+          ...entryCategory,
+          items: entryCategory.items.map((item) => {
+            if (
+              entry.id === packId &&
+              entryCategory.id === categoryId &&
+              item.id === itemId
+            ) {
+              return { ...item, ...patch };
+            }
+            if (gearId && item.gearId === gearId) {
+              return {
+                ...item,
+                ...(patch.name !== undefined ? { name: patch.name } : {}),
+                ...(patch.grams !== undefined ? { grams: patch.grams } : {}),
+              };
+            }
+            return item;
+          }),
+        })),
+      }));
+
+      return { ...current, gear: nextGear, packs: nextPacks };
+    });
   };
 
   const deleteItem = (categoryId: string, itemId: string) => {
@@ -310,25 +558,27 @@ export default function App() {
   const handleUpload = async (file: File) => {
     try {
       const imported = readBackupFile(await file.text());
-      const { added, updated } = mergePacks(library.packs, imported);
-      const first = imported[0];
-
-      setLibrary((current) => {
-        const merged = mergePacks(current.packs, imported);
-        return {
-          ...current,
-          packs: merged.packs,
-          activePackId: first ? first.id : current.activePackId,
-        };
+      const merged = mergeBundle(library, imported, true);
+      const first = imported.packs[0];
+      setLibrary({
+        ...merged.library,
+        activePackId: first ? first.id : merged.library.activePackId,
       });
+      setView(first ? "packs" : "gear");
 
-      const detail =
-        added > 0 && updated > 0
-          ? `${added} new, ${updated} updated`
-          : updated > 0
-            ? `${updated} updated`
-            : `${added} new`;
-      notify(`Restored ${imported.length} ${imported.length === 1 ? "pack" : "packs"} · ${detail}`);
+      const parts = [
+        imported.packs.length > 0
+          ? `${imported.packs.length} ${imported.packs.length === 1 ? "pack" : "packs"}`
+          : "",
+        imported.gear.length > 0
+          ? `${imported.gear.length} gear ${imported.gear.length === 1 ? "item" : "items"}`
+          : "",
+      ].filter(Boolean);
+      const details = [
+        merged.addedPacks > 0 ? `${merged.addedPacks} new` : "",
+        merged.updatedPacks > 0 ? `${merged.updatedPacks} updated` : "",
+      ].filter(Boolean);
+      notify(`Restored ${parts.join(" and ")}${details.length ? ` · ${details.join(", ")}` : ""}`);
     } catch (error) {
       notify(error instanceof Error ? error.message : "Couldn't read that backup.");
     }
@@ -345,10 +595,14 @@ export default function App() {
       <div className="app">
         <Sidebar
           packs={library.packs}
+          gear={library.gear}
           activePackId={activePack?.id ?? null}
+          view={view}
           unit={library.unit}
           onSelect={selectPack}
           onCreate={createPack}
+          onShowPacks={() => setView("packs")}
+          onShowGear={() => setView("gear")}
           onUnitChange={setUnit}
           onDownload={handleDownload}
           onUpload={() => fileInputRef.current?.click()}
@@ -356,11 +610,43 @@ export default function App() {
 
         <main className="main">
           <div className="main-inner">
-            {activePack ? (
+            {view === "gear" ? (
+              <GearLocker
+                gear={library.gear}
+                packs={library.packs}
+                unit={library.unit}
+                defaultActivity={activePack?.activity ?? "backpacking"}
+                onAdd={addGear}
+                onUpdate={updateGear}
+                onDelete={requestDeleteGear}
+              />
+            ) : activePack ? (
               <>
                 <header className="topbar">
                   <div className="topbar-title">
-                    <span className="eyebrow">Packing list</span>
+                    <div className="eyebrow-row">
+                      <span className="eyebrow">Packing list</span>
+                      <span className="eyebrow-sep" aria-hidden="true">
+                        ·
+                      </span>
+                      <label className="activity-picker" title="Adventure type">
+                        <span className="activity-dot" aria-hidden="true" />
+                        <select
+                          value={activePack.activity}
+                          onChange={(event) => {
+                            if (isActivity(event.target.value)) setPackActivity(event.target.value);
+                          }}
+                          aria-label="Adventure type"
+                        >
+                          {ACTIVITIES.map((activity) => (
+                            <option key={activity.id} value={activity.id}>
+                              {activity.label}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDownIcon size={9} />
+                      </label>
+                    </div>
                     <input
                       ref={titleRef}
                       className="pack-title"
@@ -406,12 +692,21 @@ export default function App() {
 
                 <Summary totals={totals} unit={library.unit} />
 
+                {readiness && (
+                  <PackReadiness
+                    readiness={readiness}
+                    unit={library.unit}
+                    onAddFromLocker={() => setPickerOpen(true)}
+                  />
+                )}
+
                 <div className="categories">
                   {activePack.categories.map((category) => (
                     <CategoryCard
                       key={category.id}
                       category={category}
                       categories={activePack.categories}
+                      gearById={gearById}
                       unit={library.unit}
                       drag={drag}
                       itemDrop={itemDrop}
@@ -431,6 +726,7 @@ export default function App() {
                       onCategoryHover={(after) => hoverCategory(category.id, after)}
                       onCategoryDrop={() => dropCategory(activePack.id, category.id)}
                       onDragEnd={endDrag}
+                      onToggleOwned={toggleGearOwned}
                     />
                   ))}
                 </div>
@@ -441,7 +737,8 @@ export default function App() {
                 </button>
 
                 <p className="app-foot">
-                  Feather saves every change in this browser. Download a backup before switching devices.
+                  Feather saves your locker and every pack in this browser. Download a backup before
+                  switching devices.
                 </p>
               </>
             ) : (
@@ -450,11 +747,20 @@ export default function App() {
                   <FeatherMark size={34} />
                 </span>
                 <h1>No packs yet</h1>
-                <p>Start a packing list, weigh your gear, and watch the base weight fall.</p>
-                <button type="button" className="btn primary" onClick={createPack}>
-                  <PlusIcon size={15} />
-                  Create a pack
-                </button>
+                <p>
+                  {library.gear.length > 0
+                    ? "Your gear is safe in the locker. Build a pack around your next trip."
+                    : "Add your gear to the locker, then build packs around every kind of adventure."}
+                </p>
+                <div className="empty-actions">
+                  <button type="button" className="btn primary" onClick={createPack}>
+                    <PlusIcon size={15} />
+                    Create a pack
+                  </button>
+                  <button type="button" className="btn" onClick={() => setView("gear")}>
+                    Open gear locker
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -481,6 +787,16 @@ export default function App() {
           url={shareUrl}
           onClose={() => setShareUrl(null)}
           onCopy={() => void copyShareLink()}
+        />
+      )}
+
+      {pickerOpen && activePack && (
+        <LockerPicker
+          pack={activePack}
+          gear={library.gear}
+          unit={library.unit}
+          onAdd={addItemsFromLocker}
+          onClose={() => setPickerOpen(false)}
         />
       )}
 

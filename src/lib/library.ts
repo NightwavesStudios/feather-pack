@@ -1,21 +1,14 @@
-import type { Category, GearItem, Library, Pack, Unit } from "../types";
+import type { Activity, Category, Gear, GearBundle, GearItem, Library, Pack, Unit } from "../types";
+import { inferActivity, isActivity, normalizeActivities } from "./activities";
+import { makeGear } from "./factories";
+import { ensurePackGear, gearKey } from "./gear";
 import { createId } from "./ids";
-import { seedPacks } from "./seed";
+import { seedLibrary } from "./seed";
 
 const STORAGE_KEY = "feather.library.v1";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function starterLibrary(): Library {
-  const packs = seedPacks();
-  return {
-    version: 1,
-    unit: "metric",
-    activePackId: packs[0]?.id ?? null,
-    packs,
-  };
 }
 
 function normalizeItem(raw: unknown): GearItem | null {
@@ -32,6 +25,7 @@ function normalizeItem(raw: unknown): GearItem | null {
 
   return {
     id: typeof raw.id === "string" ? raw.id : createId("item"),
+    gearId: typeof raw.gearId === "string" ? raw.gearId : "",
     name: name.trim(),
     grams,
     qty,
@@ -53,16 +47,59 @@ function normalizeCategory(raw: unknown): Category | null {
   };
 }
 
+export function normalizeGear(raw: unknown): Gear | null {
+  if (!isRecord(raw)) return null;
+  const name = typeof raw.name === "string" ? raw.name : "";
+  if (!name.trim()) return null;
+
+  const grams = typeof raw.grams === "number" && Number.isFinite(raw.grams)
+    ? Math.max(0, Math.round(raw.grams))
+    : 0;
+  const activities = normalizeActivities(raw.activities);
+
+  return {
+    id: typeof raw.id === "string" ? raw.id : createId("gear"),
+    name: name.trim(),
+    grams,
+    category:
+      typeof raw.category === "string" && raw.category.trim()
+        ? raw.category.trim()
+        : "Uncategorised",
+    activities: activities.length > 0 ? activities : ["other"],
+    owned: raw.owned !== false,
+  };
+}
+
 export function normalizePack(raw: unknown): Pack | null {
   if (!isRecord(raw)) return null;
+  const name = typeof raw.name === "string" && raw.name.trim() ? raw.name.trim() : "Imported pack";
   const categories = Array.isArray(raw.categories)
     ? raw.categories.map(normalizeCategory).filter((category): category is Category => category !== null)
     : [];
+  const activity: Activity = isActivity(raw.activity) ? raw.activity : inferActivity(name);
+
   return {
     id: typeof raw.id === "string" ? raw.id : createId("pack"),
-    name: typeof raw.name === "string" && raw.name.trim() ? raw.name.trim() : "Imported pack",
+    name,
     createdAt: typeof raw.createdAt === "number" ? raw.createdAt : Date.now(),
+    activity,
     categories,
+  };
+}
+
+function normalizeGearList(raw: unknown): Gear[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map(normalizeGear).filter((entry): entry is Gear => entry !== null);
+}
+
+function starterLibrary(): Library {
+  const seed = seedLibrary();
+  return {
+    version: 2,
+    unit: "metric",
+    activePackId: seed.packs[0]?.id ?? null,
+    packs: seed.packs,
+    gear: seed.gear,
   };
 }
 
@@ -82,6 +119,13 @@ export function loadLibrary(): Library {
     const packs = parsed.packs
       .map(normalizePack)
       .filter((pack): pack is Pack => pack !== null);
+    const gear = normalizeGearList(parsed.gear);
+
+    // Older libraries have no locker: derive it from the packs once, then
+    // every item points at a record that can be edited or marked as needed.
+    const index = new Map(gear.map((entry) => [entry.id, entry]));
+    for (const pack of packs) ensurePackGear(pack, gear, index);
+
     const activePackId =
       typeof parsed.activePackId === "string" && packs.some((pack) => pack.id === parsed.activePackId)
         ? parsed.activePackId
@@ -89,7 +133,7 @@ export function loadLibrary(): Library {
     const unit: Unit =
       parsed.unit === "imperial" || parsed.unit === "pounds" ? parsed.unit : "metric";
 
-    return { version: 1, unit, activePackId, packs };
+    return { version: 2, unit, activePackId, packs, gear };
   } catch {
     return starterLibrary();
   }
@@ -106,9 +150,10 @@ export function saveLibrary(library: Library): void {
 export function downloadBackup(library: Library): void {
   const payload = {
     app: "feather",
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     unit: library.unit,
+    gear: library.gear,
     packs: library.packs,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -123,8 +168,8 @@ export function downloadBackup(library: Library): void {
   URL.revokeObjectURL(url);
 }
 
-/** Reads a Feather backup (or a bare pack / array of packs), preserving pack ids. */
-export function readBackupFile(text: string): Pack[] {
+/** Reads a Feather backup (or a bare pack / array of packs), including the locker when present. */
+export function readBackupFile(text: string): GearBundle {
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -132,56 +177,139 @@ export function readBackupFile(text: string): Pack[] {
     throw new Error("That file isn't valid JSON.");
   }
 
-  let candidates: unknown[] = [];
+  let packCandidates: unknown[] = [];
+  let gearCandidates: unknown[] = [];
+
   if (Array.isArray(data)) {
-    candidates = data;
+    packCandidates = data;
   } else if (isRecord(data)) {
-    if (Array.isArray(data.packs)) candidates = data.packs;
-    else if (Array.isArray(data.lists)) candidates = data.lists;
-    else if (Array.isArray(data.categories)) candidates = [data];
+    if (Array.isArray(data.packs)) packCandidates = data.packs;
+    else if (Array.isArray(data.lists)) packCandidates = data.lists;
+    else if (Array.isArray(data.categories)) packCandidates = [data];
+    if (Array.isArray(data.gear)) gearCandidates = data.gear;
   }
 
-  if (candidates.length === 0) {
+  const packs = packCandidates
+    .map(normalizePack)
+    .filter((pack): pack is Pack => pack !== null);
+  const gear = normalizeGearList(gearCandidates);
+
+  if (packs.length === 0 && gear.length === 0) {
     throw new Error("That file doesn't look like a Feather backup.");
   }
 
-  const packs = candidates
-    .map(normalizePack)
-    .filter((pack): pack is Pack => pack !== null);
+  return { packs, gear };
+}
 
-  if (packs.length === 0) {
-    throw new Error("No packs could be read from that file.");
-  }
-
-  return packs;
+export interface MergeBundleResult {
+  library: Library;
+  addedPacks: number;
+  updatedPacks: number;
+  addedGear: number;
+  updatedGear: number;
 }
 
 /**
- * Restores packs by id (or name for backups from before ids existed), updating
- * matching packs instead of appending duplicates on every restore.
+ * Merges a pack bundle into a library. Gear is matched by id or by name+weight;
+ * with `replaceMatchedGear` (backup restore) existing locker records are updated,
+ * while share imports keep your local ownership state.
  */
-export function mergePacks(
-  current: Pack[],
-  incoming: Pack[],
-): { packs: Pack[]; added: number; updated: number } {
-  const merged = [...current];
-  const addedPacks: Pack[] = [];
-  let updated = 0;
+export function mergeBundle(
+  current: Library,
+  incoming: GearBundle,
+  replaceMatchedGear = false,
+): MergeBundleResult {
+  const gear = current.gear.map((entry) => ({ ...entry, activities: [...entry.activities] }));
+  const byId = new Map(gear.map((entry) => [entry.id, entry]));
+  const byKey = new Map(gear.map((entry) => [gearKey(entry.name, entry.grams), entry]));
+  const idMap = new Map<string, string>();
+  let addedGear = 0;
+  let updatedGear = 0;
 
-  const matches = (pack: Pack, candidate: Pack) =>
-    pack.id === candidate.id || pack.name.trim().toLowerCase() === candidate.name.trim().toLowerCase();
+  for (const raw of incoming.gear) {
+    const candidate = normalizeGear(raw);
+    if (!candidate) continue;
+    const candidateKey = gearKey(candidate.name, candidate.grams);
+    const match = byId.get(candidate.id) ?? byKey.get(candidateKey);
 
-  for (const pack of incoming) {
-    const existingIndex = merged.findIndex((entry) => matches(entry, pack));
-    if (existingIndex >= 0) {
-      merged[existingIndex] = pack;
-      updated += 1;
+    if (!match) {
+      gear.push(candidate);
+      byId.set(candidate.id, candidate);
+      if (!byKey.has(candidateKey)) byKey.set(candidateKey, candidate);
+      idMap.set(candidate.id, candidate.id);
+      addedGear += 1;
       continue;
     }
-    if (!addedPacks.some((entry) => matches(entry, pack))) {
-      addedPacks.push(pack);
+
+    idMap.set(candidate.id, match.id);
+    if (!replaceMatchedGear) continue;
+
+    const oldKey = gearKey(match.name, match.grams);
+    const replacement = { ...candidate, id: match.id };
+    const index = gear.findIndex((entry) => entry.id === match.id);
+    if (index >= 0) gear[index] = replacement;
+    byId.set(replacement.id, replacement);
+    byKey.delete(oldKey);
+    byKey.set(gearKey(replacement.name, replacement.grams), replacement);
+    updatedGear += 1;
+  }
+
+  const incomingPacks = incoming.packs.map((pack) => ({
+    ...pack,
+    categories: pack.categories.map((category) => ({
+      ...category,
+      items: category.items.map((item) => ({
+        ...item,
+        gearId: idMap.get(item.gearId) ?? item.gearId,
+      })),
+    })),
+  }));
+
+  const gearIndex = new Map(gear.map((entry) => [entry.id, entry]));
+  const gearBeforeFallbacks = gear.length;
+  for (const pack of incomingPacks) ensurePackGear(pack, gear, gearIndex);
+  addedGear += gear.length - gearBeforeFallbacks;
+
+  const packs = [...current.packs];
+  let addedPacks = 0;
+  let updatedPacks = 0;
+  for (const pack of incomingPacks) {
+    const existingIndex = packs.findIndex(
+      (entry) =>
+        entry.id === pack.id ||
+        entry.name.trim().toLowerCase() === pack.name.trim().toLowerCase(),
+    );
+    if (existingIndex >= 0) {
+      packs[existingIndex] = { ...pack, createdAt: packs[existingIndex].createdAt };
+      updatedPacks += 1;
+    } else {
+      packs.unshift(pack);
+      addedPacks += 1;
     }
   }
 
-  return { packs: [...addedPacks, ...merged], added: addedPacks.length, updated };
+  return {
+    library: {
+      version: 2,
+      unit: current.unit,
+      activePackId: current.activePackId,
+      packs,
+      gear,
+    },
+    addedPacks,
+    updatedPacks,
+    addedGear,
+    updatedGear,
+  };
+}
+
+/** Builds a standalone locker record for a pack item that has no link yet. */
+export function inferGearForItem(item: GearItem, pack: Pack, category: Category): Gear {
+  return makeGear(
+    item.name || "Untitled item",
+    item.grams,
+    category.name || "Uncategorised",
+    [pack.activity],
+    true,
+  );
 }
