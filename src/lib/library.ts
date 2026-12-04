@@ -3,7 +3,6 @@ import { inferActivity, isActivity, normalizeActivities } from "./activities";
 import { makeGear } from "./factories";
 import { ensurePackGear, gearKey } from "./gear";
 import { createId } from "./ids";
-import { seedLibrary } from "./seed";
 import { suggestedGearValue } from "./value";
 
 const STORAGE_KEY = "feather.library.v1";
@@ -122,13 +121,12 @@ function normalizeGearList(raw: unknown): Gear[] {
 }
 
 function starterLibrary(): Library {
-  const seed = seedLibrary();
   return {
     version: 2,
     unit: "metric",
-    activePackId: seed.packs[0]?.id ?? null,
-    packs: seed.packs,
-    gear: seed.gear,
+    activePackId: null,
+    packs: [],
+    gear: [],
   };
 }
 

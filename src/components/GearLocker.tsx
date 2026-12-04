@@ -130,7 +130,13 @@ export function GearLocker({
         <div className="locker-stat value">
           <span>Gear value</span>
           <strong>{formatValue(stats.ownedValue)}</strong>
-          <small>{stats.neededValue > 0 ? `${formatValue(stats.neededValue)} still to get` : "Everything is owned"}</small>
+          <small>
+            {stats.count === 0
+              ? "No gear yet"
+              : stats.neededValue > 0
+                ? `${formatValue(stats.neededValue)} still to get`
+                : "Everything is owned"}
+          </small>
         </div>
       </section>
 
