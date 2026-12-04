@@ -9,6 +9,11 @@ export type Activity =
   | "camping"
   | "other";
 
+export interface GearSpec {
+  label: string;
+  value: string;
+}
+
 /**
  * A single piece of gear in the locker. Packs point at these records, so
  * ownership and weight are tracked once across every adventure.
@@ -21,6 +26,11 @@ export interface Gear {
   category: string;
   activities: Activity[];
   owned: boolean;
+  /** Catalogue metadata, when this item was autofilled from a source. */
+  brand?: string;
+  specs?: GearSpec[];
+  sourceName?: string;
+  sourceUrl?: string;
 }
 
 export interface GearDraft {
@@ -29,6 +39,10 @@ export interface GearDraft {
   category: string;
   activities: Activity[];
   owned: boolean;
+  brand?: string;
+  specs?: GearSpec[];
+  sourceName?: string;
+  sourceUrl?: string;
 }
 
 export interface GearItem {

@@ -56,6 +56,25 @@ export function normalizeGear(raw: unknown): Gear | null {
     ? Math.max(0, Math.round(raw.grams))
     : 0;
   const activities = normalizeActivities(raw.activities);
+  const specs = Array.isArray(raw.specs)
+    ? raw.specs
+        .filter((entry): entry is Record<string, unknown> => isRecord(entry))
+        .map((entry) => ({
+          label: typeof entry.label === "string" ? entry.label.trim() : "",
+          value: typeof entry.value === "string" ? entry.value.trim() : "",
+        }))
+        .filter((entry) => entry.label && entry.value)
+        .slice(0, 12)
+    : [];
+  const brand = typeof raw.brand === "string" && raw.brand.trim() ? raw.brand.trim() : undefined;
+  const sourceUrl =
+    typeof raw.sourceUrl === "string" && /^https?:\/\//i.test(raw.sourceUrl.trim())
+      ? raw.sourceUrl.trim()
+      : undefined;
+  const sourceName =
+    typeof raw.sourceName === "string" && raw.sourceName.trim()
+      ? raw.sourceName.trim()
+      : undefined;
 
   return {
     id: typeof raw.id === "string" ? raw.id : createId("gear"),
@@ -67,6 +86,10 @@ export function normalizeGear(raw: unknown): Gear | null {
         : "Uncategorised",
     activities: activities.length > 0 ? activities : ["other"],
     owned: raw.owned !== false,
+    ...(brand ? { brand } : {}),
+    ...(specs.length > 0 ? { specs } : {}),
+    ...(sourceName ? { sourceName } : {}),
+    ...(sourceUrl ? { sourceUrl } : {}),
   };
 }
 

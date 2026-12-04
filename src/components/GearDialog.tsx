@@ -1,7 +1,13 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { Activity, Gear, GearDraft, Unit } from "../types";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
+import type { Activity, Gear, GearDraft, GearSpec, Unit } from "../types";
 import { ACTIVITIES, activityLabel } from "../lib/activities";
 import { formatWeightInput, parseWeight, unitSuffix } from "../lib/weight";
+import type { CatalogItem } from "../data/catalog/types";
+
+// The catalogue is large; keep it out of the initial app bundle.
+const GearCatalogSearch = lazy(() =>
+  import("./GearCatalogSearch").then((module) => ({ default: module.GearCatalogSearch })),
+);
 
 interface GearDialogProps {
   gear?: Gear;
@@ -27,6 +33,11 @@ export function GearDialog({
     gear?.activities.length ? gear.activities : [defaultActivity],
   );
   const [owned, setOwned] = useState(gear?.owned ?? true);
+  const [brand, setBrand] = useState(gear?.brand ?? "");
+  const [specs, setSpecs] = useState<GearSpec[]>(gear?.specs ?? []);
+  const [sourceName, setSourceName] = useState(gear?.sourceName ?? "");
+  const [sourceUrl, setSourceUrl] = useState(gear?.sourceUrl ?? "");
+  const [catalogItem, setCatalogItem] = useState<CatalogItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const title = gear ? "Edit gear" : "Add gear";
@@ -42,6 +53,27 @@ export function GearDialog({
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   }, [onClose]);
+
+  const clearCatalogDetails = () => {
+    setCatalogItem(null);
+    setBrand("");
+    setSpecs([]);
+    setSourceName("");
+    setSourceUrl("");
+  };
+
+  const selectCatalogItem = (item: CatalogItem) => {
+    setName(item.name);
+    setWeight(formatWeightInput(item.grams, unit));
+    setCategory(item.category);
+    setActivities(item.activities.length > 0 ? item.activities : [defaultActivity]);
+    setBrand(item.brand);
+    setSpecs(item.specs);
+    setSourceName(item.source.name);
+    setSourceUrl(item.source.url);
+    setCatalogItem(item);
+    setError(null);
+  };
 
   const toggleActivity = (activity: Activity) => {
     setActivities((current) =>
@@ -72,6 +104,10 @@ export function GearDialog({
       category: category.trim() || "Uncategorised",
       activities: activities.length > 0 ? activities : ["other"],
       owned,
+      brand: brand.trim() || undefined,
+      specs: specs.length > 0 ? specs : undefined,
+      sourceName: sourceName.trim() || undefined,
+      sourceUrl: sourceUrl.trim() || undefined,
     });
   };
 
@@ -95,6 +131,44 @@ export function GearDialog({
             : "Add it once here, then pull it into any pack. Mark it as needed until you own it."}
         </p>
 
+        {!gear && (
+          <Suspense
+            fallback={
+              <div className="catalog-search catalog-loading" role="status">
+                Loading catalogue…
+              </div>
+            }
+          >
+            <GearCatalogSearch
+              defaultActivity={defaultActivity}
+              unit={unit}
+              selected={catalogItem}
+              onSelect={selectCatalogItem}
+              onClear={clearCatalogDetails}
+            />
+          </Suspense>
+        )}
+
+        {gear && (specs.length > 0 || sourceUrl) && (
+          <div className="catalog-saved">
+            <span className="catalog-eyebrow">Catalogue specs</span>
+            {specs.length > 0 && (
+              <div className="catalog-spec-list">
+                {specs.map((spec, index) => (
+                  <span key={`${spec.label}-${index}`}>
+                    <b>{spec.label}</b> {spec.value}
+                  </span>
+                ))}
+              </div>
+            )}
+            {sourceUrl && (
+              <a href={sourceUrl} target="_blank" rel="noreferrer noopener">
+                Source: {sourceName || "product page"}
+              </a>
+            )}
+          </div>
+        )}
+
         <form className="gear-form" onSubmit={submit}>
           <div className="form-row">
             <label className="form-field">
@@ -104,7 +178,11 @@ export function GearDialog({
                 className="text-input"
                 value={name}
                 onChange={(event) => {
-                  setName(event.target.value);
+                  const nextName = event.target.value;
+                  setName(nextName);
+                  if (catalogItem && nextName !== catalogItem.name) {
+                    clearCatalogDetails();
+                  }
                   setError(null);
                 }}
                 placeholder="e.g. Caving oversuit"

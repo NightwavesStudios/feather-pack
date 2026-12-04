@@ -21,6 +21,7 @@ export function makeGear(
   category = "Uncategorised",
   activities: Activity[] = ["other"],
   owned = true,
+  details: Partial<Pick<Gear, "brand" | "specs" | "sourceName" | "sourceUrl">> = {},
 ): Gear {
   return {
     id: createId("gear"),
@@ -29,6 +30,7 @@ export function makeGear(
     category,
     activities: activities.length > 0 ? [...new Set(activities)] : ["other"],
     owned,
+    ...details,
   };
 }
 

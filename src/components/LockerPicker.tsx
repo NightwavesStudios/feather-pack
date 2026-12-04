@@ -38,7 +38,9 @@ export function LockerPicker({ pack, gear, unit, onAdd, onClose }: LockerPickerP
   const lowered = query.trim().toLowerCase();
   const filtered = available.filter((entry) => {
     if (!lowered) return true;
-    return `${entry.name} ${entry.category} ${entry.activities.map(activityLabel).join(" ")}`
+    return `${entry.name} ${entry.brand ?? ""} ${entry.category} ${entry.activities
+      .map(activityLabel)
+      .join(" ")} ${entry.specs?.map((spec) => `${spec.label} ${spec.value}`).join(" ") ?? ""}`
       .toLowerCase()
       .includes(lowered);
   });

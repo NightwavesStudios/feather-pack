@@ -122,6 +122,15 @@ export function PencilIcon({ size = 14 }: IconProps) {
   );
 }
 
+export function SearchIcon({ size = 14 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <circle cx="7" cy="7" r="4.1" stroke="currentColor" strokeWidth="1.3" />
+      <path d="m10.1 10.1 3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function ChevronDownIcon({ size = 10 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">

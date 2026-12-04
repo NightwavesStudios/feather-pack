@@ -230,7 +230,12 @@ export default function App() {
   };
 
   const addGear = (draft: GearDraft) => {
-    const gear = makeGear(draft.name, draft.grams, draft.category, draft.activities, draft.owned);
+    const gear = makeGear(draft.name, draft.grams, draft.category, draft.activities, draft.owned, {
+      brand: draft.brand,
+      specs: draft.specs,
+      sourceName: draft.sourceName,
+      sourceUrl: draft.sourceUrl,
+    });
     setLibrary((current) => ({ ...current, gear: [gear, ...current.gear] }));
     notify("Gear added to locker");
   };

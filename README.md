@@ -7,6 +7,8 @@ Feather keeps everything in your browser — no account, no server, no tracking.
 ## Features
 
 - **Gear locker** with every item you own or want, grouped by category
+- **Searchable gear catalogue** with 1,269 source-linked presets covering hiking, backpacking, camping, climbing, mountaineering, caving and water treatment
+- **Autofill from the catalogue** — pick a real model and Feather fills in its listed weight, category and adventure types
 - **Have / need tracking** for each piece of gear, with weights for both
 - **Activity readiness** across hiking, climbing, backpacking, caving, mountaineering, camping, and other adventures
 - **Packs that share the locker** — add an item once, then pull it into any pack
@@ -41,6 +43,12 @@ npm run preview
 ```
 
 The production bundle is written to `dist/`.
+
+## Gear catalogue
+
+The **Add gear** dialog includes a searchable catalogue of 1,269 presets. 1,196 come from [HikeLoad's public gear weight database](https://hikeload.com/gear/database): brand, model, category, listed weight and a direct item link. Feather adds its own activity tags and derives searchable specs such as capacity, volume, rating or battery size where the model name makes them clear. The other 73 cover climbing, caving, mountaineering and water treatment; they are curated from the brands' own catalogues, and their source links open the brand catalogue page where the model can be found.
+
+Selecting a preset fills the name, weight, category and activities. Its specs and source are saved with the locker item, and can be reopened under **Specs** in the locker. Weights are listed specifications, not independently measured, and vary by size, variant and model year — check the linked source before buying or packing for a real trip. HikeLoad and the brands are independent sources, not affiliated with Feather.
 
 ## Data & backups
 

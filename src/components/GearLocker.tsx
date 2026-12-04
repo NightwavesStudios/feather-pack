@@ -52,7 +52,9 @@ export function GearLocker({
         if (statusFilter === "owned" && !entry.owned) return false;
         if (statusFilter === "needed" && entry.owned) return false;
         if (!lowered) return true;
-        return `${entry.name} ${entry.category} ${entry.activities.map(activityLabel).join(" ")}`
+        return `${entry.name} ${entry.brand ?? ""} ${entry.category} ${entry.activities
+          .map(activityLabel)
+          .join(" ")} ${entry.specs?.map((spec) => `${spec.label} ${spec.value}`).join(" ") ?? ""}`
           .toLowerCase()
           .includes(lowered);
       })
@@ -186,7 +188,7 @@ export function GearLocker({
           className="text-input locker-search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search gear, category, or activity…"
+          placeholder="Search gear, brand, spec, or activity…"
           aria-label="Search gear locker"
           spellCheck={false}
         />
@@ -295,6 +297,25 @@ export function GearLocker({
                                 : "Not in a pack"}
                             </span>
                           </div>
+                          {(entry.specs?.length || entry.sourceUrl) && (
+                            <details className="gear-details">
+                              <summary>Specs</summary>
+                              {entry.specs?.length ? (
+                                <div className="catalog-spec-list">
+                                  {entry.specs.map((spec, index) => (
+                                    <span key={`${spec.label}-${index}`}>
+                                      <b>{spec.label}</b> {spec.value}
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : null}
+                              {entry.sourceUrl && (
+                                <a href={entry.sourceUrl} target="_blank" rel="noreferrer noopener">
+                                  Source: {entry.sourceName || "product page"}
+                                </a>
+                              )}
+                            </details>
+                          )}
                         </div>
 
                         <span className="gear-weight">{formatWeight(entry.grams, unit)}</span>
