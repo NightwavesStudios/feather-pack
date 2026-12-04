@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { Activity, Gear, GearDraft, Pack, Unit } from "../types";
 import { ACTIVITIES, activityLabel } from "../lib/activities";
 import { gearStats, gearUsedIn } from "../lib/gear";
+import { formatValue } from "../lib/value";
 import { formatWeight } from "../lib/weight";
 import { CheckIcon, PencilIcon, PlusIcon, TrashIcon } from "./icons";
 import { GearDialog } from "./GearDialog";
@@ -33,7 +34,7 @@ export function GearLocker({
   const [query, setQuery] = useState("");
   const [dialog, setDialog] = useState<Gear | "new" | null>(null);
 
-  const stats = useMemo(() => gearStats(gear), [gear]);
+  const stats = useMemo(() => gearStats(gear, packs), [gear, packs]);
   const categories = useMemo(
     () => [...new Set(gear.map((entry) => entry.category))].sort((first, second) => first.localeCompare(second)),
     [gear],
@@ -102,7 +103,7 @@ export function GearLocker({
         <div>
           <span className="eyebrow">All adventures</span>
           <h1>Gear locker</h1>
-          <p>Every piece you own and every piece you still need, ready to sort into packs.</p>
+          <p>Every piece you own, what it is worth, and every piece you still need — ready to sort into packs.</p>
         </div>
         <button type="button" className="btn primary" onClick={() => setDialog("new")}>
           <PlusIcon size={15} />
@@ -126,10 +127,38 @@ export function GearLocker({
           <strong>{stats.needed}</strong>
           <small>{formatWeight(stats.neededWeight, unit)} to get</small>
         </div>
-        <div className="locker-stat">
+        <div className="locker-stat value">
+          <span>Gear value</span>
+          <strong>{formatValue(stats.ownedValue)}</strong>
+          <small>{stats.neededValue > 0 ? `${formatValue(stats.neededValue)} still to get` : "Everything is owned"}</small>
+        </div>
+      </section>
+
+      <section className="locker-insights" aria-label="Gear insights">
+        <div className="locker-insight">
+          <span>Wanted value</span>
+          <strong>{formatValue(stats.neededValue)}</strong>
+          <small>{stats.needed} {stats.needed === 1 ? "item" : "items"} still to get</small>
+        </div>
+        <div className="locker-insight">
+          <span>Assigned to packs</span>
+          <strong>{stats.inPacks}</strong>
+          <small>of {stats.count} items</small>
+        </div>
+        <div className="locker-insight">
+          <span>Categories</span>
+          <strong>{stats.categories}</strong>
+          <small>across your locker</small>
+        </div>
+        <div className="locker-insight">
           <span>Adventure types</span>
-          <strong>{ACTIVITIES.filter((activity) => gear.some((entry) => entry.activities.includes(activity.id))).length}</strong>
-          <small>represented in your locker</small>
+          <strong>{stats.activityCount}</strong>
+          <small>represented</small>
+        </div>
+        <div className="locker-insight">
+          <span>Avg. owned item</span>
+          <strong>{formatValue(stats.averageOwnedValue)}</strong>
+          <small>per owned item</small>
         </div>
       </section>
 
@@ -296,6 +325,11 @@ export function GearLocker({
                                 ? `In ${used.length} ${used.length === 1 ? "pack" : "packs"}`
                                 : "Not in a pack"}
                             </span>
+                            {entry.value > 0 && (
+                              <span className="gear-price" title={`Value: ${formatValue(entry.value)}`}>
+                                {formatValue(entry.value)}
+                              </span>
+                            )}
                           </div>
                           {(entry.specs?.length || entry.sourceUrl) && (
                             <details className="gear-details">

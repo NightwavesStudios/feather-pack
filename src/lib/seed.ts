@@ -1,5 +1,6 @@
 import type { Activity, Category, Gear, GearItem, Pack } from "../types";
 import { makeCategory, makeGear, makeItemForGear, makePack } from "./factories";
+import { suggestedGearValue } from "./value";
 
 interface SeedEntry {
   gear: Gear;
@@ -32,7 +33,9 @@ export function seedLibrary(): { packs: Pack[]; gear: Gear[] } {
       if (owned) existing.owned = true;
       return existing;
     }
-    const entry = makeGear(name, grams, category, activities, owned);
+    const entry = makeGear(name, grams, category, activities, owned, {
+      value: suggestedGearValue(name),
+    });
     byKey.set(key, entry);
     gear.push(entry);
     return entry;

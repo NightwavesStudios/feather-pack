@@ -4,6 +4,7 @@ import { makeGear } from "./factories";
 import { ensurePackGear, gearKey } from "./gear";
 import { createId } from "./ids";
 import { seedLibrary } from "./seed";
+import { suggestedGearValue } from "./value";
 
 const STORAGE_KEY = "feather.library.v1";
 
@@ -75,6 +76,10 @@ export function normalizeGear(raw: unknown): Gear | null {
     typeof raw.sourceName === "string" && raw.sourceName.trim()
       ? raw.sourceName.trim()
       : undefined;
+  const value =
+    typeof raw.value === "number" && Number.isFinite(raw.value)
+      ? Math.max(0, Math.round(raw.value * 100) / 100)
+      : suggestedGearValue(name);
 
   return {
     id: typeof raw.id === "string" ? raw.id : createId("gear"),
@@ -86,6 +91,7 @@ export function normalizeGear(raw: unknown): Gear | null {
         : "Uncategorised",
     activities: activities.length > 0 ? activities : ["other"],
     owned: raw.owned !== false,
+    value,
     ...(brand ? { brand } : {}),
     ...(specs.length > 0 ? { specs } : {}),
     ...(sourceName ? { sourceName } : {}),
@@ -334,5 +340,6 @@ export function inferGearForItem(item: GearItem, pack: Pack, category: Category)
     category.name || "Uncategorised",
     [pack.activity],
     true,
+    { value: suggestedGearValue(item.name) },
   );
 }

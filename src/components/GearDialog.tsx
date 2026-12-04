@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "rea
 import type { Activity, Gear, GearDraft, GearSpec, Unit } from "../types";
 import { ACTIVITIES, activityLabel } from "../lib/activities";
 import { formatWeightInput, parseWeight, unitSuffix } from "../lib/weight";
+import { parseValue } from "../lib/value";
 import type { CatalogItem } from "../data/catalog/types";
 
 // The catalogue is large; keep it out of the initial app bundle.
@@ -33,6 +34,7 @@ export function GearDialog({
     gear?.activities.length ? gear.activities : [defaultActivity],
   );
   const [owned, setOwned] = useState(gear?.owned ?? true);
+  const [value, setValue] = useState(gear?.value ? String(gear.value) : "");
   const [brand, setBrand] = useState(gear?.brand ?? "");
   const [specs, setSpecs] = useState<GearSpec[]>(gear?.specs ?? []);
   const [sourceName, setSourceName] = useState(gear?.sourceName ?? "");
@@ -98,12 +100,19 @@ export function GearDialog({
       return;
     }
 
+    const parsedValue = parseValue(value);
+    if (parsedValue === null) {
+      setError("That value doesn't look right. Try a number like 120 or 19.99.");
+      return;
+    }
+
     onSave({
       name: trimmed,
       grams,
       category: category.trim() || "Uncategorised",
       activities: activities.length > 0 ? activities : ["other"],
       owned,
+      value: parsedValue,
       brand: brand.trim() || undefined,
       specs: specs.length > 0 ? specs : undefined,
       sourceName: sourceName.trim() || undefined,
@@ -208,22 +217,41 @@ export function GearDialog({
             </label>
           </div>
 
-          <label className="form-field">
-            <span>Category</span>
-            <input
-              className="text-input"
-              value={category}
-              onChange={(event) => setCategory(event.target.value)}
-              placeholder="e.g. Shelter, Climbing, Safety"
-              list="gear-category-options"
-              spellCheck={false}
-            />
-            <datalist id="gear-category-options">
-              {categories.map((entry) => (
-                <option key={entry} value={entry} />
-              ))}
-            </datalist>
-          </label>
+          <div className="form-row">
+            <label className="form-field">
+              <span>Category</span>
+              <input
+                className="text-input"
+                value={category}
+                onChange={(event) => setCategory(event.target.value)}
+                placeholder="e.g. Shelter, Climbing, Safety"
+                list="gear-category-options"
+                spellCheck={false}
+              />
+              <datalist id="gear-category-options">
+                {categories.map((entry) => (
+                  <option key={entry} value={entry} />
+                ))}
+              </datalist>
+            </label>
+            <label className="form-field">
+              <span>Value (USD)</span>
+              <span className="input-with-prefix">
+                <b>$</b>
+                <input
+                  className="text-input"
+                  value={value}
+                  onChange={(event) => {
+                    setValue(event.target.value);
+                    setError(null);
+                  }}
+                  placeholder="0"
+                  inputMode="decimal"
+                  aria-label="Gear value"
+                />
+              </span>
+            </label>
+          </div>
 
           <fieldset className="form-field activity-fieldset">
             <legend>Use it for</legend>

@@ -1,5 +1,6 @@
 import type { Activity, Gear, Pack } from "../types";
 import { makeGear } from "./factories";
+import { suggestedGearValue } from "./value";
 
 export interface GearStats {
   count: number;
@@ -7,6 +8,12 @@ export interface GearStats {
   needed: number;
   ownedWeight: number;
   neededWeight: number;
+  ownedValue: number;
+  neededValue: number;
+  inPacks: number;
+  categories: number;
+  activityCount: number;
+  averageOwnedValue: number;
 }
 
 export interface ActivityStats extends GearStats {
@@ -33,22 +40,51 @@ export interface PackReadiness {
   missing: MissingGear[];
 }
 
-export function gearStats(gear: Gear[]): GearStats {
-  return gear.reduce<GearStats>(
-    (stats, entry) => {
-      const weight = Math.max(0, entry.grams);
-      stats.count += 1;
-      if (entry.owned) {
-        stats.owned += 1;
-        stats.ownedWeight += weight;
-      } else {
-        stats.needed += 1;
-        stats.neededWeight += weight;
-      }
-      return stats;
-    },
-    { count: 0, owned: 0, needed: 0, ownedWeight: 0, neededWeight: 0 },
+export function gearStats(gear: Gear[], packs: Pack[] = []): GearStats {
+  const usedGearIds = new Set(
+    packs.flatMap((pack) =>
+      pack.categories.flatMap((category) => category.items.map((item) => item.gearId)),
+    ),
   );
+  const categories = new Set<string>();
+  const activities = new Set<string>();
+  const stats = gear.reduce<GearStats>(
+    (result, entry) => {
+      const weight = Math.max(0, entry.grams);
+      const value = Math.max(0, entry.value || 0);
+      result.count += 1;
+      categories.add(entry.category.trim() || "Uncategorised");
+      for (const activity of entry.activities) activities.add(activity);
+      if (entry.owned) {
+        result.owned += 1;
+        result.ownedWeight += weight;
+        result.ownedValue += value;
+      } else {
+        result.needed += 1;
+        result.neededWeight += weight;
+        result.neededValue += value;
+      }
+      return result;
+    },
+    {
+      count: 0,
+      owned: 0,
+      needed: 0,
+      ownedWeight: 0,
+      neededWeight: 0,
+      ownedValue: 0,
+      neededValue: 0,
+      inPacks: 0,
+      categories: 0,
+      activityCount: 0,
+      averageOwnedValue: 0,
+    },
+  );
+  stats.inPacks = gear.filter((entry) => usedGearIds.has(entry.id)).length;
+  stats.categories = categories.size;
+  stats.activityCount = activities.size;
+  stats.averageOwnedValue = stats.owned > 0 ? stats.ownedValue / stats.owned : 0;
+  return stats;
 }
 
 export function packReadiness(pack: Pack, gear: Gear[] | Map<string, Gear>): PackReadiness {
@@ -136,6 +172,7 @@ export function ensurePackGear(pack: Pack, gear: Gear[], index?: Map<string, Gea
           category.name || "Uncategorised",
           [pack.activity],
           true,
+          { value: suggestedGearValue(item.name) },
         );
         gear.push(record);
         addToIndex(record);

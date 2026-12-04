@@ -235,6 +235,7 @@ export default function App() {
       specs: draft.specs,
       sourceName: draft.sourceName,
       sourceUrl: draft.sourceUrl,
+      value: draft.value,
     });
     setLibrary((current) => ({ ...current, gear: [gear, ...current.gear] }));
     notify("Gear added to locker");

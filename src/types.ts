@@ -26,6 +26,8 @@ export interface Gear {
   category: string;
   activities: Activity[];
   owned: boolean;
+  /** Replacement value per item, stored in USD. */
+  value: number;
   /** Catalogue metadata, when this item was autofilled from a source. */
   brand?: string;
   specs?: GearSpec[];
@@ -39,6 +41,7 @@ export interface GearDraft {
   category: string;
   activities: Activity[];
   owned: boolean;
+  value: number;
   brand?: string;
   specs?: GearSpec[];
   sourceName?: string;
