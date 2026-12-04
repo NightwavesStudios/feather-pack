@@ -1365,7 +1365,15 @@
 }
 
 .gear-details .catalog-spec-list {
+  flex-direction: column;
+  gap: 3px;
   margin-top: 5px;
+}
+
+.gear-details .catalog-spec-list > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 
 .gear-details a {
