@@ -1,11 +1,12 @@
 import { ACTIVITIES } from "../../lib/activities";
+import { HIKELAB_SLEEP_ITEMS } from "./hikelab-sleep";
 import { HIKELOAD_ITEMS } from "./hikeload";
 import { SPECIALTY_ITEMS } from "./specialty";
 import type { CatalogItem } from "./types";
 
 export type { CatalogItem } from "./types";
 
-const CATALOG: CatalogItem[] = [...HIKELOAD_ITEMS, ...SPECIALTY_ITEMS];
+const CATALOG: CatalogItem[] = [...HIKELOAD_ITEMS, ...HIKELAB_SLEEP_ITEMS, ...SPECIALTY_ITEMS];
 
 export const CATALOG_COUNT = CATALOG.length;
 
