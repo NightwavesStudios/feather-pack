@@ -13,7 +13,7 @@ Everything stays in your browser. No account, no server, no tracking. Download a
 - **Simple assignment**: assign products to a component from My Gear, search the catalogue, or create a new product in the same step. A component can reference more than one product.
 - **Shared product records**: edit a product once and every configuration that uses it updates. Deleting a product unassigns it; the components stay.
 - **Readiness at a glance**: required units owned, to get, to replace, unassigned, optional items, and estimated weight from assigned products
-- **My Gear**: search, category and status filters, shared usage links, and a source-backed catalogue of 3,058 presets
+- **My Gear**: search, category and status filters, shared usage links, and a source-backed catalogue of 3,276 presets
 - **Templates**: 11 starting configurations for sleep, shelter, clothing, cooking, and climbing. Templates define components only. Nothing is added to My Gear.
 - **Source vs your entry**: catalogue presets fill what they have and mark those specs and weights as from the source. Anything you edit or add is marked as yours. Manual products leave missing specs blank.
 - **Fast weight entry**: `450`, `1.2 kg`, `1,000 g`, `2,4 kg`, `12 oz`, or `1 lb 2 oz`, with gram, ounce, or pound display
@@ -78,7 +78,7 @@ If the browser storage is full or blocked, Kitnest shows a warning instead of cl
 
 ## Gear catalogue
 
-The catalogue contains 3,058 presets. 1,196 come from [HikeLoad's public gear weight database](https://hikeload.com/gear/database) and 1,789 from [HikeLab's public gear database](https://hikelab.io/en/categories): brand, model, category, listed weight, and a direct item link. Kitnest adds activity tags and searchable specs. The other 73 cover climbing, caving, mountaineering, and water treatment, curated from brand catalogues. More HikeLab gear is added for other systems as data updates land. Weights are listed specifications, not measured values. Check the linked source before buying or relying on a number for a real trip.
+The catalogue contains 3,276 presets. 1,196 come from [HikeLoad's public gear weight database](https://hikeload.com/gear/database) and 2,007 from [HikeLab's public gear database](https://hikelab.io/en/categories): brand, model, category, listed weight, and a direct item link. Kitnest adds activity tags and searchable specs. The other 73 cover climbing, caving, mountaineering, and water treatment, curated from brand catalogues. Weights are listed specifications, not measured values. Check the linked source before buying or relying on a number for a real trip.
 
 ## Deployment
 

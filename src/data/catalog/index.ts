@@ -1,4 +1,5 @@
 import { ACTIVITIES } from "../../lib/activities";
+import { HIKELAB_CARE_TOOLS_STORAGE_ITEMS } from "./hikelab-care-tools-storage";
 import { HIKELAB_PACKS_KITCHEN_WATER_ITEMS } from "./hikelab-packs-kitchen-water";
 import { HIKELAB_SHELTER_ITEMS } from "./hikelab-shelter";
 import { HIKELAB_SLEEP_ITEMS } from "./hikelab-sleep";
@@ -13,6 +14,7 @@ const CATALOG: CatalogItem[] = [
   ...HIKELAB_SLEEP_ITEMS,
   ...HIKELAB_SHELTER_ITEMS,
   ...HIKELAB_PACKS_KITCHEN_WATER_ITEMS,
+  ...HIKELAB_CARE_TOOLS_STORAGE_ITEMS,
   ...SPECIALTY_ITEMS,
 ];
 
