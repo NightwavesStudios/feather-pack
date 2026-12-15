@@ -60,7 +60,7 @@ Editing a gear record in My Gear updates every configuration that references it.
 
 On first load, Kitnest reads the older `feather.library.v1` data and moves its gear records into the new shared inventory. Item names, brands, categories, weights, specifications, sources, and notes are kept. Not-owned items become Need. Quantity uses the highest quantity shown for that item in an old pack, or 1. The nine standard systems are added. Old packs are not turned into systems or configurations, and the old saved copy is left untouched.
 
-**Download backup** exports version 3 JSON with gear, systems, configurations, requirements, unit, and theme. **Import backup** merges by ID and never deletes local records. Version 1 and 2 backups bring in their gear (including gear derived from old pack items); old packs are skipped. Backups from the earlier Feather name import the same way.
+**Download backup** exports version 3 JSON with gear, systems, configurations, requirements, unit, and theme. **Import backup** merges by ID and never deletes local records. Version 1 and 2 backups bring in their gear (including gear derived from old pack items); old packs are skipped. Backups made before the rename import the same way.
 
 The storage keys keep the original `feather` prefix on purpose, so saved libraries and recovery copies made before the rename still load.
 

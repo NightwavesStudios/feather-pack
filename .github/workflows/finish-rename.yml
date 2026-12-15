@@ -1,0 +1,28 @@
+name: Finish Kitnest rename
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  finish-rename:
+    if: github.repository == 'NightwavesStudios/feather-pack'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Finish rename and remove this workflow
+        run: |
+          set -euo pipefail
+          sed -i 's/"name": "feather"/"name": "kitnest"/' package-lock.json
+          sed -i "s/Feather's own categorization/Kitnest's own categorization/" src/data/catalog/hikeload.ts
+          git rm -q .github/workflows/finish-rename.yml
+          git config user.name "Chris Henry"
+          git config user.email "151556196+NightwavesStudios@users.noreply.github.com"
+          git add -A
+          git commit -m "Finish Kitnest rename in lockfile and catalogue comment" -m "🤖 Generated with Codebuff" -m "Co-Authored-By: Codebuff <noreply@codebuff.com>"
+          git push origin HEAD:main
