@@ -59,7 +59,7 @@ export const SYSTEM_SEEDS: SystemSeed[] = [
   {
     id: "safety",
     name: "Safety & Repair",
-    suggestedConfigurations: ["Day kit", "Backcountry repair kit", "First aid kit"],
+    suggestedConfigurations: ["Day kit", "Backcountry repair kit", "First aid kit", "Avalanche safety kit"],
   },
   {
     id: "comfort",
