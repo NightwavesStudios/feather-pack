@@ -1,4 +1,4 @@
-export interface SystemSeed {
+interface SystemSeed {
   id: string;
   name: string;
   suggestedConfigurations: string[];
@@ -74,7 +74,7 @@ export function seedSystemId(seedId: string): string {
   return `sys_${seedId}`;
 }
 
-export function seedForSystemId(systemId: string): SystemSeed | undefined {
+function seedForSystemId(systemId: string): SystemSeed | undefined {
   return SYSTEM_SEEDS.find((seed) => seedSystemId(seed.id) === systemId);
 }
 

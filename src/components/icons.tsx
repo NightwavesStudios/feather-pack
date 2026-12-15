@@ -201,19 +201,21 @@ export function SettingsIcon({ size = 16 }: IconProps) {
   );
 }
 
-export function FeatherMark({ size = 30 }: IconProps) {
+export function BrandMark({ size = 30 }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 30 30" aria-hidden="true" style={{ display: "block" }}>
+    <svg width={size} height={size} viewBox="0 0 30 30" fill="none" aria-hidden="true" style={{ display: "block" }}>
+      <circle cx="15" cy="8.7" r="2.8" fill="var(--accent-ink)" />
       <path
-        d="M7.6 23.8c.4-6.6 3.6-11.8 10.5-13.8 2.3-.7 4.3-.9 6-.7-.2 1.7-.9 3.5-2.2 5.5-3 4.6-7.8 7-14.3 9Z"
-        fill="var(--accent-ink)"
+        d="M7.9 12.9c2 2.6 4.4 4 7.1 4s5.2-1.3 7.1-4"
+        stroke="var(--accent-ink)"
+        strokeWidth="2.5"
+        strokeLinecap="round"
       />
       <path
-        d="M8.4 22.9c4.5-4.2 9.2-7.7 13.5-10.1"
-        stroke="var(--accent)"
-        strokeWidth="1.15"
+        d="M4.9 16c2.6 4.6 6.2 6.9 10.1 6.9s7.5-2.3 10.1-6.9"
+        stroke="var(--accent-ink)"
+        strokeWidth="2.5"
         strokeLinecap="round"
-        fill="none"
       />
     </svg>
   );

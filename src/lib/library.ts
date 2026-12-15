@@ -14,6 +14,8 @@ import { createId } from "./ids";
 import { isGearStatus, isInventoryStatus } from "./systems";
 import { MAX_WEIGHT_GRAMS } from "./weight";
 
+// The "feather" prefix stays from the earlier name so saved libraries, legacy
+// data, and recovery copies still load after the rename to Kitnest.
 const STORAGE_KEY = "feather.library.v3";
 const LEGACY_STORAGE_KEY = "feather.library.v1";
 const RECOVERY_STORAGE_KEY = "feather.library.v3.recovery";
@@ -52,7 +54,7 @@ function normalizeUrl(value: unknown): string | undefined {
   return url && /^https?:\/\//i.test(url) ? url : undefined;
 }
 
-export function normalizeGear(raw: unknown): Gear | null {
+function normalizeGear(raw: unknown): Gear | null {
   if (!isRecord(raw)) return null;
   const name = text(raw.name);
   if (!name) return null;
@@ -153,7 +155,7 @@ function uniqueById<T extends { id: string }>(entries: T[]): T[] {
 }
 
 /** Cleans a version 3 library and drops references that point at missing records. */
-export function normalizeNewLibrary(raw: Record<string, unknown>): Library {
+function normalizeNewLibrary(raw: Record<string, unknown>): Library {
   const gear = uniqueById(
     (Array.isArray(raw.gear) ? raw.gear : [])
       .map(normalizeGear)
@@ -198,7 +200,7 @@ export function normalizeNewLibrary(raw: Record<string, unknown>): Library {
   };
 }
 
-export function seedSystems(now = Date.now()): GearSystem[] {
+function seedSystems(now = Date.now()): GearSystem[] {
   return SYSTEM_SEEDS.map((seed, index) => ({
     id: seedSystemId(seed.id),
     name: seed.name,
@@ -206,7 +208,7 @@ export function seedSystems(now = Date.now()): GearSystem[] {
   }));
 }
 
-export function createStarterLibrary(now = Date.now()): Library {
+function createStarterLibrary(now = Date.now()): Library {
   return {
     version: 3,
     unit: "metric",
@@ -326,11 +328,11 @@ function bundleFromUnknown(data: unknown): BackupBundle {
     return legacyBundleFromRaw(null, data);
   }
   if (!isRecord(data)) {
-    throw new Error("That file doesn't look like a Feather backup.");
+    throw new Error("That file doesn't look like a Kitnest backup.");
   }
 
   if (typeof data.version === "number" && data.version > 3) {
-    throw new Error("That backup comes from a newer version of Feather.");
+    throw new Error("That backup comes from a newer version of Kitnest.");
   }
 
   const hasV3Shape =
@@ -350,7 +352,7 @@ function bundleFromUnknown(data: unknown): BackupBundle {
     return legacyBundleFromRaw(data, legacyPacksFromRoot(data));
   }
 
-  throw new Error("That file doesn't look like a Feather backup.");
+  throw new Error("That file doesn't look like a Kitnest backup.");
 }
 
 export function readBackupFile(source: string): BackupBundle {
@@ -440,7 +442,7 @@ export function saveLibrary(library: Library): boolean {
 
 export function downloadBackup(library: Library): void {
   const payload = {
-    app: "feather",
+    app: "kitnest",
     version: 3,
     exportedAt: new Date().toISOString(),
     unit: library.unit,
@@ -455,7 +457,7 @@ export function downloadBackup(library: Library): void {
   const anchor = document.createElement("a");
   const date = new Date().toISOString().slice(0, 10);
   anchor.href = url;
-  anchor.download = `feather-backup-${date}.json`;
+  anchor.download = `kitnest-backup-${date}.json`;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();

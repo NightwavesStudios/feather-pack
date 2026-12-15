@@ -1,6 +1,6 @@
 import type { Activity } from "../types";
 
-export interface ActivityOption {
+interface ActivityOption {
   id: Activity;
   label: string;
 }

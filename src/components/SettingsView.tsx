@@ -106,7 +106,7 @@ export function SettingsView({
           <div>
             <h2>Backup &amp; restore</h2>
             <p>
-              Feather saves everything in this browser. Download a backup before switching devices,
+              Kitnest saves everything in this browser. Download a backup before switching devices,
               or import one to bring your gear and systems across.
             </p>
           </div>
@@ -127,7 +127,7 @@ export function SettingsView({
             </button>
           </div>
           <p className="settings-note">
-            Importing merges records by ID and never deletes your local data. Older Feather backups
+            Importing merges records by ID and never deletes your local data. Older Kitnest backups
             bring in their gear; old packs are not imported.
           </p>
         </section>

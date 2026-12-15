@@ -1,17 +1,16 @@
 import type { Gear, GearDraft, Unit } from "../types";
-import { GearForm, type GearFormInitial } from "./GearForm";
+import { GearForm } from "./GearForm";
 import { Sheet } from "./Sheet";
 
 interface GearDialogProps {
   gear?: Gear;
-  initial?: GearFormInitial;
   categories: string[];
   unit: Unit;
   onSave: (draft: GearDraft) => void;
   onClose: () => void;
 }
 
-export function GearDialog({ gear, initial, categories, unit, onSave, onClose }: GearDialogProps) {
+export function GearDialog({ gear, categories, unit, onSave, onClose }: GearDialogProps) {
   return (
     <Sheet
       title={gear ? "Edit gear" : "Add gear"}
@@ -19,7 +18,7 @@ export function GearDialog({ gear, initial, categories, unit, onSave, onClose }:
       onClose={onClose}
     >
       <GearForm
-        initial={gear ?? initial}
+        initial={gear}
         categories={categories}
         unit={unit}
         submitLabel={gear ? "Save changes" : "Add gear"}

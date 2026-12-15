@@ -1,6 +1,6 @@
 import type { Unit } from "../types";
 
-export const GRAMS_PER_OUNCE = 28.349523125;
+const GRAMS_PER_OUNCE = 28.349523125;
 const GRAMS_PER_POUND = GRAMS_PER_OUNCE * 16;
 export const MAX_WEIGHT_GRAMS = 10_000_000;
 

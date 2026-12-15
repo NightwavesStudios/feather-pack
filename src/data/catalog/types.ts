@@ -1,12 +1,12 @@
 import type { Activity, GearSpec } from "../../types";
 
-export interface CatalogSource {
+interface CatalogSource {
   name: string;
   url: string;
 }
 
 /**
- * A searchable, source-backed gear preset. Catalogue items are not locker
+ * A searchable, source-backed gear preset. Catalogue items are not saved gear
  * records: selecting one fills the add-gear form so the user can review it
  * before saving.
  */

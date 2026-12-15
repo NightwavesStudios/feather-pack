@@ -16,8 +16,6 @@ export const CATALOG_POPULAR_SEARCHES = [
   "stove",
   "headlamp",
   "harness",
-  "caving oversuit",
-  "crampons",
 ];
 
 interface SearchEntry {

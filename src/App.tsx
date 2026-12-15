@@ -30,7 +30,7 @@ import { MyGearView } from "./components/MyGearView";
 import { TemplatesView } from "./components/TemplatesView";
 import { SettingsView } from "./components/SettingsView";
 import { ConfirmDialog } from "./components/ConfirmDialog";
-import { BackpackIcon, FeatherMark, LayersIcon, SettingsIcon, TemplatesIcon } from "./components/icons";
+import { BackpackIcon, BrandMark, LayersIcon, SettingsIcon, TemplatesIcon } from "./components/icons";
 
 type Route =
   | { view: "systems" }
@@ -93,7 +93,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(() => {
     if (initial.migrated) return "Your gear moved to the new systems workspace.";
     if (initial.recoveredFromCorrupt) {
-      return "Saved data could not be read. A recovery copy is kept and Feather started fresh.";
+      return "Saved data could not be read. A recovery copy is kept and Kitnest started fresh.";
     }
     return null;
   });
@@ -137,17 +137,17 @@ export default function App() {
   }, [library.theme]);
 
   useEffect(() => {
-    let title = "Feather — Outdoor gear systems";
-    if (route.view === "systems") title = "Systems · Feather";
-    else if (route.view === "gear") title = "My Gear · Feather";
-    else if (route.view === "templates") title = "Templates · Feather";
-    else if (route.view === "settings") title = "Settings / Backup · Feather";
+    let title = "Kitnest — Outdoor gear systems";
+    if (route.view === "systems") title = "Systems · Kitnest";
+    else if (route.view === "gear") title = "My Gear · Kitnest";
+    else if (route.view === "templates") title = "Templates · Kitnest";
+    else if (route.view === "settings") title = "Settings / Backup · Kitnest";
     else if (route.view === "system") {
       const system = library.systems.find((entry) => entry.id === route.systemId);
-      if (system) title = `${system.name} · Feather`;
+      if (system) title = `${system.name} · Kitnest`;
     } else if (route.view === "configuration") {
       const config = library.configurations.find((entry) => entry.id === route.configId);
-      if (config) title = `${config.name} · Feather`;
+      if (config) title = `${config.name} · Kitnest`;
     }
     document.title = title;
   }, [library.configurations, library.systems, route]);
@@ -434,12 +434,12 @@ export default function App() {
     <>
       <div className="app-shell">
         <aside className="sidebar">
-          <a className="brand" href="#/systems" aria-label="Feather home">
+          <a className="brand" href="#/systems" aria-label="Kitnest home">
             <span className="brand-mark" aria-hidden="true">
-              <FeatherMark size={24} />
+              <BrandMark size={24} />
             </span>
             <span className="brand-name">
-              feather<span>.</span>
+              kitnest<span>.</span>
             </span>
           </a>
 
@@ -488,12 +488,12 @@ export default function App() {
 
         <div className="app-body">
           <header className="mobile-top">
-            <a className="brand" href="#/systems" aria-label="Feather home">
+            <a className="brand" href="#/systems" aria-label="Kitnest home">
               <span className="brand-mark" aria-hidden="true">
-                <FeatherMark size={22} />
+                <BrandMark size={22} />
               </span>
               <span className="brand-name">
-                feather<span>.</span>
+                kitnest<span>.</span>
               </span>
             </a>
             <span className="mobile-note">Local-first gear systems</span>

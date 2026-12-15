@@ -12,7 +12,7 @@ import type {
 import { clampQuantity, makeConfiguration, makeGear, makeRequirement } from "./factories";
 import { createId } from "./ids";
 
-export interface StatusMeta {
+interface StatusMeta {
   id: GearStatus;
   label: string;
   description: string;
@@ -147,7 +147,7 @@ export function readinessFor(
 
 /* ---------- Shared gear helpers ---------- */
 
-export interface GearUsage {
+interface GearUsage {
   system: GearSystem;
   configuration: Configuration;
 }
@@ -291,7 +291,7 @@ export function deleteConfigurationFromLibrary(library: Library, configurationId
   };
 }
 
-export interface DuplicateResult {
+interface DuplicateResult {
   library: Library;
   configurationId: string;
 }
@@ -365,7 +365,7 @@ export function templateRequirementStatus(existing: Gear | undefined, item: Temp
   return "need";
 }
 
-export function templateItemWeight(item: TemplateItem): number {
+function templateItemWeight(item: TemplateItem): number {
   return Math.max(0, item.grams) * clampQuantity(item.qty);
 }
 
@@ -376,7 +376,7 @@ export function templateRequiredWeight(template: SystemTemplate): number {
   );
 }
 
-export interface AppliedTemplate {
+interface AppliedTemplate {
   library: Library;
   systemId: string;
   configurationId: string;

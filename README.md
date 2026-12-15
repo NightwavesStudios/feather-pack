@@ -1,6 +1,6 @@
-# Feather
+# Kitnest
 
-A local-first workspace for building outdoor gear systems. Feather keeps one shared inventory, then lets you build systems and configurations around the activities, environments, and conditions you head out in.
+A local-first workspace for building outdoor gear systems. Kitnest keeps one shared inventory, then lets you build systems and configurations around the activities, environments, and conditions you head out in.
 
 Everything stays in your browser. No account, no server, no tracking. Download a JSON backup whenever you want a copy.
 
@@ -36,7 +36,7 @@ The production bundle is written to `dist/`.
 
 ## Data model
 
-Feather stores four record types under `localStorage` key `feather.library.v3`:
+Kitnest stores four record types under `localStorage` key `feather.library.v3`:
 
 - **Gear**: shared inventory records (name, brand, model, category, weight per unit, quantity, status, notes, source, specs)
 - **Systems**: top-level categories (Sleep, Shelter, and so on)
@@ -58,15 +58,17 @@ Editing a gear record in My Gear updates every configuration that references it.
 
 ## Migration and backups
 
-On first load, Feather reads the older `feather.library.v1` data and moves its gear records into the new shared inventory. Item names, brands, categories, weights, specifications, sources, and notes are kept. Not-owned items become Need. Quantity uses the highest quantity shown for that item in an old pack, or 1. The nine standard systems are added. Old packs are not turned into systems or configurations, and the old saved copy is left untouched.
+On first load, Kitnest reads the older `feather.library.v1` data and moves its gear records into the new shared inventory. Item names, brands, categories, weights, specifications, sources, and notes are kept. Not-owned items become Need. Quantity uses the highest quantity shown for that item in an old pack, or 1. The nine standard systems are added. Old packs are not turned into systems or configurations, and the old saved copy is left untouched.
 
-**Download backup** exports version 3 JSON with gear, systems, configurations, requirements, unit, and theme. **Import backup** merges by ID and never deletes local records. Version 1 and 2 backups bring in their gear (including gear derived from old pack items); old packs are skipped.
+**Download backup** exports version 3 JSON with gear, systems, configurations, requirements, unit, and theme. **Import backup** merges by ID and never deletes local records. Version 1 and 2 backups bring in their gear (including gear derived from old pack items); old packs are skipped. Backups from the earlier Feather name import the same way.
 
-If the browser storage is full or blocked, Feather shows a warning instead of claiming the change was saved. If the saved library cannot be read, Feather starts fresh and keeps the original raw copy under `feather.library.v3.recovery`.
+The storage keys keep the original `feather` prefix on purpose, so saved libraries and recovery copies made before the rename still load.
+
+If the browser storage is full or blocked, Kitnest shows a warning instead of claiming the change was saved. If the saved library cannot be read, Kitnest starts fresh and keeps the original raw copy under `feather.library.v3.recovery`.
 
 ## Gear catalogue
 
-The catalogue contains 1,269 presets. 1,196 come from [HikeLoad's public gear weight database](https://hikeload.com/gear/database): brand, model, category, listed weight, and a direct item link. Feather adds activity tags and searchable specs. The other 73 cover climbing, caving, mountaineering, and water treatment, curated from brand catalogues. Weights are listed specifications, not measured values. Check the linked source before buying or relying on a number for a real trip.
+The catalogue contains 1,269 presets. 1,196 come from [HikeLoad's public gear weight database](https://hikeload.com/gear/database): brand, model, category, listed weight, and a direct item link. Kitnest adds activity tags and searchable specs. The other 73 cover climbing, caving, mountaineering, and water treatment, curated from brand catalogues. Weights are listed specifications, not measured values. Check the linked source before buying or relying on a number for a real trip.
 
 ## Deployment
 

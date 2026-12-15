@@ -9,7 +9,7 @@ import { ChevronDownIcon, CloseIcon, PlusIcon } from "./icons";
 
 const MAX_SPECS = 12;
 
-export interface GearFormInitial {
+interface GearFormInitial {
   name?: string;
   brand?: string;
   model?: string;
