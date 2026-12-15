@@ -3,7 +3,7 @@ import type { CatalogItem } from "./types";
 /**
  * Hiking, backpacking and camping gear from HikeLoad's public weight database.
  * Facts used: brand, model, category and listed weight; activities/specs are
- * Feather's own categorization. Weights vary by size and product revision.
+ * Kitnest's own categorization. Weights vary by size and product revision.
  * Source: https://hikeload.com/gear/database
  */
 export const HIKELOAD_ITEMS: CatalogItem[] = [
