@@ -1,5 +1,6 @@
 export type Unit = "metric" | "imperial" | "pounds";
 
+/** Used only by the gear catalogue data and its search index. */
 export type Activity =
   | "hiking"
   | "climbing"
@@ -9,103 +10,80 @@ export type Activity =
   | "camping"
   | "other";
 
+export type ThemePreference = "system" | "light" | "dark";
+
+/** The five states a gear requirement can have inside a configuration. */
+export type GearStatus = "owned" | "need" | "want" | "optional" | "replace";
+
+/** The four states a gear record can have in My Gear. Optional is per configuration. */
+export type InventoryStatus = Exclude<GearStatus, "optional">;
+
 export interface GearSpec {
   label: string;
   value: string;
 }
 
-/**
- * A single piece of gear in the locker. Packs point at these records, so
- * ownership and weight are tracked once across every adventure.
- */
+/** One shared record in My Gear. Configurations point at it by id. */
 export interface Gear {
   id: string;
   name: string;
-  /** Weight per item, stored in grams. */
-  grams: number;
-  category: string;
-  activities: Activity[];
-  owned: boolean;
-  /** Replacement value per item, stored in USD. */
-  value: number;
-  /** Catalogue metadata, when this item was autofilled from a source. */
   brand?: string;
-  specs?: GearSpec[];
+  model?: string;
+  category: string;
+  /** Weight per unit, stored in grams. */
+  grams: number;
+  /** Units owned, or planned when the item is not owned yet. */
+  quantity: number;
+  status: InventoryStatus;
+  notes?: string;
   sourceName?: string;
   sourceUrl?: string;
+  specs?: GearSpec[];
 }
 
 export interface GearDraft {
   name: string;
-  grams: number;
-  category: string;
-  activities: Activity[];
-  owned: boolean;
-  value: number;
   brand?: string;
-  specs?: GearSpec[];
+  model?: string;
+  category: string;
+  grams: number;
+  quantity: number;
+  status: InventoryStatus;
+  notes?: string;
   sourceName?: string;
   sourceUrl?: string;
+  specs?: GearSpec[];
 }
 
-export interface GearItem {
-  id: string;
-  /** The locker record this packed item points at. */
-  gearId: string;
-  name: string;
-  /** Weight per unit, stored in grams. */
-  grams: number;
-  qty: number;
-  worn: boolean;
-  consumable: boolean;
-}
-
-export interface Category {
-  id: string;
-  name: string;
-  items: GearItem[];
-}
-
-export interface Pack {
+export interface GearSystem {
   id: string;
   name: string;
   createdAt: number;
-  activity: Activity;
-  categories: Category[];
+}
+
+export interface Configuration {
+  id: string;
+  systemId: string;
+  name: string;
+  createdAt: number;
+}
+
+/** A link from a configuration to a shared gear record. */
+export interface Requirement {
+  id: string;
+  configurationId: string;
+  gearId: string;
+  status: GearStatus;
+  qty: number;
+  note?: string;
 }
 
 export interface Library {
-  version: 2;
+  version: 3;
   unit: Unit;
-  activePackId: string | null;
-  packs: Pack[];
+  theme: ThemePreference;
   gear: Gear[];
-}
-
-/** A pack plus the locker records needed to understand its have/need state. */
-export interface GearBundle {
-  packs: Pack[];
-  gear: Gear[];
-}
-
-export interface Totals {
-  base: number;
-  worn: number;
-  consumable: number;
-  total: number;
-  count: number;
-}
-
-export type DragState =
-  | { kind: "item"; categoryId: string; itemId: string }
-  | { kind: "category"; categoryId: string };
-
-export interface ItemDrop {
-  categoryId: string;
-  beforeId: string | null;
-}
-
-export interface CategoryDrop {
-  categoryId: string;
-  after: boolean;
+  systems: GearSystem[];
+  configurations: Configuration[];
+  requirements: Requirement[];
 }

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { Sheet } from "./Sheet";
 
 interface ConfirmDialogProps {
   title: string;
@@ -9,33 +9,17 @@ interface ConfirmDialogProps {
 }
 
 export function ConfirmDialog({ title, message, confirmLabel, onCancel, onConfirm }: ConfirmDialogProps) {
-  useEffect(() => {
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onCancel();
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [onCancel]);
-
   return (
-    <div
-      className="modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onCancel();
-      }}
-    >
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
-        <h2 id="confirm-title">{title}</h2>
-        <p id="confirm-desc">{message}</p>
-        <div className="modal-actions">
-          <button type="button" className="btn" onClick={onCancel} autoFocus>
-            Cancel
-          </button>
-          <button type="button" className="btn danger" onClick={onConfirm}>
-            {confirmLabel}
-          </button>
-        </div>
+    <Sheet title={title} onClose={onCancel}>
+      <p className="confirm-message">{message}</p>
+      <div className="sheet-actions">
+        <button type="button" className="btn" onClick={onCancel} autoFocus>
+          Cancel
+        </button>
+        <button type="button" className="btn danger" onClick={onConfirm}>
+          {confirmLabel}
+        </button>
       </div>
-    </div>
+    </Sheet>
   );
 }

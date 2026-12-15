@@ -1,7 +1,8 @@
-import type { Pack, Totals, Unit } from "../types";
+import type { Unit } from "../types";
 
 export const GRAMS_PER_OUNCE = 28.349523125;
 const GRAMS_PER_POUND = GRAMS_PER_OUNCE * 16;
+export const MAX_WEIGHT_GRAMS = 10_000_000;
 
 const UNIT_ALIASES: Record<string, number> = {
   g: 1,
@@ -21,57 +22,78 @@ const UNIT_ALIASES: Record<string, number> = {
   pounds: GRAMS_PER_POUND,
 };
 
+const NUMBER_PATTERN = String.raw`(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)`;
+const PLAIN_TERM = new RegExp(`^(${NUMBER_PATTERN})\\s*([a-z]+)?$`);
+const POUND_OUNCE_TERM = new RegExp(
+  `^(${NUMBER_PATTERN})\\s*(?:lbs?|pounds?)\\s+(${NUMBER_PATTERN})\\s*(?:oz|ounces?)$`,
+);
+
+function numberFromToken(token: string): number | null {
+  if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(token)) return Number(token.replace(/,/g, ""));
+  if (/^\d+(?:\.\d+)?$/.test(token)) return Number(token);
+  if (/^\d+,\d+$/.test(token)) {
+    const [whole, fraction] = token.split(",");
+    // "1,000" is a thousands separator; "2,4" is a decimal comma.
+    if (fraction.length === 3 && !whole.startsWith("0")) return Number(`${whole}${fraction}`);
+    return Number(`${whole}.${fraction}`);
+  }
+  return null;
+}
+
+function toGrams(value: number, factor: number): number | null {
+  if (!Number.isFinite(value)) return null;
+  const grams = Math.round(value * factor);
+  if (!Number.isFinite(grams) || grams > MAX_WEIGHT_GRAMS) return null;
+  return grams;
+}
+
 /**
- * Accepts "450", "450 g", "1.2 kg", "12 oz", "1 lb 2 oz", "2,4kg".
+ * Accepts "450", "450 g", "1.2 kg", "1,000 g", "2,4 kg", "12 oz", "1 lb 2 oz".
  * Bare numbers use the current display unit. Returns grams, or null if invalid.
  */
 export function parseWeight(raw: string, defaultUnit: Unit): number | null {
-  const text = raw.trim().toLowerCase().replace(/,/g, ".");
+  const text = raw.trim().toLowerCase();
   if (!text) return 0;
-  if (text.startsWith("-")) return null;
 
-  const matches = [...text.matchAll(/(\d+(?:\.\d+)?)\s*([a-z]+)?/g)];
-  if (matches.length === 0) return null;
-
-  const bareFactor = defaultUnit === "metric" ? 1 : defaultUnit === "imperial" ? GRAMS_PER_OUNCE : GRAMS_PER_POUND;
-  let grams = 0;
-  let bare = 0;
-  let sawUnit = false;
-
-  for (const match of matches) {
-    const value = Number(match[1]);
-    if (!Number.isFinite(value)) return null;
-    const token = match[2];
-    if (token) {
-      const factor = UNIT_ALIASES[token];
-      if (!factor) return null;
-      grams += value * factor;
-      sawUnit = true;
-    } else {
-      bare += value;
-    }
+  const poundOunce = text.match(POUND_OUNCE_TERM);
+  if (poundOunce) {
+    const pounds = numberFromToken(poundOunce[1]);
+    const ounces = numberFromToken(poundOunce[2]);
+    if (pounds === null || ounces === null) return null;
+    return toGrams(pounds * GRAMS_PER_POUND + ounces * GRAMS_PER_OUNCE, 1);
   }
 
-  if (!sawUnit) return Math.round(bare * bareFactor);
-  grams += bare * bareFactor;
-  return Math.round(grams);
+  const term = text.match(PLAIN_TERM);
+  if (!term) return null;
+  const value = numberFromToken(term[1]);
+  if (value === null) return null;
+
+  const unitToken = term[2];
+  if (unitToken) {
+    const factor = UNIT_ALIASES[unitToken];
+    return factor ? toGrams(value, factor) : null;
+  }
+
+  const bareFactor =
+    defaultUnit === "metric" ? 1 : defaultUnit === "imperial" ? GRAMS_PER_OUNCE : GRAMS_PER_POUND;
+  return toGrams(value, bareFactor);
+}
+
+function trimmed(value: number, digits: number): string {
+  return String(Number(value.toFixed(digits)));
 }
 
 export function formatWeight(grams: number, unit: Unit): string {
+  const safe = Number.isFinite(grams) ? Math.max(0, grams) : 0;
   if (unit === "metric") {
-    const value = Math.round(grams);
-    return value >= 1000
-      ? `${(value / 1000).toFixed(2)} kg`
-      : `${value} g`;
+    return safe >= 1000 ? `${trimmed(safe / 1000, 2)} kg` : `${Math.round(safe)} g`;
   }
   if (unit === "pounds") {
-    return `${(grams / GRAMS_PER_POUND).toFixed(2)} lb`;
+    return safe === 0 ? "0 lb" : `${trimmed(safe / GRAMS_PER_POUND, 2)} lb`;
   }
-  const ounces = grams / GRAMS_PER_OUNCE;
-  const roundedOunces = Math.round(ounces * 10) / 10;
-  return roundedOunces >= 16
-    ? `${(ounces / 16).toFixed(2)} lb`
-    : `${roundedOunces.toFixed(1)} oz`;
+  const ounces = safe / GRAMS_PER_OUNCE;
+  if (ounces >= 16) return `${trimmed(ounces / 16, 2)} lb`;
+  return `${trimmed(ounces, 1)} oz`;
 }
 
 /** The editable number shown inside a weight field, in the current unit. */
@@ -85,23 +107,4 @@ export function formatWeightInput(grams: number, unit: Unit): string {
 export function unitSuffix(unit: Unit): string {
   if (unit === "metric") return "g";
   return unit === "imperial" ? "oz" : "lb";
-}
-
-export function packTotals(pack: Pack): Totals {
-  let base = 0;
-  let worn = 0;
-  let consumable = 0;
-  let count = 0;
-
-  for (const category of pack.categories) {
-    for (const item of category.items) {
-      const total = item.grams * item.qty;
-      count += item.qty;
-      if (item.worn) worn += total;
-      else if (item.consumable) consumable += total;
-      else base += total;
-    }
-  }
-
-  return { base, worn, consumable, total: base + worn + consumable, count };
 }

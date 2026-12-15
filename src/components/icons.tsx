@@ -2,19 +2,6 @@ interface IconProps {
   size?: number;
 }
 
-export function GripIcon({ size = 14 }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-      <circle cx="5.5" cy="4" r="1.15" />
-      <circle cx="10.5" cy="4" r="1.15" />
-      <circle cx="5.5" cy="8" r="1.15" />
-      <circle cx="10.5" cy="8" r="1.15" />
-      <circle cx="5.5" cy="12" r="1.15" />
-      <circle cx="10.5" cy="12" r="1.15" />
-    </svg>
-  );
-}
-
 export function TrashIcon({ size = 15 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -36,28 +23,20 @@ export function PlusIcon({ size = 15 }: IconProps) {
   );
 }
 
+export function MinusIcon({ size = 15 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M3 8h10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function CopyIcon({ size = 15 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <rect x="5.6" y="5.6" width="7.9" height="7.9" rx="1.6" stroke="currentColor" strokeWidth="1.25" />
       <path
         d="M10.4 5.6V4.1A1.6 1.6 0 0 0 8.8 2.5H4.1a1.6 1.6 0 0 0-1.6 1.6v4.7a1.6 1.6 0 0 0 1.6 1.6h1.5"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-export function ShareIcon({ size = 15 }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <circle cx="12" cy="3.5" r="1.7" stroke="currentColor" strokeWidth="1.25" />
-      <circle cx="4" cy="8" r="1.7" stroke="currentColor" strokeWidth="1.25" />
-      <circle cx="12" cy="12.5" r="1.7" stroke="currentColor" strokeWidth="1.25" />
-      <path
-        d="m5.5 7.2 5-2.9M5.5 8.8l5 2.9"
         stroke="currentColor"
         strokeWidth="1.25"
         strokeLinecap="round"
@@ -100,7 +79,7 @@ export function CheckIcon({ size = 14 }: IconProps) {
       <path
         d="m3.2 8.4 3 3L12.8 4.8"
         stroke="currentColor"
-        strokeWidth="1.7"
+        strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -141,6 +120,83 @@ export function ChevronDownIcon({ size = 10 }: IconProps) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+    </svg>
+  );
+}
+
+export function ChevronRightIcon({ size = 14 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="m6 4 4 4-4 4"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function CloseIcon({ size = 14 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function LayersIcon({ size = 16 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M8 2.4 13.6 5.3 8 8.2 2.4 5.3 8 2.4ZM2.6 8.1 8 10.8l5.4-2.7M2.6 10.8 8 13.5l5.4-2.7"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function BackpackIcon({ size = 16 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M5.5 5.4V4.2a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5v1.2M4.4 5.4h7.2a1.8 1.8 0 0 1 1.8 1.8v5.2a1.2 1.2 0 0 1-1.2 1.2H3.8a1.2 1.2 0 0 1-1.2-1.2V7.2a1.8 1.8 0 0 1 1.8-1.8ZM5.8 8.4h4.4v2.4H5.8V8.4Z"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function TemplatesIcon({ size = 16 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <rect x="2.5" y="2.5" width="4.4" height="4.4" rx="1.1" stroke="currentColor" strokeWidth="1.25" />
+      <rect x="9.1" y="2.5" width="4.4" height="4.4" rx="1.1" stroke="currentColor" strokeWidth="1.25" />
+      <rect x="2.5" y="9.1" width="4.4" height="4.4" rx="1.1" stroke="currentColor" strokeWidth="1.25" />
+      <rect x="9.1" y="9.1" width="4.4" height="4.4" rx="1.1" stroke="currentColor" strokeWidth="1.25" />
+    </svg>
+  );
+}
+
+export function SettingsIcon({ size = 16 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M2.5 4.6h6M11.7 4.6h1.8M2.5 8h1.8M7.5 8h6M2.5 11.4h6M11.7 11.4h1.8"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+      />
+      <circle cx="10.1" cy="4.6" r="1.5" stroke="currentColor" strokeWidth="1.25" />
+      <circle cx="5.9" cy="8" r="1.5" stroke="currentColor" strokeWidth="1.25" />
+      <circle cx="10.1" cy="11.4" r="1.5" stroke="currentColor" strokeWidth="1.25" />
     </svg>
   );
 }

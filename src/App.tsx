@@ -1,39 +1,44 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
-import type {
-  Activity,
-  Category,
-  CategoryDrop,
-  DragState,
-  Gear,
-  GearDraft,
-  GearItem,
-  ItemDrop,
-  Library,
-  Pack,
-  Unit,
-} from "./types";
-import { ACTIVITIES, isActivity } from "./lib/activities";
-import { packReadiness } from "./lib/gear";
-import { packTotals } from "./lib/weight";
-import { clonePack, makeCategory, makeGear, makeItemForGear, makePack } from "./lib/factories";
-import { downloadBackup, loadLibrary, mergeBundle, readBackupFile, saveLibrary } from "./lib/library";
-import { buildShareUrl, clearSharedParam, readSharedPack } from "./lib/share";
-import { Sidebar, type WorkspaceView } from "./components/Sidebar";
-import { Summary } from "./components/Summary";
-import { CategoryCard } from "./components/CategoryCard";
-import { ConfirmDialog } from "./components/ConfirmDialog";
-import { ShareDialog } from "./components/ShareDialog";
-import { GearLocker } from "./components/GearLocker";
-import { LockerPicker } from "./components/LockerPicker";
-import { PackReadiness } from "./components/PackReadiness";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { SystemTemplate } from "./data/templates";
+import type { Configuration, Gear, GearDraft, GearSystem, Library, ThemePreference, Unit } from "./types";
 import {
-  ChevronDownIcon,
-  CopyIcon,
-  FeatherMark,
-  PlusIcon,
-  ShareIcon,
-  TrashIcon,
-} from "./components/icons";
+  describeImport,
+  downloadBackup,
+  loadLibrary,
+  mergeImportedLibrary,
+  readBackupFile,
+  saveLibrary,
+} from "./lib/library";
+import {
+  applyTemplate,
+  deleteConfigurationFromLibrary,
+  deleteGearFromLibrary,
+  deleteSystemFromLibrary,
+  duplicateConfigurationInLibrary,
+  gearUsageMap,
+  updateGearInLibrary,
+  updateRequirementInLibrary,
+  uniqueConfigurationName,
+  type RequirementPatch,
+} from "./lib/systems";
+import { makeConfiguration, makeGear, makeRequirement, makeSystem } from "./lib/factories";
+import { createId } from "./lib/ids";
+import { SystemsView } from "./components/SystemsView";
+import { SystemView } from "./components/SystemView";
+import { ConfigurationView } from "./components/ConfigurationView";
+import { MyGearView } from "./components/MyGearView";
+import { TemplatesView } from "./components/TemplatesView";
+import { SettingsView } from "./components/SettingsView";
+import { ConfirmDialog } from "./components/ConfirmDialog";
+import { BackpackIcon, FeatherMark, LayersIcon, SettingsIcon, TemplatesIcon } from "./components/icons";
+
+type Route =
+  | { view: "systems" }
+  | { view: "system"; systemId: string }
+  | { view: "configuration"; systemId: string; configId: string }
+  | { view: "gear" }
+  | { view: "templates" }
+  | { view: "settings" };
 
 interface ConfirmState {
   title: string;
@@ -42,735 +47,500 @@ interface ConfirmState {
   action: () => void;
 }
 
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+function parseRoute(hash: string): Route {
+  const path = hash.replace(/^#\/?/, "").split("?")[0];
+  const parts = path.split("/").filter(Boolean).map(safeDecode);
+  if (parts[0] === "gear") return { view: "gear" };
+  if (parts[0] === "templates") return { view: "templates" };
+  if (parts[0] === "settings") return { view: "settings" };
+  if (parts[0] === "systems" && parts[1]) {
+    if (parts[2] === "configs" && parts[3]) {
+      return { view: "configuration", systemId: parts[1], configId: parts[3] };
+    }
+    return { view: "system", systemId: parts[1] };
+  }
+  return { view: "systems" };
+}
+
+function NotFound() {
+  return (
+    <div className="empty-panel">
+      <h2>This page moved or was deleted.</h2>
+      <p>The system or configuration you opened is no longer here. Your gear is safe in My Gear.</p>
+      <div className="empty-actions">
+        <a className="btn primary" href="#/systems">
+          Back to Systems
+        </a>
+        <a className="btn" href="#/gear">
+          Open My Gear
+        </a>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
-  const hadSharedPack = useRef(false);
-  const [library, setLibrary] = useState<Library>(() => {
-    const base = loadLibrary();
-    const shared = readSharedPack();
-    if (!shared) return base;
-
-    hadSharedPack.current = true;
-    const merged = mergeBundle(
-      base,
-      { packs: [shared.pack], gear: shared.gear },
-      false,
-    );
-    return { ...merged.library, activePackId: shared.pack.id };
+  const [initial] = useState(() => loadLibrary());
+  const [library, setLibrary] = useState<Library>(initial.library);
+  const [toast, setToast] = useState<string | null>(() => {
+    if (initial.migrated) return "Your gear moved to the new systems workspace.";
+    if (initial.recoveredFromCorrupt) {
+      return "Saved data could not be read. A recovery copy is kept and Feather started fresh.";
+    }
+    return null;
   });
-  const [view, setView] = useState<WorkspaceView>("packs");
-  const [drag, setDrag] = useState<DragState | null>(null);
-  const [itemDrop, setItemDrop] = useState<ItemDrop | null>(null);
-  const [categoryDrop, setCategoryDrop] = useState<CategoryDrop | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const saveFailedRef = useRef(false);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
-  const [toast, setToast] = useState<string | null>(() =>
-    hadSharedPack.current ? "Shared pack loaded" : null,
-  );
-  const [shareUrl, setShareUrl] = useState<string | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [hash, setHash] = useState(() => window.location.hash);
 
-  const titleRef = useRef<HTMLInputElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const route = useMemo(() => parseRoute(hash), [hash]);
+  const notify = useCallback((message: string) => setToast(message), []);
 
-  const activePack = library.packs.find((pack) => pack.id === library.activePackId) ?? library.packs[0] ?? null;
-  const totals = activePack ? packTotals(activePack) : { base: 0, worn: 0, consumable: 0, total: 0, count: 0 };
-  const gearById = useMemo(() => new Map(library.gear.map((entry) => [entry.id, entry])), [library.gear]);
-  const readiness = useMemo(
-    () => (activePack ? packReadiness(activePack, gearById) : null),
-    [activePack, gearById],
-  );
+  const navigate = useCallback((path: string) => {
+    const target = `#${path.startsWith("/") ? path : `/${path}`}`;
+    if (window.location.hash === target) return;
+    window.location.hash = target;
+  }, []);
 
   useEffect(() => {
-    saveLibrary(library);
-  }, [library]);
+    const onHashChange = () => setHash(window.location.hash);
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
 
   useEffect(() => {
-    document.title =
-      view === "gear"
-        ? "Gear locker · Feather"
-        : activePack
-          ? `${activePack.name || "Untitled pack"} · Feather`
-          : "Feather — gear tracker & pack planner";
-  }, [activePack, view]);
+    window.scrollTo(0, 0);
+  }, [hash]);
+
+  useEffect(() => {
+    const saved = saveLibrary(library);
+    setSaveFailed(!saved);
+    if (!saved && !saveFailedRef.current) {
+      notify("Changes are not saved. Browser storage is full or blocked.");
+    }
+    saveFailedRef.current = !saved;
+  }, [library, notify]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (library.theme === "system") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", library.theme);
+  }, [library.theme]);
+
+  useEffect(() => {
+    let title = "Feather — Outdoor gear systems";
+    if (route.view === "systems") title = "Systems · Feather";
+    else if (route.view === "gear") title = "My Gear · Feather";
+    else if (route.view === "templates") title = "Templates · Feather";
+    else if (route.view === "settings") title = "Settings / Backup · Feather";
+    else if (route.view === "system") {
+      const system = library.systems.find((entry) => entry.id === route.systemId);
+      if (system) title = `${system.name} · Feather`;
+    } else if (route.view === "configuration") {
+      const config = library.configurations.find((entry) => entry.id === route.configId);
+      if (config) title = `${config.name} · Feather`;
+    }
+    document.title = title;
+  }, [library.configurations, library.systems, route]);
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 3400);
+    const timer = window.setTimeout(() => setToast(null), 3800);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  useEffect(() => {
-    clearSharedParam();
-  }, []);
+  /* ---------- Systems and configurations ---------- */
 
-  const notify = (message: string) => setToast(message);
+  const createSystem = (name: string) => {
+    const system = makeSystem(name);
+    setLibrary((current) => ({ ...current, systems: [...current.systems, system] }));
+    navigate(`/systems/${system.id}`);
+    notify(`${system.name} created`);
+  };
 
-  const mutatePack = (packId: string, mutate: (pack: Pack) => Pack) => {
+  const renameSystem = (systemId: string, name: string) => {
     setLibrary((current) => ({
       ...current,
-      packs: current.packs.map((pack) => (pack.id === packId ? mutate(pack) : pack)),
-    }));
-  };
-
-  const mutateCategory = (packId: string, categoryId: string, mutate: (category: Category) => Category) => {
-    mutatePack(packId, (pack) => ({
-      ...pack,
-      categories: pack.categories.map((category) => (category.id === categoryId ? mutate(category) : category)),
-    }));
-  };
-
-  const setUnit = (unit: Unit) => setLibrary((current) => ({ ...current, unit }));
-
-  const selectPack = (id: string) => {
-    setLibrary((current) => ({ ...current, activePackId: id }));
-    setView("packs");
-  };
-
-  const createPack = () => {
-    const pack = makePack("Untitled pack", "backpacking");
-    setLibrary((current) => ({ ...current, packs: [pack, ...current.packs], activePackId: pack.id }));
-    setView("packs");
-    window.setTimeout(() => {
-      titleRef.current?.focus();
-      titleRef.current?.select();
-    }, 60);
-  };
-
-  const renamePack = (name: string) => {
-    if (!activePack) return;
-    mutatePack(activePack.id, (pack) => ({ ...pack, name }));
-  };
-
-  const setPackActivity = (activity: Activity) => {
-    if (!activePack) return;
-    mutatePack(activePack.id, (pack) => ({ ...pack, activity }));
-  };
-
-  const duplicatePack = () => {
-    if (!activePack) return;
-    const copy = clonePack(activePack, `${activePack.name || "Pack"} copy`);
-    setLibrary((current) => {
-      const packs = [...current.packs];
-      const index = packs.findIndex((pack) => pack.id === activePack.id);
-      packs.splice(index + 1, 0, copy);
-      return { ...current, packs, activePackId: copy.id };
-    });
-    notify("Pack duplicated");
-  };
-
-  const openShare = () => {
-    if (!activePack) return;
-    setShareUrl(buildShareUrl(activePack, library.gear));
-  };
-
-  const copyShareLink = async () => {
-    if (!shareUrl) return;
-    try {
-      if (!navigator.clipboard) throw new Error("Clipboard unavailable");
-      await navigator.clipboard.writeText(shareUrl);
-      notify("Share link copied");
-    } catch {
-      notify("Select the link and copy it");
-    }
-  };
-
-  const requestDeletePack = () => {
-    if (!activePack) return;
-    const packId = activePack.id;
-    setConfirm({
-      title: "Delete this pack?",
-      message: `“${activePack.name || "Untitled pack"}” and its packing list will be deleted. Your gear stays in the locker.`,
-      confirmLabel: "Delete pack",
-      action: () => {
-        setLibrary((current) => {
-          const packs = current.packs.filter((pack) => pack.id !== packId);
-          return {
-            ...current,
-            packs,
-            activePackId: packs.some((pack) => pack.id === current.activePackId)
-              ? current.activePackId
-              : packs[0]?.id ?? null,
-          };
-        });
-        notify("Pack deleted");
-      },
-    });
-  };
-
-  const addCategory = () => {
-    if (!activePack) return;
-    mutatePack(activePack.id, (pack) => ({
-      ...pack,
-      categories: [...pack.categories, makeCategory("New category")],
-    }));
-  };
-
-  const renameCategory = (categoryId: string, name: string) => {
-    if (!activePack) return;
-    mutateCategory(activePack.id, categoryId, (category) => ({ ...category, name }));
-  };
-
-  const requestDeleteCategory = (category: Category) => {
-    if (!activePack) return;
-    const count = category.items.reduce((sum, item) => sum + item.qty, 0);
-    setConfirm({
-      title: "Delete category?",
-      message:
-        count > 0
-          ? `“${category.name || "Untitled category"}” and its ${count} ${count === 1 ? "item" : "items"} will be removed from this pack. The gear stays in your locker.`
-          : `“${category.name || "Untitled category"}” will be removed from this pack.`,
-      confirmLabel: "Delete category",
-      action: () => {
-        mutatePack(activePack.id, (pack) => ({
-          ...pack,
-          categories: pack.categories.filter((entry) => entry.id !== category.id),
-        }));
-        notify("Category deleted");
-      },
-    });
-  };
-
-  const addGear = (draft: GearDraft) => {
-    const gear = makeGear(draft.name, draft.grams, draft.category, draft.activities, draft.owned, {
-      brand: draft.brand,
-      specs: draft.specs,
-      sourceName: draft.sourceName,
-      sourceUrl: draft.sourceUrl,
-      value: draft.value,
-    });
-    setLibrary((current) => ({ ...current, gear: [gear, ...current.gear] }));
-    notify("Gear added to locker");
-  };
-
-  const updateGear = (gearId: string, patch: Partial<Gear>) => {
-    setLibrary((current) => {
-      const nextGear = current.gear.map((entry) =>
-        entry.id === gearId ? { ...entry, ...patch } : entry,
-      );
-      if (patch.name === undefined && patch.grams === undefined) {
-        return { ...current, gear: nextGear };
-      }
-
-      const nextPacks = current.packs.map((pack) => ({
-        ...pack,
-        categories: pack.categories.map((category) => ({
-          ...category,
-          items: category.items.map((item) =>
-            item.gearId === gearId
-              ? {
-                  ...item,
-                  ...(patch.name !== undefined ? { name: patch.name } : {}),
-                  ...(patch.grams !== undefined ? { grams: patch.grams } : {}),
-                }
-              : item,
-          ),
-        })),
-      }));
-
-      return { ...current, gear: nextGear, packs: nextPacks };
-    });
-  };
-
-  const toggleGearOwned = (gearId: string) => {
-    setLibrary((current) => ({
-      ...current,
-      gear: current.gear.map((entry) =>
-        entry.id === gearId ? { ...entry, owned: !entry.owned } : entry,
+      systems: current.systems.map((system) =>
+        system.id === systemId ? { ...system, name } : system,
       ),
     }));
   };
 
-  const requestDeleteGear = (gear: Gear) => {
-    const usedIn = library.packs.filter((pack) =>
-      pack.categories.some((category) => category.items.some((item) => item.gearId === gear.id)),
+  const addConfiguration = (systemId: string, name: string) => {
+    const configuration = makeConfiguration(
+      systemId,
+      uniqueConfigurationName(library.configurations, systemId, name),
+      createId("cfg"),
     );
+    setLibrary((current) => ({
+      ...current,
+      configurations: [...current.configurations, configuration],
+    }));
+    navigate(`/systems/${systemId}/configs/${configuration.id}`);
+  };
+
+  const renameConfiguration = (configurationId: string, name: string) => {
+    setLibrary((current) => ({
+      ...current,
+      configurations: current.configurations.map((config) =>
+        config.id === configurationId ? { ...config, name } : config,
+      ),
+    }));
+  };
+
+  const duplicateConfiguration = (configurationId: string) => {
+    const result = duplicateConfigurationInLibrary(library, configurationId);
+    if (!result) return;
+    const copy = result.library.configurations.find((config) => config.id === result.configurationId);
+    setLibrary(result.library);
+    if (copy) navigate(`/systems/${copy.systemId}/configs/${copy.id}`);
+    notify(copy ? `Duplicated as ${copy.name}` : "Configuration duplicated");
+  };
+
+  const requestDeleteConfiguration = (configuration: Configuration) => {
+    const count = library.requirements.filter(
+      (requirement) => requirement.configurationId === configuration.id,
+    ).length;
     setConfirm({
-      title: "Delete this gear?",
+      title: "Delete this configuration?",
       message:
-        usedIn.length > 0
-          ? `“${gear.name}” is used in ${usedIn.length} ${usedIn.length === 1 ? "pack" : "packs"}. Deleting it also removes it from ${usedIn.length === 1 ? "that pack" : "those packs"}.`
-          : `“${gear.name}” will be removed from your gear locker.`,
-      confirmLabel: "Delete gear",
+        count > 0
+          ? `“${configuration.name}” and its ${count} ${count === 1 ? "item" : "items"} will be removed. The gear stays in My Gear.`
+          : `“${configuration.name}” will be removed. The gear in My Gear stays as it is.`,
+      confirmLabel: "Delete configuration",
       action: () => {
-        setLibrary((current) => ({
-          ...current,
-          gear: current.gear.filter((entry) => entry.id !== gear.id),
-          packs: current.packs.map((pack) => ({
-            ...pack,
-            categories: pack.categories.map((category) => ({
-              ...category,
-              items: category.items.filter((item) => item.gearId !== gear.id),
-            })),
-          })),
-        }));
-        notify("Gear deleted");
+        setLibrary((current) => deleteConfigurationFromLibrary(current, configuration.id));
+        navigate(`/systems/${configuration.systemId}`);
+        notify("Configuration deleted");
       },
     });
   };
 
-  const addItem = (categoryId: string, name: string, grams: number) => {
-    if (!activePack) return;
-    const packId = activePack.id;
-    setLibrary((current) => {
-      const pack = current.packs.find((entry) => entry.id === packId);
-      const category = pack?.categories.find((entry) => entry.id === categoryId);
-      if (!pack || !category) return current;
-
-      let record = current.gear.find(
-        (entry) => entry.name.trim().toLowerCase() === name.trim().toLowerCase() && entry.grams === grams,
-      );
-      let nextGear = current.gear;
-      if (!record) {
-        record = makeGear(
-          name,
-          grams,
-          category.name.trim() || "Uncategorised",
-          [pack.activity],
-          true,
-        );
-        nextGear = [record, ...current.gear];
-      } else if (!record.activities.includes(pack.activity)) {
-        const updated = { ...record, activities: [...record.activities, pack.activity] };
-        nextGear = current.gear.map((entry) => (entry.id === updated.id ? updated : entry));
-        record = updated;
-      }
-
-      const item = makeItemForGear(record);
-      return {
-        ...current,
-        gear: nextGear,
-        packs: current.packs.map((entry) =>
-          entry.id === packId
-            ? {
-                ...entry,
-                categories: entry.categories.map((entryCategory) =>
-                  entryCategory.id === categoryId
-                    ? { ...entryCategory, items: [...entryCategory.items, item] }
-                    : entryCategory,
-                ),
-              }
-            : entry,
-        ),
-      };
+  const requestDeleteSystem = (system: GearSystem) => {
+    const count = library.configurations.filter((config) => config.systemId === system.id).length;
+    setConfirm({
+      title: `Delete ${system.name}?`,
+      message:
+        count > 0
+          ? `This removes ${system.name} and its ${count} ${count === 1 ? "configuration" : "configurations"}. Your gear stays in My Gear.`
+          : `This removes ${system.name}. Your gear stays in My Gear.`,
+      confirmLabel: "Delete system",
+      action: () => {
+        setLibrary((current) => deleteSystemFromLibrary(current, system.id));
+        navigate("/systems");
+        notify(`${system.name} deleted`);
+      },
     });
   };
 
-  const addItemsFromLocker = (gearIds: string[]) => {
-    if (!activePack) return;
-    const existingIds = new Set(
-      activePack.categories.flatMap((category) => category.items.map((item) => item.gearId)),
+  /* ---------- Requirements and gear ---------- */
+
+  const updateRequirement = (requirementId: string, patch: RequirementPatch) => {
+    setLibrary((current) => updateRequirementInLibrary(current, requirementId, patch));
+  };
+
+  const removeRequirement = (requirementId: string) => {
+    setLibrary((current) => ({
+      ...current,
+      requirements: current.requirements.filter((requirement) => requirement.id !== requirementId),
+    }));
+    notify("Gear removed from configuration");
+  };
+
+  const addExistingGear = (configurationId: string, gearIds: string[]) => {
+    const existing = new Set(
+      library.requirements
+        .filter((requirement) => requirement.configurationId === configurationId)
+        .map((requirement) => requirement.gearId),
     );
     const additions = gearIds
-      .map((id) => library.gear.find((entry) => entry.id === id))
-      .filter((entry): entry is Gear => entry !== undefined && !existingIds.has(entry.id));
+      .map((gearId) => library.gear.find((entry) => entry.id === gearId))
+      .filter((entry): entry is Gear => entry !== undefined && !existing.has(entry.id));
 
     if (additions.length === 0) {
-      setPickerOpen(false);
-      notify("Those items are already in this pack");
+      notify("Those items are already in this configuration");
       return;
     }
 
-    setLibrary((current) => {
-      const pack = current.packs.find((entry) => entry.id === activePack.id);
-      if (!pack) return current;
-      const categories = pack.categories.map((category) => ({
-        ...category,
-        items: [...category.items],
-      }));
-
-      for (const record of additions) {
-        if (categories.some((category) => category.items.some((item) => item.gearId === record.id))) {
-          continue;
-        }
-        let category = categories.find(
-          (entry) => entry.name.trim().toLowerCase() === record.category.trim().toLowerCase(),
-        );
-        if (!category) {
-          category = makeCategory(record.category);
-          categories.push(category);
-        }
-        category.items.push(makeItemForGear(record));
-      }
-
-      return {
-        ...current,
-        packs: current.packs.map((entry) =>
-          entry.id === pack.id ? { ...entry, categories } : entry,
-        ),
-      };
-    });
-
-    setPickerOpen(false);
-    notify(`Added ${additions.length} ${additions.length === 1 ? "item" : "items"} from your locker`);
+    const requirements = additions.map((entry) =>
+      makeRequirement(configurationId, entry.id, entry.status, 1),
+    );
+    setLibrary((current) => ({
+      ...current,
+      requirements: [...current.requirements, ...requirements],
+    }));
+    notify(`Added ${additions.length} ${additions.length === 1 ? "item" : "items"}`);
   };
 
-  const updateItem = (categoryId: string, itemId: string, patch: Partial<GearItem>) => {
-    if (!activePack) return;
-    const packId = activePack.id;
-    setLibrary((current) => {
-      const pack = current.packs.find((entry) => entry.id === packId);
-      const category = pack?.categories.find((entry) => entry.id === categoryId);
-      const target = category?.items.find((entry) => entry.id === itemId);
-      if (!pack || !target) return current;
+  const createGearInConfiguration = (configurationId: string, draft: GearDraft) => {
+    const gear = makeGear(draft);
+    const requirement = makeRequirement(configurationId, gear.id, gear.status, 1);
+    setLibrary((current) => ({
+      ...current,
+      gear: [gear, ...current.gear],
+      requirements: [...current.requirements, requirement],
+    }));
+    notify(`${gear.name} added`);
+  };
 
-      const gearId = target.gearId;
-      const nextGear =
-        gearId && (patch.name !== undefined || patch.grams !== undefined)
-          ? current.gear.map((entry) =>
-              entry.id === gearId
-                ? {
-                    ...entry,
-                    ...(patch.name !== undefined ? { name: patch.name } : {}),
-                    ...(patch.grams !== undefined ? { grams: patch.grams } : {}),
-                  }
-                : entry,
-            )
-          : current.gear;
+  const addGear = (draft: GearDraft) => {
+    const gear = makeGear(draft);
+    setLibrary((current) => ({ ...current, gear: [gear, ...current.gear] }));
+    notify(`${gear.name} added to My Gear`);
+  };
 
-      const nextPacks = current.packs.map((entry) => ({
-        ...entry,
-        categories: entry.categories.map((entryCategory) => ({
-          ...entryCategory,
-          items: entryCategory.items.map((item) => {
-            if (
-              entry.id === packId &&
-              entryCategory.id === categoryId &&
-              item.id === itemId
-            ) {
-              return { ...item, ...patch };
-            }
-            if (gearId && item.gearId === gearId) {
-              return {
-                ...item,
-                ...(patch.name !== undefined ? { name: patch.name } : {}),
-                ...(patch.grams !== undefined ? { grams: patch.grams } : {}),
-              };
-            }
-            return item;
-          }),
-        })),
-      }));
+  const updateGear = (gearId: string, patch: Partial<Omit<Gear, "id">>) => {
+    setLibrary((current) => updateGearInLibrary(current, gearId, patch));
+  };
 
-      return { ...current, gear: nextGear, packs: nextPacks };
+  const requestDeleteGear = (gear: Gear) => {
+    const usage = gearUsageMap(library).get(gear.id) ?? [];
+    const names = usage.map(({ configuration }) => configuration.name);
+    setConfirm({
+      title: "Delete this gear?",
+      message:
+        usage.length > 0
+          ? `“${gear.name}” is used in ${names.length} ${
+              names.length === 1 ? "configuration" : "configurations"
+            } (${names.slice(0, 3).join(", ")}${names.length > 3 ? `, +${names.length - 3} more` : ""}). Deleting it removes those links and the gear record.`
+          : `“${gear.name}” will be removed from My Gear.`,
+      confirmLabel: "Delete gear",
+      action: () => {
+        setLibrary((current) => deleteGearFromLibrary(current, gear.id));
+        notify(`${gear.name} deleted`);
+      },
     });
   };
 
-  const deleteItem = (categoryId: string, itemId: string) => {
-    if (!activePack) return;
-    mutateCategory(activePack.id, categoryId, (category) => ({
-      ...category,
-      items: category.items.filter((item) => item.id !== itemId),
-    }));
-  };
+  /* ---------- Templates, settings, backups ---------- */
 
-  const beginItemDrag = (categoryId: string, itemId: string) => {
-    setDrag({ kind: "item", categoryId, itemId });
-    setItemDrop(null);
-    setCategoryDrop(null);
-  };
-
-  const beginCategoryDrag = (categoryId: string) => {
-    setDrag({ kind: "category", categoryId });
-    setItemDrop(null);
-    setCategoryDrop(null);
-  };
-
-  const hoverItem = (categoryId: string, beforeId: string | null) => {
-    setItemDrop((current) =>
-      current && current.categoryId === categoryId && current.beforeId === beforeId
-        ? current
-        : { categoryId, beforeId },
+  const handleApplyTemplate = (template: SystemTemplate) => {
+    const result = applyTemplate(library, template);
+    setLibrary(result.library);
+    navigate(`/systems/${result.systemId}/configs/${result.configurationId}`);
+    notify(
+      result.addedGear > 0
+        ? `Added ${template.name} · ${result.addedGear} new ${
+            result.addedGear === 1 ? "item" : "items"
+          } in My Gear`
+        : `Added ${template.name}`,
     );
   };
 
-  const hoverCategory = (categoryId: string, after: boolean) => {
-    setCategoryDrop((current) =>
-      current && current.categoryId === categoryId && current.after === after
-        ? current
-        : { categoryId, after },
-    );
-  };
+  const setUnit = (unit: Unit) => setLibrary((current) => ({ ...current, unit }));
 
-  const endDrag = () => {
-    setDrag(null);
-    setItemDrop(null);
-    setCategoryDrop(null);
-  };
-
-  const moveItem = (packId: string, fromId: string, toId: string, itemId: string, beforeId: string | null) => {
-    setLibrary((current) => ({
-      ...current,
-      packs: current.packs.map((pack) => {
-        if (pack.id !== packId) return pack;
-        const moving = pack.categories.find((category) => category.id === fromId)?.items.find((item) => item.id === itemId);
-        if (!moving) return pack;
-
-        const categories = pack.categories.map((category) => {
-          if (category.id === fromId) {
-            return { ...category, items: category.items.filter((item) => item.id !== itemId) };
-          }
-          return { ...category, items: [...category.items] };
-        });
-        const target = categories.find((category) => category.id === toId);
-        if (!target) return pack;
-
-        const index = beforeId ? target.items.findIndex((item) => item.id === beforeId) : -1;
-        target.items.splice(index >= 0 ? index : target.items.length, 0, moving);
-        return { ...pack, categories };
-      }),
-    }));
-  };
-
-  const dropItem = (packId: string, categoryId: string, beforeId: string | null) => {
-    if (!drag || drag.kind !== "item") return;
-    if (beforeId !== drag.itemId) {
-      moveItem(packId, drag.categoryId, categoryId, drag.itemId, beforeId);
-    }
-    endDrag();
-  };
-
-  const dropCategory = (packId: string, targetId: string) => {
-    if (!drag || drag.kind !== "category" || !categoryDrop) {
-      endDrag();
-      return;
-    }
-    const movingId = drag.categoryId;
-    if (movingId === targetId) {
-      endDrag();
-      return;
-    }
-    const after = categoryDrop.categoryId === targetId && categoryDrop.after;
-
-    setLibrary((current) => ({
-      ...current,
-      packs: current.packs.map((pack) => {
-        if (pack.id !== packId) return pack;
-        const moving = pack.categories.find((category) => category.id === movingId);
-        if (!moving) return pack;
-        const without = pack.categories.filter((category) => category.id !== movingId);
-        const targetIndex = without.findIndex((category) => category.id === targetId);
-        if (targetIndex < 0) return pack;
-        without.splice(after ? targetIndex + 1 : targetIndex, 0, moving);
-        return { ...pack, categories: without };
-      }),
-    }));
-    endDrag();
-  };
+  const setTheme = (theme: ThemePreference) =>
+    setLibrary((current) => ({ ...current, theme }));
 
   const handleDownload = () => {
     downloadBackup(library);
     notify("Backup downloaded");
   };
 
-  const handleUpload = async (file: File) => {
-    try {
-      const imported = readBackupFile(await file.text());
-      const merged = mergeBundle(library, imported, true);
-      const first = imported.packs[0];
-      setLibrary({
-        ...merged.library,
-        activePackId: first ? first.id : merged.library.activePackId,
-      });
-      setView(first ? "packs" : "gear");
-
-      const parts = [
-        imported.packs.length > 0
-          ? `${imported.packs.length} ${imported.packs.length === 1 ? "pack" : "packs"}`
-          : "",
-        imported.gear.length > 0
-          ? `${imported.gear.length} gear ${imported.gear.length === 1 ? "item" : "items"}`
-          : "",
-      ].filter(Boolean);
-      const details = [
-        merged.addedPacks > 0 ? `${merged.addedPacks} new` : "",
-        merged.updatedPacks > 0 ? `${merged.updatedPacks} updated` : "",
-      ].filter(Boolean);
-      notify(`Restored ${parts.join(" and ")}${details.length ? ` · ${details.join(", ")}` : ""}`);
-    } catch (error) {
-      notify(error instanceof Error ? error.message : "Couldn't read that backup.");
-    }
+  const handleImport = (text: string): string => {
+    const bundle = readBackupFile(text);
+    const result = mergeImportedLibrary(library, bundle);
+    setLibrary(result.library);
+    return describeImport(result);
   };
 
-  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (file) void handleUpload(file);
-  };
+  /* ---------- Render ---------- */
+
+  let content;
+  if (route.view === "systems") {
+    content = (
+      <SystemsView library={library} onCreateSystem={createSystem} onQuickAddConfig={addConfiguration} />
+    );
+  } else if (route.view === "system") {
+    const system = library.systems.find((entry) => entry.id === route.systemId);
+    content = system ? (
+      <SystemView
+        key={system.id}
+        system={system}
+        library={library}
+        unit={library.unit}
+        onRenameSystem={(name) => renameSystem(system.id, name)}
+        onRequestDeleteSystem={() => requestDeleteSystem(system)}
+        onCreateConfig={(name) => addConfiguration(system.id, name)}
+      />
+    ) : (
+      <NotFound />
+    );
+  } else if (route.view === "configuration") {
+    const system = library.systems.find((entry) => entry.id === route.systemId);
+    const configuration = library.configurations.find(
+      (entry) => entry.id === route.configId && entry.systemId === route.systemId,
+    );
+    content =
+      system && configuration ? (
+        <ConfigurationView
+          key={configuration.id}
+          system={system}
+          configuration={configuration}
+          library={library}
+          unit={library.unit}
+          onRenameConfig={(name) => renameConfiguration(configuration.id, name)}
+          onDuplicateConfig={() => duplicateConfiguration(configuration.id)}
+          onRequestDeleteConfig={() => requestDeleteConfiguration(configuration)}
+          onUpdateRequirement={updateRequirement}
+          onRemoveRequirement={removeRequirement}
+          onAddExistingGear={(gearIds) => addExistingGear(configuration.id, gearIds)}
+          onCreateGear={(draft) => createGearInConfiguration(configuration.id, draft)}
+        />
+      ) : (
+        <NotFound />
+      );
+  } else if (route.view === "gear") {
+    content = (
+      <MyGearView
+        library={library}
+        unit={library.unit}
+        onAddGear={addGear}
+        onUpdateGear={updateGear}
+        onRequestDeleteGear={requestDeleteGear}
+      />
+    );
+  } else if (route.view === "templates") {
+    content = (
+      <TemplatesView library={library} unit={library.unit} onApplyTemplate={handleApplyTemplate} />
+    );
+  } else {
+    content = (
+      <SettingsView
+        library={library}
+        onUnitChange={setUnit}
+        onThemeChange={setTheme}
+        onDownload={handleDownload}
+        onImport={handleImport}
+        onNotify={notify}
+      />
+    );
+  }
+
+  const isSystemsRoute =
+    route.view === "systems" || route.view === "system" || route.view === "configuration";
 
   return (
     <>
-      <div className="app">
-        <Sidebar
-          packs={library.packs}
-          gear={library.gear}
-          activePackId={activePack?.id ?? null}
-          view={view}
-          unit={library.unit}
-          onSelect={selectPack}
-          onCreate={createPack}
-          onShowPacks={() => setView("packs")}
-          onShowGear={() => setView("gear")}
-          onUnitChange={setUnit}
-          onDownload={handleDownload}
-          onUpload={() => fileInputRef.current?.click()}
-        />
+      <div className="app-shell">
+        <aside className="sidebar">
+          <a className="brand" href="#/systems" aria-label="Feather home">
+            <span className="brand-mark" aria-hidden="true">
+              <FeatherMark size={24} />
+            </span>
+            <span className="brand-name">
+              feather<span>.</span>
+            </span>
+          </a>
 
-        <main className="main">
-          <div className="main-inner">
-            {view === "gear" ? (
-              <GearLocker
-                gear={library.gear}
-                packs={library.packs}
-                unit={library.unit}
-                defaultActivity={activePack?.activity ?? "backpacking"}
-                onAdd={addGear}
-                onUpdate={updateGear}
-                onDelete={requestDeleteGear}
-              />
-            ) : activePack ? (
-              <>
-                <header className="topbar">
-                  <div className="topbar-title">
-                    <div className="eyebrow-row">
-                      <span className="eyebrow">Packing list</span>
-                      <span className="eyebrow-sep" aria-hidden="true">
-                        ·
-                      </span>
-                      <label className="activity-picker" title="Adventure type">
-                        <span className="activity-dot" aria-hidden="true" />
-                        <select
-                          value={activePack.activity}
-                          onChange={(event) => {
-                            if (isActivity(event.target.value)) setPackActivity(event.target.value);
-                          }}
-                          aria-label="Adventure type"
-                        >
-                          {ACTIVITIES.map((activity) => (
-                            <option key={activity.id} value={activity.id}>
-                              {activity.label}
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronDownIcon size={9} />
-                      </label>
-                    </div>
-                    <input
-                      ref={titleRef}
-                      className="pack-title"
-                      value={activePack.name}
-                      onChange={(event) => renamePack(event.target.value)}
-                      onBlur={() => {
-                        if (!activePack.name.trim()) renamePack("Untitled pack");
-                      }}
-                      aria-label="Pack name"
-                      spellCheck={false}
-                    />
-                  </div>
-                  <div className="topbar-actions">
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      onClick={openShare}
-                      title="Share pack"
-                      aria-label="Share pack"
-                    >
-                      <ShareIcon />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      onClick={duplicatePack}
-                      title="Duplicate pack"
-                      aria-label="Duplicate pack"
-                    >
-                      <CopyIcon />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn danger"
-                      onClick={requestDeletePack}
-                      title="Delete pack"
-                      aria-label="Delete pack"
-                    >
-                      <TrashIcon />
-                    </button>
-                  </div>
-                </header>
+          <nav className="nav" aria-label="Main navigation">
+            <a
+              className="nav-link"
+              href="#/systems"
+              aria-current={isSystemsRoute ? "page" : undefined}
+            >
+              <LayersIcon size={16} />
+              Systems
+            </a>
+            <a
+              className="nav-link"
+              href="#/gear"
+              aria-current={route.view === "gear" ? "page" : undefined}
+            >
+              <BackpackIcon size={16} />
+              My Gear
+              <span className="nav-count">{library.gear.length}</span>
+            </a>
+            <a
+              className="nav-link"
+              href="#/templates"
+              aria-current={route.view === "templates" ? "page" : undefined}
+            >
+              <TemplatesIcon size={16} />
+              Templates
+            </a>
+            <a
+              className="nav-link"
+              href="#/settings"
+              aria-current={route.view === "settings" ? "page" : undefined}
+            >
+              <SettingsIcon size={16} />
+              Settings / Backup
+            </a>
+          </nav>
 
-                <Summary totals={totals} unit={library.unit} />
-
-                {readiness && (
-                  <PackReadiness
-                    readiness={readiness}
-                    unit={library.unit}
-                    onAddFromLocker={() => setPickerOpen(true)}
-                  />
-                )}
-
-                <div className="categories">
-                  {activePack.categories.map((category) => (
-                    <CategoryCard
-                      key={category.id}
-                      category={category}
-                      categories={activePack.categories}
-                      gearById={gearById}
-                      unit={library.unit}
-                      drag={drag}
-                      itemDrop={itemDrop}
-                      categoryDrop={categoryDrop}
-                      onRename={(name) => renameCategory(category.id, name)}
-                      onDelete={() => requestDeleteCategory(category)}
-                      onAddItem={(name, grams) => addItem(category.id, name, grams)}
-                      onUpdateItem={(itemId, patch) => updateItem(category.id, itemId, patch)}
-                      onDeleteItem={(itemId) => deleteItem(category.id, itemId)}
-                      onItemDragStart={(itemId) => beginItemDrag(category.id, itemId)}
-                      onItemHover={(beforeId) => hoverItem(category.id, beforeId)}
-                      onItemDrop={(beforeId) => dropItem(activePack.id, category.id, beforeId)}
-                      onMoveTo={(itemId, toCategoryId) =>
-                        moveItem(activePack.id, category.id, toCategoryId, itemId, null)
-                      }
-                      onCategoryDragStart={() => beginCategoryDrag(category.id)}
-                      onCategoryHover={(after) => hoverCategory(category.id, after)}
-                      onCategoryDrop={() => dropCategory(activePack.id, category.id)}
-                      onDragEnd={endDrag}
-                      onToggleOwned={toggleGearOwned}
-                    />
-                  ))}
-                </div>
-
-                <button type="button" className="add-category" onClick={addCategory}>
-                  <PlusIcon size={15} />
-                  Add category
-                </button>
-
-                <p className="app-foot">
-                  Feather saves your locker and every pack in this browser. Download a backup before
-                  switching devices.
-                </p>
-              </>
-            ) : (
-              <div className="empty-state">
-                <span className="empty-mark" aria-hidden="true">
-                  <FeatherMark size={34} />
-                </span>
-                <h1>No packs yet</h1>
-                <p>
-                  {library.gear.length > 0
-                    ? "Your gear is safe in the locker. Build a pack around your next trip."
-                    : "Add your gear to the locker, then build packs around every kind of adventure."}
-                </p>
-                <div className="empty-actions">
-                  <button type="button" className="btn primary" onClick={createPack}>
-                    <PlusIcon size={15} />
-                    Create a pack
-                  </button>
-                  <button type="button" className="btn" onClick={() => setView("gear")}>
-                    Open gear locker
-                  </button>
-                </div>
-              </div>
-            )}
+          <div className="sidebar-foot">
+            <p className={`autosave-note${saveFailed ? " error" : ""}`} aria-live="polite">
+              {saveFailed ? "Not saved. Storage is full or blocked." : "Saved in this browser"}
+            </p>
           </div>
-        </main>
+        </aside>
+
+        <div className="app-body">
+          <header className="mobile-top">
+            <a className="brand" href="#/systems" aria-label="Feather home">
+              <span className="brand-mark" aria-hidden="true">
+                <FeatherMark size={22} />
+              </span>
+              <span className="brand-name">
+                feather<span>.</span>
+              </span>
+            </a>
+            <span className="mobile-note">Local-first gear systems</span>
+          </header>
+          <main className="main">
+            <div className="page">{content}</div>
+          </main>
+        </div>
+
+        <nav className="tabbar" aria-label="Main navigation">
+          <a
+            className="tab-link"
+            href="#/systems"
+            aria-current={isSystemsRoute ? "page" : undefined}
+            aria-label="Systems"
+          >
+            <LayersIcon size={19} />
+            <span>Systems</span>
+          </a>
+          <a
+            className="tab-link"
+            href="#/gear"
+            aria-current={route.view === "gear" ? "page" : undefined}
+            aria-label="My Gear"
+          >
+            <BackpackIcon size={19} />
+            <span>My Gear</span>
+          </a>
+          <a
+            className="tab-link"
+            href="#/templates"
+            aria-current={route.view === "templates" ? "page" : undefined}
+            aria-label="Templates"
+          >
+            <TemplatesIcon size={18} />
+            <span>Templates</span>
+          </a>
+          <a
+            className="tab-link"
+            href="#/settings"
+            aria-current={route.view === "settings" ? "page" : undefined}
+            aria-label="Settings and backup"
+          >
+            <SettingsIcon size={18} />
+            <span>Settings</span>
+          </a>
+        </nav>
       </div>
 
       {confirm && (
@@ -787,38 +557,11 @@ export default function App() {
         />
       )}
 
-      {shareUrl && activePack && (
-        <ShareDialog
-          packName={activePack.name || "Untitled pack"}
-          url={shareUrl}
-          onClose={() => setShareUrl(null)}
-          onCopy={() => void copyShareLink()}
-        />
-      )}
-
-      {pickerOpen && activePack && (
-        <LockerPicker
-          pack={activePack}
-          gear={library.gear}
-          unit={library.unit}
-          onAdd={addItemsFromLocker}
-          onClose={() => setPickerOpen(false)}
-        />
-      )}
-
       {toast && (
         <div className="toast" role="status" aria-live="polite">
           {toast}
         </div>
       )}
-
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="application/json,.json"
-        hidden
-        onChange={handleFileChange}
-      />
     </>
   );
 }

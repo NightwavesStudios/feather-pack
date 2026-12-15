@@ -1,0 +1,83 @@
+export interface SystemSeed {
+  id: string;
+  name: string;
+  suggestedConfigurations: string[];
+}
+
+export const SYSTEM_SEEDS: SystemSeed[] = [
+  {
+    id: "sleep",
+    name: "Sleep",
+    suggestedConfigurations: [
+      "Summer sleep system",
+      "3-season sleep system",
+      "Winter sleep system",
+      "Ultralight sleep system",
+    ],
+  },
+  {
+    id: "shelter",
+    name: "Shelter",
+    suggestedConfigurations: [
+      "Backpacking tent",
+      "Hammock camping",
+      "Tarp camping",
+      "Winter shelter",
+      "Lightweight shelter",
+    ],
+  },
+  {
+    id: "clothing",
+    name: "Clothing",
+    suggestedConfigurations: [
+      "Summer clothing",
+      "3-season clothing",
+      "Cold-weather clothing",
+      "Mountaineering clothing",
+    ],
+  },
+  {
+    id: "cooking",
+    name: "Cooking",
+    suggestedConfigurations: ["Solo cooking system", "Two-person cooking system", "No-cook system"],
+  },
+  {
+    id: "hydration",
+    name: "Hydration",
+    suggestedConfigurations: ["Filter and bottles", "Water bladder setup", "Winter hydration"],
+  },
+  {
+    id: "navigation",
+    name: "Navigation & Electronics",
+    suggestedConfigurations: ["Day hike navigation", "Offline navigation kit", "Headlamp and power"],
+  },
+  {
+    id: "climbing",
+    name: "Climbing",
+    suggestedConfigurations: ["Bouldering", "Sport climbing", "Top rope", "Multipitch"],
+  },
+  {
+    id: "safety",
+    name: "Safety & Repair",
+    suggestedConfigurations: ["Day kit", "Backcountry repair kit", "First aid kit"],
+  },
+  {
+    id: "comfort",
+    name: "Personal & Comfort",
+    suggestedConfigurations: ["Camp comfort", "Personal care", "Ultralight comfort"],
+  },
+];
+
+export const STANDARD_CATEGORIES: string[] = SYSTEM_SEEDS.map((seed) => seed.name);
+
+export function seedSystemId(seedId: string): string {
+  return `sys_${seedId}`;
+}
+
+export function seedForSystemId(systemId: string): SystemSeed | undefined {
+  return SYSTEM_SEEDS.find((seed) => seedSystemId(seed.id) === systemId);
+}
+
+export function suggestionsForSystem(systemId: string): string[] {
+  return seedForSystemId(systemId)?.suggestedConfigurations ?? [];
+}

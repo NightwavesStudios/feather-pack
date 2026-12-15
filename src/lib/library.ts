@@ -1,187 +1,454 @@
-import type { Activity, Category, Gear, GearBundle, GearItem, Library, Pack, Unit } from "../types";
-import { inferActivity, isActivity, normalizeActivities } from "./activities";
-import { makeGear } from "./factories";
-import { ensurePackGear, gearKey } from "./gear";
+import { SYSTEM_SEEDS, seedSystemId } from "../data/systems";
+import type {
+  Configuration,
+  Gear,
+  GearSpec,
+  GearSystem,
+  Library,
+  Requirement,
+  ThemePreference,
+  Unit,
+} from "../types";
+import { clampQuantity, makeGear } from "./factories";
 import { createId } from "./ids";
-import { suggestedGearValue } from "./value";
+import { isGearStatus, isInventoryStatus } from "./systems";
+import { MAX_WEIGHT_GRAMS } from "./weight";
 
-const STORAGE_KEY = "feather.library.v1";
+const STORAGE_KEY = "feather.library.v3";
+const LEGACY_STORAGE_KEY = "feather.library.v1";
+const RECOVERY_STORAGE_KEY = "feather.library.v3.recovery";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function normalizeItem(raw: unknown): GearItem | null {
-  if (!isRecord(raw)) return null;
-  const name = typeof raw.name === "string" ? raw.name : "";
-  if (!name.trim()) return null;
-
-  const grams = typeof raw.grams === "number" && Number.isFinite(raw.grams)
-    ? Math.max(0, Math.round(raw.grams))
-    : 0;
-  const qty = typeof raw.qty === "number" && Number.isFinite(raw.qty)
-    ? Math.min(999, Math.max(1, Math.round(raw.qty)))
-    : 1;
-
-  return {
-    id: typeof raw.id === "string" ? raw.id : createId("item"),
-    gearId: typeof raw.gearId === "string" ? raw.gearId : "",
-    name: name.trim(),
-    grams,
-    qty,
-    worn: raw.worn === true,
-    consumable: raw.consumable === true,
-  };
+function text(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed || undefined;
 }
 
-function normalizeCategory(raw: unknown): Category | null {
-  if (!isRecord(raw)) return null;
-  const name = typeof raw.name === "string" && raw.name.trim() ? raw.name.trim() : "Untitled category";
-  const items = Array.isArray(raw.items)
-    ? raw.items.map(normalizeItem).filter((item): item is GearItem => item !== null)
-    : [];
-  return {
-    id: typeof raw.id === "string" ? raw.id : createId("cat"),
-    name,
-    items,
-  };
+function normalizeUnit(value: unknown): Unit {
+  return value === "imperial" || value === "pounds" ? value : "metric";
+}
+
+function normalizeTheme(value: unknown): ThemePreference {
+  return value === "light" || value === "dark" ? value : "system";
+}
+
+function normalizeSpecs(raw: unknown): GearSpec[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(isRecord)
+    .map((entry) => ({
+      label: typeof entry.label === "string" ? entry.label.trim() : "",
+      value: typeof entry.value === "string" ? entry.value.trim() : "",
+    }))
+    .filter((entry) => entry.label && entry.value);
+}
+
+function normalizeUrl(value: unknown): string | undefined {
+  const url = text(value);
+  return url && /^https?:\/\//i.test(url) ? url : undefined;
 }
 
 export function normalizeGear(raw: unknown): Gear | null {
   if (!isRecord(raw)) return null;
-  const name = typeof raw.name === "string" ? raw.name : "";
-  if (!name.trim()) return null;
+  const name = text(raw.name);
+  if (!name) return null;
 
-  const grams = typeof raw.grams === "number" && Number.isFinite(raw.grams)
-    ? Math.max(0, Math.round(raw.grams))
-    : 0;
-  const activities = normalizeActivities(raw.activities);
-  const specs = Array.isArray(raw.specs)
-    ? raw.specs
-        .filter((entry): entry is Record<string, unknown> => isRecord(entry))
-        .map((entry) => ({
-          label: typeof entry.label === "string" ? entry.label.trim() : "",
-          value: typeof entry.value === "string" ? entry.value.trim() : "",
-        }))
-        .filter((entry) => entry.label && entry.value)
-        .slice(0, 12)
-    : [];
-  const brand = typeof raw.brand === "string" && raw.brand.trim() ? raw.brand.trim() : undefined;
-  const sourceUrl =
-    typeof raw.sourceUrl === "string" && /^https?:\/\//i.test(raw.sourceUrl.trim())
-      ? raw.sourceUrl.trim()
-      : undefined;
-  const sourceName =
-    typeof raw.sourceName === "string" && raw.sourceName.trim()
-      ? raw.sourceName.trim()
-      : undefined;
-  const value =
-    typeof raw.value === "number" && Number.isFinite(raw.value)
-      ? Math.max(0, Math.round(raw.value * 100) / 100)
-      : suggestedGearValue(name);
+  const grams =
+    typeof raw.grams === "number" && Number.isFinite(raw.grams)
+      ? Math.min(MAX_WEIGHT_GRAMS, Math.max(0, Math.round(raw.grams)))
+      : 0;
+  const quantity =
+    typeof raw.quantity === "number" && Number.isFinite(raw.quantity)
+      ? clampQuantity(raw.quantity)
+      : 1;
+
+  let status: Gear["status"] = "owned";
+  if (isInventoryStatus(raw.status)) status = raw.status;
+  else if (raw.status === "optional") status = "want";
+  else if (raw.owned === false) status = "need";
+
+  const brand = text(raw.brand);
+  let model = text(raw.model);
+  if (!model && brand && name.toLowerCase().startsWith(`${brand.toLowerCase()} `)) {
+    model = name.slice(brand.length).trim() || undefined;
+  }
+
+  const notes = text(raw.notes);
+  const sourceName = text(raw.sourceName);
+  const sourceUrl = normalizeUrl(raw.sourceUrl);
+  const specs = normalizeSpecs(raw.specs);
 
   return {
-    id: typeof raw.id === "string" ? raw.id : createId("gear"),
-    name: name.trim(),
-    grams,
-    category:
-      typeof raw.category === "string" && raw.category.trim()
-        ? raw.category.trim()
-        : "Uncategorised",
-    activities: activities.length > 0 ? activities : ["other"],
-    owned: raw.owned !== false,
-    value,
+    id: text(raw.id) ?? createId("gear"),
+    name,
     ...(brand ? { brand } : {}),
-    ...(specs.length > 0 ? { specs } : {}),
+    ...(model ? { model } : {}),
+    category: text(raw.category) ?? "Uncategorised",
+    grams,
+    quantity,
+    status,
+    ...(notes ? { notes } : {}),
     ...(sourceName ? { sourceName } : {}),
     ...(sourceUrl ? { sourceUrl } : {}),
+    ...(specs.length > 0 ? { specs } : {}),
   };
 }
 
-export function normalizePack(raw: unknown): Pack | null {
+function normalizeSystem(raw: unknown): GearSystem | null {
   if (!isRecord(raw)) return null;
-  const name = typeof raw.name === "string" && raw.name.trim() ? raw.name.trim() : "Imported pack";
-  const categories = Array.isArray(raw.categories)
-    ? raw.categories.map(normalizeCategory).filter((category): category is Category => category !== null)
-    : [];
-  const activity: Activity = isActivity(raw.activity) ? raw.activity : inferActivity(name);
-
+  const name = text(raw.name);
+  if (!name) return null;
   return {
-    id: typeof raw.id === "string" ? raw.id : createId("pack"),
+    id: text(raw.id) ?? createId("sys"),
     name,
-    createdAt: typeof raw.createdAt === "number" ? raw.createdAt : Date.now(),
-    activity,
-    categories,
+    createdAt: typeof raw.createdAt === "number" && Number.isFinite(raw.createdAt) ? raw.createdAt : Date.now(),
   };
 }
 
-function normalizeGearList(raw: unknown): Gear[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.map(normalizeGear).filter((entry): entry is Gear => entry !== null);
-}
-
-function starterLibrary(): Library {
+function normalizeConfiguration(raw: unknown): Configuration | null {
+  if (!isRecord(raw)) return null;
+  const systemId = text(raw.systemId);
+  const name = text(raw.name);
+  if (!systemId || !name) return null;
   return {
-    version: 2,
-    unit: "metric",
-    activePackId: null,
-    packs: [],
-    gear: [],
+    id: text(raw.id) ?? createId("cfg"),
+    systemId,
+    name,
+    createdAt: typeof raw.createdAt === "number" && Number.isFinite(raw.createdAt) ? raw.createdAt : Date.now(),
   };
 }
 
-export function loadLibrary(): Library {
-  let raw: string | null = null;
-  try {
-    raw = window.localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return starterLibrary();
-  }
-  if (!raw) return starterLibrary();
-
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed) || !Array.isArray(parsed.packs)) return starterLibrary();
-
-    const packs = parsed.packs
-      .map(normalizePack)
-      .filter((pack): pack is Pack => pack !== null);
-    const gear = normalizeGearList(parsed.gear);
-
-    // Older libraries have no locker: derive it from the packs once, then
-    // every item points at a record that can be edited or marked as needed.
-    const index = new Map(gear.map((entry) => [entry.id, entry]));
-    for (const pack of packs) ensurePackGear(pack, gear, index);
-
-    const activePackId =
-      typeof parsed.activePackId === "string" && packs.some((pack) => pack.id === parsed.activePackId)
-        ? parsed.activePackId
-        : packs[0]?.id ?? null;
-    const unit: Unit =
-      parsed.unit === "imperial" || parsed.unit === "pounds" ? parsed.unit : "metric";
-
-    return { version: 2, unit, activePackId, packs, gear };
-  } catch {
-    return starterLibrary();
-  }
+function normalizeRequirement(raw: unknown): Requirement | null {
+  if (!isRecord(raw)) return null;
+  const configurationId = text(raw.configurationId);
+  const gearId = text(raw.gearId);
+  if (!configurationId || !gearId) return null;
+  const status = isGearStatus(raw.status) ? raw.status : "need";
+  const qty =
+    typeof raw.qty === "number" && Number.isFinite(raw.qty) ? clampQuantity(raw.qty) : 1;
+  const note = text(raw.note);
+  return {
+    id: text(raw.id) ?? createId("req"),
+    configurationId,
+    gearId,
+    status,
+    qty,
+    ...(note ? { note } : {}),
+  };
 }
 
-export function saveLibrary(library: Library): void {
+function uniqueById<T extends { id: string }>(entries: T[]): T[] {
+  const seen = new Set<string>();
+  const result: T[] = [];
+  for (const entry of entries) {
+    if (seen.has(entry.id)) continue;
+    seen.add(entry.id);
+    result.push(entry);
+  }
+  return result;
+}
+
+/** Cleans a version 3 library and drops references that point at missing records. */
+export function normalizeNewLibrary(raw: Record<string, unknown>): Library {
+  const gear = uniqueById(
+    (Array.isArray(raw.gear) ? raw.gear : [])
+      .map(normalizeGear)
+      .filter((entry): entry is Gear => entry !== null),
+  );
+  const systems = uniqueById(
+    (Array.isArray(raw.systems) ? raw.systems : [])
+      .map(normalizeSystem)
+      .filter((entry): entry is GearSystem => entry !== null),
+  );
+  const systemIds = new Set(systems.map((system) => system.id));
+  const configurations = uniqueById(
+    (Array.isArray(raw.configurations) ? raw.configurations : [])
+      .map(normalizeConfiguration)
+      .filter((entry): entry is Configuration => entry !== null && systemIds.has(entry.systemId)),
+  );
+  const configurationIds = new Set(configurations.map((config) => config.id));
+  const gearIds = new Set(gear.map((entry) => entry.id));
+
+  const seenRequirementIds = new Set<string>();
+  const seenPairs = new Set<string>();
+  const requirements: Requirement[] = [];
+  for (const rawRequirement of Array.isArray(raw.requirements) ? raw.requirements : []) {
+    const requirement = normalizeRequirement(rawRequirement);
+    if (!requirement) continue;
+    if (!configurationIds.has(requirement.configurationId) || !gearIds.has(requirement.gearId)) continue;
+    const pair = `${requirement.configurationId}|${requirement.gearId}`;
+    if (seenRequirementIds.has(requirement.id) || seenPairs.has(pair)) continue;
+    seenRequirementIds.add(requirement.id);
+    seenPairs.add(pair);
+    requirements.push(requirement);
+  }
+
+  return {
+    version: 3,
+    unit: normalizeUnit(raw.unit),
+    theme: normalizeTheme(raw.theme),
+    gear,
+    systems,
+    configurations,
+    requirements,
+  };
+}
+
+export function seedSystems(now = Date.now()): GearSystem[] {
+  return SYSTEM_SEEDS.map((seed, index) => ({
+    id: seedSystemId(seed.id),
+    name: seed.name,
+    createdAt: now + index,
+  }));
+}
+
+export function createStarterLibrary(now = Date.now()): Library {
+  return {
+    version: 3,
+    unit: "metric",
+    theme: "system",
+    gear: [],
+    systems: seedSystems(now),
+    configurations: [],
+    requirements: [],
+  };
+}
+
+/* ---------- Old libraries and backups ---------- */
+
+function legacyPacksFromRoot(root: Record<string, unknown>): unknown[] {
+  if (Array.isArray(root.packs)) return root.packs;
+  if (Array.isArray(root.lists)) return root.lists;
+  if (Array.isArray(root.categories)) return [root];
+  return [];
+}
+
+function legacyGearKey(name: string, grams: number): string {
+  return `${name.trim().toLowerCase()}|${Math.max(0, Math.round(grams))}`;
+}
+
+/**
+ * Converts old pack-based data into a version 3 library. Gear records are
+ * preserved and linked to old pack items; packs are not carried over.
+ */
+function legacyBundleFromRaw(root: Record<string, unknown> | null, packs: unknown[]): BackupBundle {
+  const rawGear = root && Array.isArray(root.gear) ? root.gear : [];
+  const gear: Gear[] = [];
+  const byId = new Map<string, Gear>();
+  const byKey = new Map<string, Gear>();
+
+  const index = (entry: Gear) => {
+    byId.set(entry.id, entry);
+    const key = legacyGearKey(entry.name, entry.grams);
+    if (!byKey.has(key)) byKey.set(key, entry);
+  };
+
+  for (const candidate of rawGear) {
+    const record = normalizeGear(candidate);
+    if (!record || byId.has(record.id)) continue;
+    gear.push(record);
+    index(record);
+  }
+
+  for (const rawPack of packs) {
+    if (!isRecord(rawPack)) continue;
+    const categories = Array.isArray(rawPack.categories) ? rawPack.categories : [];
+    for (const rawCategory of categories) {
+      if (!isRecord(rawCategory)) continue;
+      const categoryName = text(rawCategory.name) ?? "Uncategorised";
+      const items = Array.isArray(rawCategory.items) ? rawCategory.items : [];
+      for (const rawItem of items) {
+        if (!isRecord(rawItem)) continue;
+        const name = text(rawItem.name);
+        if (!name) continue;
+        const grams =
+          typeof rawItem.grams === "number" && Number.isFinite(rawItem.grams)
+            ? Math.min(MAX_WEIGHT_GRAMS, Math.max(0, Math.round(rawItem.grams)))
+            : 0;
+        const qty =
+          typeof rawItem.qty === "number" && Number.isFinite(rawItem.qty)
+            ? clampQuantity(rawItem.qty)
+            : 1;
+        const gearId = text(rawItem.gearId);
+        const key = legacyGearKey(name, grams);
+        let record = gearId ? byId.get(gearId) : undefined;
+        if (!record) record = byKey.get(key);
+
+        if (!record) {
+          const id = gearId && !byId.has(gearId) ? gearId : createId("gear");
+          record = makeGear(
+            { name, category: categoryName, grams, quantity: qty, status: "owned" },
+            id,
+          );
+          gear.push(record);
+          index(record);
+        } else if (qty > record.quantity) {
+          const updated = { ...record, quantity: qty };
+          const position = gear.findIndex((entry) => entry.id === record?.id);
+          if (position >= 0) gear[position] = updated;
+          byId.set(updated.id, updated);
+          const oldKey = legacyGearKey(record.name, record.grams);
+          if (byKey.get(oldKey)?.id === updated.id) byKey.delete(oldKey);
+          if (!byKey.has(key)) byKey.set(key, updated);
+          record = updated;
+        }
+      }
+    }
+  }
+
+  return {
+    library: {
+      version: 3,
+      unit: normalizeUnit(root?.unit),
+      theme: "system",
+      gear,
+      systems: seedSystems(),
+      configurations: [],
+      requirements: [],
+    },
+    legacy: true,
+    ignoredPacks: packs.length,
+  };
+}
+
+export interface BackupBundle {
+  library: Library;
+  legacy: boolean;
+  ignoredPacks: number;
+}
+
+function bundleFromUnknown(data: unknown): BackupBundle {
+  if (Array.isArray(data)) {
+    return legacyBundleFromRaw(null, data);
+  }
+  if (!isRecord(data)) {
+    throw new Error("That file doesn't look like a Feather backup.");
+  }
+
+  if (typeof data.version === "number" && data.version > 3) {
+    throw new Error("That backup comes from a newer version of Feather.");
+  }
+
+  const hasV3Shape =
+    Array.isArray(data.systems) ||
+    Array.isArray(data.configurations) ||
+    Array.isArray(data.requirements);
+  if (hasV3Shape) {
+    return { library: normalizeNewLibrary(data), legacy: false, ignoredPacks: 0 };
+  }
+
+  const hasLegacyShape =
+    Array.isArray(data.packs) ||
+    Array.isArray(data.lists) ||
+    Array.isArray(data.categories) ||
+    Array.isArray(data.gear);
+  if (hasLegacyShape) {
+    return legacyBundleFromRaw(data, legacyPacksFromRoot(data));
+  }
+
+  throw new Error("That file doesn't look like a Feather backup.");
+}
+
+export function readBackupFile(source: string): BackupBundle {
+  let data: unknown;
+  try {
+    data = JSON.parse(source);
+  } catch {
+    throw new Error("That file isn't valid JSON.");
+  }
+  return bundleFromUnknown(data);
+}
+
+/* ---------- Loading and saving ---------- */
+
+export interface LoadResult {
+  library: Library;
+  migrated: boolean;
+  recoveredFromCorrupt?: boolean;
+}
+
+function hasV3Shape(value: unknown): value is Record<string, unknown> {
+  return (
+    isRecord(value) &&
+    Array.isArray(value.gear) &&
+    Array.isArray(value.systems) &&
+    Array.isArray(value.configurations) &&
+    Array.isArray(value.requirements)
+  );
+}
+
+export function loadLibrary(): LoadResult {
+  let rawNew: string | null = null;
+  try {
+    rawNew = window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return { library: createStarterLibrary(), migrated: false };
+  }
+
+  if (rawNew) {
+    try {
+      const parsed: unknown = JSON.parse(rawNew);
+      if (hasV3Shape(parsed)) {
+        return { library: normalizeNewLibrary(parsed), migrated: false };
+      }
+    } catch {
+      // Keep an untouched copy below instead of losing unreadable saved data.
+    }
+
+    try {
+      if (!window.localStorage.getItem(RECOVERY_STORAGE_KEY)) {
+        window.localStorage.setItem(RECOVERY_STORAGE_KEY, rawNew);
+      }
+    } catch {
+      // The recovery copy is best effort; the app still needs to open.
+    }
+    return { library: createStarterLibrary(), migrated: false, recoveredFromCorrupt: true };
+  }
+
+  let rawLegacy: string | null = null;
+  try {
+    rawLegacy = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+  } catch {
+    rawLegacy = null;
+  }
+
+  if (rawLegacy) {
+    try {
+      const bundle = bundleFromUnknown(JSON.parse(rawLegacy));
+      return { library: bundle.library, migrated: bundle.legacy };
+    } catch {
+      // Ignore unreadable old data instead of blocking the app.
+    }
+  }
+
+  return { library: createStarterLibrary(), migrated: false };
+}
+
+export function saveLibrary(library: Library): boolean {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(library));
+    return true;
   } catch {
-    // Storage can be full or blocked; the app keeps working in memory.
+    // Storage can be full or blocked; the app shows a warning and keeps working in memory.
+    return false;
   }
 }
 
 export function downloadBackup(library: Library): void {
   const payload = {
     app: "feather",
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     unit: library.unit,
+    theme: library.theme,
     gear: library.gear,
-    packs: library.packs,
+    systems: library.systems,
+    configurations: library.configurations,
+    requirements: library.requirements,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -195,149 +462,325 @@ export function downloadBackup(library: Library): void {
   URL.revokeObjectURL(url);
 }
 
-/** Reads a Feather backup (or a bare pack / array of packs), including the locker when present. */
-export function readBackupFile(text: string): GearBundle {
-  let data: unknown;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    throw new Error("That file isn't valid JSON.");
-  }
+/* ---------- Merging backups ---------- */
 
-  let packCandidates: unknown[] = [];
-  let gearCandidates: unknown[] = [];
-
-  if (Array.isArray(data)) {
-    packCandidates = data;
-  } else if (isRecord(data)) {
-    if (Array.isArray(data.packs)) packCandidates = data.packs;
-    else if (Array.isArray(data.lists)) packCandidates = data.lists;
-    else if (Array.isArray(data.categories)) packCandidates = [data];
-    if (Array.isArray(data.gear)) gearCandidates = data.gear;
-  }
-
-  const packs = packCandidates
-    .map(normalizePack)
-    .filter((pack): pack is Pack => pack !== null);
-  const gear = normalizeGearList(gearCandidates);
-
-  if (packs.length === 0 && gear.length === 0) {
-    throw new Error("That file doesn't look like a Feather backup.");
-  }
-
-  return { packs, gear };
-}
-
-export interface MergeBundleResult {
+export interface MergeResult {
   library: Library;
-  addedPacks: number;
-  updatedPacks: number;
   addedGear: number;
   updatedGear: number;
+  addedSystems: number;
+  updatedSystems: number;
+  addedConfigurations: number;
+  updatedConfigurations: number;
+  addedRequirements: number;
+  updatedRequirements: number;
+  ignoredPacks: number;
+  legacy: boolean;
 }
 
-/**
- * Merges a pack bundle into a library. Gear is matched by id or by name+weight;
- * with `replaceMatchedGear` (backup restore) existing locker records are updated,
- * while share imports keep your local ownership state.
- */
-export function mergeBundle(
-  current: Library,
-  incoming: GearBundle,
-  replaceMatchedGear = false,
-): MergeBundleResult {
-  const gear = current.gear.map((entry) => ({ ...entry, activities: [...entry.activities] }));
+export function describeImport(result: MergeResult): string {
+  if (result.legacy) {
+    const total = result.addedGear + result.updatedGear;
+    const gearText =
+      total === 0
+        ? "No gear items were in that backup."
+        : `Imported ${total} gear ${total === 1 ? "item" : "items"} from an older backup.`;
+    return `${gearText}${result.ignoredPacks > 0 ? " Old packs are not imported." : ""}`;
+  }
+
+  const parts: string[] = [];
+  if (result.addedGear > 0) parts.push(`${result.addedGear} new gear`);
+  if (result.updatedGear > 0) parts.push(`${result.updatedGear} updated gear`);
+  if (result.addedSystems > 0) {
+    parts.push(`${result.addedSystems} new ${result.addedSystems === 1 ? "system" : "systems"}`);
+  }
+  if (result.updatedSystems > 0) {
+    parts.push(
+      `${result.updatedSystems} updated ${result.updatedSystems === 1 ? "system" : "systems"}`,
+    );
+  }
+  if (result.addedConfigurations > 0) {
+    parts.push(
+      `${result.addedConfigurations} new ${
+        result.addedConfigurations === 1 ? "configuration" : "configurations"
+      }`,
+    );
+  }
+  if (result.updatedConfigurations > 0) {
+    parts.push(
+      `${result.updatedConfigurations} updated ${
+        result.updatedConfigurations === 1 ? "configuration" : "configurations"
+      }`,
+    );
+  }
+  if (parts.length === 0) {
+    const changes = result.addedRequirements + result.updatedRequirements;
+    return changes > 0
+      ? `Imported ${changes} requirement ${changes === 1 ? "change" : "changes"}.`
+      : "That backup is already in your library.";
+  }
+  return `Imported ${parts.join(", ")}.`;
+}
+
+function cloneGear(gear: Gear[]): Gear[] {
+  return gear.map((entry) => ({
+    ...entry,
+    ...(entry.specs ? { specs: entry.specs.map((spec) => ({ ...spec })) } : {}),
+  }));
+}
+
+function gearIdentityKey(gear: Gear): string {
+  return [gear.name, gear.brand ?? "", gear.model ?? ""].join("|").trim().toLowerCase();
+}
+
+function sameGearContent(first: Gear, second: Gear): boolean {
+  return (
+    first.name === second.name &&
+    (first.brand ?? "") === (second.brand ?? "") &&
+    (first.model ?? "") === (second.model ?? "") &&
+    first.category === second.category &&
+    first.grams === second.grams &&
+    first.quantity === second.quantity &&
+    first.status === second.status &&
+    (first.notes ?? "") === (second.notes ?? "") &&
+    (first.sourceName ?? "") === (second.sourceName ?? "") &&
+    (first.sourceUrl ?? "") === (second.sourceUrl ?? "") &&
+    JSON.stringify(first.specs ?? []) === JSON.stringify(second.specs ?? [])
+  );
+}
+
+function mergeGearLists(
+  currentGear: Gear[],
+  incomingGear: Gear[],
+): { gear: Gear[]; idMap: Map<string, string>; added: number; updated: number } {
+  const gear = cloneGear(currentGear);
   const byId = new Map(gear.map((entry) => [entry.id, entry]));
-  const byKey = new Map(gear.map((entry) => [gearKey(entry.name, entry.grams), entry]));
+  const byIdentity = new Map<string, Gear>();
+  for (const entry of gear) {
+    const key = gearIdentityKey(entry);
+    if (!byIdentity.has(key)) byIdentity.set(key, entry);
+  }
   const idMap = new Map<string, string>();
-  let addedGear = 0;
-  let updatedGear = 0;
+  let added = 0;
+  let updated = 0;
 
-  for (const raw of incoming.gear) {
-    const candidate = normalizeGear(raw);
-    if (!candidate) continue;
-    const candidateKey = gearKey(candidate.name, candidate.grams);
-    const match = byId.get(candidate.id) ?? byKey.get(candidateKey);
-
+  for (const incoming of incomingGear) {
+    const key = gearIdentityKey(incoming);
+    const match = byId.get(incoming.id) ?? byIdentity.get(key);
     if (!match) {
-      gear.push(candidate);
-      byId.set(candidate.id, candidate);
-      if (!byKey.has(candidateKey)) byKey.set(candidateKey, candidate);
-      idMap.set(candidate.id, candidate.id);
-      addedGear += 1;
+      gear.push(incoming);
+      byId.set(incoming.id, incoming);
+      if (!byIdentity.has(key)) byIdentity.set(key, incoming);
+      idMap.set(incoming.id, incoming.id);
+      added += 1;
       continue;
     }
 
-    idMap.set(candidate.id, match.id);
-    if (!replaceMatchedGear) continue;
+    if (sameGearContent(match, incoming)) {
+      idMap.set(incoming.id, match.id);
+      continue;
+    }
 
-    const oldKey = gearKey(match.name, match.grams);
-    const replacement = { ...candidate, id: match.id };
-    const index = gear.findIndex((entry) => entry.id === match.id);
-    if (index >= 0) gear[index] = replacement;
+    const oldKey = gearIdentityKey(match);
+    const replacement: Gear = { ...incoming, id: match.id };
+    const position = gear.findIndex((entry) => entry.id === match.id);
+    if (position >= 0) gear[position] = replacement;
     byId.set(replacement.id, replacement);
-    byKey.delete(oldKey);
-    byKey.set(gearKey(replacement.name, replacement.grams), replacement);
-    updatedGear += 1;
+    if (byIdentity.get(oldKey)?.id === replacement.id && oldKey !== key) byIdentity.delete(oldKey);
+    if (!byIdentity.has(key)) byIdentity.set(key, replacement);
+    idMap.set(incoming.id, replacement.id);
+    updated += 1;
   }
 
-  const incomingPacks = incoming.packs.map((pack) => ({
-    ...pack,
-    categories: pack.categories.map((category) => ({
-      ...category,
-      items: category.items.map((item) => ({
-        ...item,
-        gearId: idMap.get(item.gearId) ?? item.gearId,
-      })),
-    })),
-  }));
+  return { gear, idMap, added, updated };
+}
 
-  const gearIndex = new Map(gear.map((entry) => [entry.id, entry]));
-  const gearBeforeFallbacks = gear.length;
-  for (const pack of incomingPacks) ensurePackGear(pack, gear, gearIndex);
-  addedGear += gear.length - gearBeforeFallbacks;
+/**
+ * Merges an imported backup into the current library. Matching records are
+ * updated; new records are added. Local records are never deleted.
+ */
+export function mergeImportedLibrary(current: Library, bundle: BackupBundle): MergeResult {
+  const incoming = bundle.library;
+  const gearResult = mergeGearLists(current.gear, incoming.gear);
 
-  const packs = [...current.packs];
-  let addedPacks = 0;
-  let updatedPacks = 0;
-  for (const pack of incomingPacks) {
-    const existingIndex = packs.findIndex(
-      (entry) =>
-        entry.id === pack.id ||
-        entry.name.trim().toLowerCase() === pack.name.trim().toLowerCase(),
-    );
-    if (existingIndex >= 0) {
-      packs[existingIndex] = { ...pack, createdAt: packs[existingIndex].createdAt };
-      updatedPacks += 1;
-    } else {
-      packs.unshift(pack);
-      addedPacks += 1;
+  if (bundle.legacy) {
+    return {
+      library: {
+        ...current,
+        gear: gearResult.gear,
+      },
+      addedGear: gearResult.added,
+      updatedGear: gearResult.updated,
+      addedSystems: 0,
+      updatedSystems: 0,
+      addedConfigurations: 0,
+      updatedConfigurations: 0,
+      addedRequirements: 0,
+      updatedRequirements: 0,
+      ignoredPacks: bundle.ignoredPacks,
+      legacy: true,
+    };
+  }
+
+  /* Systems */
+  const systems = current.systems.map((system) => ({ ...system }));
+  const systemById = new Map(systems.map((system) => [system.id, system]));
+  const systemByName = new Map(systems.map((system) => [system.name.trim().toLowerCase(), system]));
+  const systemIdMap = new Map<string, string>();
+  let addedSystems = 0;
+  let updatedSystems = 0;
+
+  for (const incomingSystem of incoming.systems) {
+    const nameKey = incomingSystem.name.trim().toLowerCase();
+    const match = systemById.get(incomingSystem.id) ?? systemByName.get(nameKey);
+    if (!match) {
+      const copy = { ...incomingSystem };
+      systems.push(copy);
+      systemById.set(copy.id, copy);
+      if (!systemByName.has(nameKey)) systemByName.set(nameKey, copy);
+      systemIdMap.set(incomingSystem.id, copy.id);
+      addedSystems += 1;
+      continue;
     }
+
+    if (!incomingSystem.name || incomingSystem.name === match.name) {
+      systemIdMap.set(incomingSystem.id, match.id);
+      continue;
+    }
+
+    const oldNameKey = match.name.trim().toLowerCase();
+    const replacement: GearSystem = { ...match, name: incomingSystem.name || match.name };
+    const position = systems.findIndex((system) => system.id === match.id);
+    if (position >= 0) systems[position] = replacement;
+    systemById.set(replacement.id, replacement);
+    if (systemByName.get(oldNameKey)?.id === replacement.id && oldNameKey !== nameKey) {
+      systemByName.delete(oldNameKey);
+    }
+    if (!systemByName.has(nameKey)) systemByName.set(nameKey, replacement);
+    systemIdMap.set(incomingSystem.id, replacement.id);
+    updatedSystems += 1;
+  }
+
+  /* Configurations */
+  const configurations = current.configurations.map((config) => ({ ...config }));
+  const configById = new Map(configurations.map((config) => [config.id, config]));
+  const configByKey = new Map<string, Configuration>();
+  const configKey = (systemId: string, name: string) => `${systemId}|${name.trim().toLowerCase()}`;
+  for (const config of configurations) {
+    const key = configKey(config.systemId, config.name);
+    if (!configByKey.has(key)) configByKey.set(key, config);
+  }
+  const configIdMap = new Map<string, string>();
+  let addedConfigurations = 0;
+  let updatedConfigurations = 0;
+
+  for (const incomingConfig of incoming.configurations) {
+    const systemId = systemIdMap.get(incomingConfig.systemId);
+    if (!systemId) continue;
+    const key = configKey(systemId, incomingConfig.name);
+    const match = configById.get(incomingConfig.id) ?? configByKey.get(key);
+    if (!match) {
+      const copy: Configuration = { ...incomingConfig, systemId };
+      configurations.push(copy);
+      configById.set(copy.id, copy);
+      if (!configByKey.has(key)) configByKey.set(key, copy);
+      configIdMap.set(incomingConfig.id, copy.id);
+      addedConfigurations += 1;
+      continue;
+    }
+
+    if (match.systemId === systemId && match.name === incomingConfig.name) {
+      configIdMap.set(incomingConfig.id, match.id);
+      continue;
+    }
+
+    const oldKey = configKey(match.systemId, match.name);
+    const replacement: Configuration = { ...match, systemId, name: incomingConfig.name };
+    const position = configurations.findIndex((config) => config.id === match.id);
+    if (position >= 0) configurations[position] = replacement;
+    configById.set(replacement.id, replacement);
+    if (configByKey.get(oldKey)?.id === replacement.id && oldKey !== key) configByKey.delete(oldKey);
+    if (!configByKey.has(key)) configByKey.set(key, replacement);
+    configIdMap.set(incomingConfig.id, replacement.id);
+    updatedConfigurations += 1;
+  }
+
+  /* Requirements */
+  const requirements = current.requirements.map((requirement) => ({ ...requirement }));
+  const requirementById = new Map(requirements.map((requirement) => [requirement.id, requirement]));
+  const pairKey = (configurationId: string, gearId: string) => `${configurationId}|${gearId}`;
+  const requirementByPair = new Map<string, Requirement>();
+  for (const requirement of requirements) {
+    const key = pairKey(requirement.configurationId, requirement.gearId);
+    if (!requirementByPair.has(key)) requirementByPair.set(key, requirement);
+  }
+  let addedRequirements = 0;
+  let updatedRequirements = 0;
+
+  for (const incomingRequirement of incoming.requirements) {
+    const configurationId = configIdMap.get(incomingRequirement.configurationId);
+    const gearId = gearResult.idMap.get(incomingRequirement.gearId);
+    if (!configurationId || !gearId) continue;
+    const key = pairKey(configurationId, gearId);
+    const match = requirementById.get(incomingRequirement.id) ?? requirementByPair.get(key);
+    if (!match) {
+      const copy: Requirement = { ...incomingRequirement, configurationId, gearId };
+      requirements.push(copy);
+      requirementById.set(copy.id, copy);
+      if (!requirementByPair.has(key)) requirementByPair.set(key, copy);
+      addedRequirements += 1;
+      continue;
+    }
+
+    if (
+      match.configurationId === configurationId &&
+      match.gearId === gearId &&
+      match.status === incomingRequirement.status &&
+      match.qty === incomingRequirement.qty &&
+      (match.note ?? "") === (incomingRequirement.note ?? "")
+    ) {
+      continue;
+    }
+
+    const oldKey = pairKey(match.configurationId, match.gearId);
+    const replacement: Requirement = {
+      ...match,
+      configurationId,
+      gearId,
+      status: incomingRequirement.status,
+      qty: incomingRequirement.qty,
+      ...(incomingRequirement.note ? { note: incomingRequirement.note } : {}),
+    };
+    if (!incomingRequirement.note) delete replacement.note;
+    const position = requirements.findIndex((requirement) => requirement.id === match.id);
+    if (position >= 0) requirements[position] = replacement;
+    requirementById.set(replacement.id, replacement);
+    if (requirementByPair.get(oldKey)?.id === replacement.id && oldKey !== key) {
+      requirementByPair.delete(oldKey);
+    }
+    if (!requirementByPair.has(key)) requirementByPair.set(key, replacement);
+    updatedRequirements += 1;
   }
 
   return {
-    library: {
-      version: 2,
+    library: normalizeNewLibrary({
+      version: 3,
       unit: current.unit,
-      activePackId: current.activePackId,
-      packs,
-      gear,
-    },
-    addedPacks,
-    updatedPacks,
-    addedGear,
-    updatedGear,
+      theme: current.theme,
+      gear: gearResult.gear,
+      systems,
+      configurations,
+      requirements,
+    }),
+    addedGear: gearResult.added,
+    updatedGear: gearResult.updated,
+    addedSystems,
+    updatedSystems,
+    addedConfigurations,
+    updatedConfigurations,
+    addedRequirements,
+    updatedRequirements,
+    ignoredPacks: 0,
+    legacy: false,
   };
-}
-
-/** Builds a standalone locker record for a pack item that has no link yet. */
-export function inferGearForItem(item: GearItem, pack: Pack, category: Category): Gear {
-  return makeGear(
-    item.name || "Untitled item",
-    item.grams,
-    category.name || "Uncategorised",
-    [pack.activity],
-    true,
-    { value: suggestedGearValue(item.name) },
-  );
 }

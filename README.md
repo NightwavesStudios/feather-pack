@@ -1,30 +1,20 @@
 # Feather
 
-A local-first gear locker and pack planner for every kind of adventure. Catalogue all of your gear, sort it into packs, and see at a glance what you own and what you still need.
+A local-first workspace for building outdoor gear systems. Feather keeps one shared inventory, then lets you build systems and configurations around the activities, environments, and conditions you head out in.
 
-Feather keeps everything in your browser — no account, no server, no tracking. Download a JSON backup whenever you want to move or restore your locker and packs.
+Everything stays in your browser. No account, no server, no tracking. Download a JSON backup whenever you want a copy.
 
 ## Features
 
-- **Gear locker** with every item you own or want, grouped by category
-- **Searchable gear catalogue** with 1,269 source-linked presets covering hiking, backpacking, camping, climbing, mountaineering, caving and water treatment
-- **Autofill from the catalogue** — pick a real model and Feather fills in its listed weight, category and adventure types
-- **Have / need tracking** for each piece of gear, with weights for both
-- **Activity readiness** across hiking, climbing, backpacking, caving, mountaineering, camping, and other adventures
-- **Packs that share the locker** — add an item once, then pull it into any pack
-- **Pack readiness** showing how much of a kit you already have, what is missing, and the missing weight
-- **Add from locker** picker that sorts new pack items into matching categories
-- **Used-in-pack counts** for every locker item
-- Multiple packs with duplication, renaming, deletion, and an activity type
-- Gear grouped into pack categories, with quantities and inline editing
-- Base weight, worn weight, consumables and total weight, recalculated live
-- Flexible weight entry: `450`, `1.2 kg`, `12 oz`, or `1 lb 2 oz`
-- Grams, ounces, or pounds display, stored internally in grams
-- Self-contained share links that carry the pack and its gear status in the URL
-- Drag-and-drop reordering and cross-category moves on desktop
-- Touch-friendly category picker for moving gear on phones
-- Local autosave plus downloadable/uploadable JSON backups
-- Responsive layout and system dark mode
+- **Systems** for Sleep, Shelter, Clothing, Cooking, Hydration, Navigation & Electronics, Climbing, Safety & Repair, and Personal & Comfort, plus custom systems
+- **Configurations** inside each system, with rename, duplicate, and delete
+- **Shared gear inventory**: configurations point to one gear record, so a pad or a tarp is never duplicated
+- **Gear statuses**: Owned, Need, Want, Optional, and Replace, with optional quantities and notes per configuration
+- **Readiness at a glance**: required items owned, still needed, to replace, optional and wanted items, and estimated required weight
+- **My Gear**: one master inventory with search, category and status filters, shared usage links, and a source-backed catalogue of 1,269 presets
+- **Templates**: 11 starting configurations for sleep, shelter, clothing, cooking, and climbing. Nothing new is marked as owned
+- **Fast weight entry**: `450`, `1.2 kg`, `1,000 g`, `2,4 kg`, `12 oz`, or `1 lb 2 oz`, with gram, ounce, or pound display
+- **Local autosave**, JSON export and import, and light, dark, or system appearance
 
 ## Run locally
 
@@ -44,21 +34,39 @@ npm run preview
 
 The production bundle is written to `dist/`.
 
+## Data model
+
+Feather stores four record types under `localStorage` key `feather.library.v3`:
+
+- **Gear**: shared inventory records (name, brand, model, category, weight per unit, quantity, status, notes, source, specs)
+- **Systems**: top-level categories (Sleep, Shelter, and so on)
+- **Configurations**: editable versions inside a system
+- **Requirements**: links from a configuration to a gear record, with status, quantity, and a note
+
+Templates live in `src/data/templates.ts` as a static list.
+
+### Readiness
+
+Requirement status drives readiness:
+
+- Required items are **Owned**, **Need**, and **Replace**.
+- Owned units count up to the gear quantity. A requirement for 2 with 1 owned counts as 1 owned and 1 still needed.
+- **Want** and **Optional** never lower required completion.
+- Estimated weight is `weight per unit × quantity` for required items.
+
+Editing a gear record in My Gear updates every configuration that references it. Changing its status updates requirements that copied its old status. Optional requirements and local choices stay as they are. Marking a requirement Owned promotes the gear to Owned in My Gear.
+
+## Migration and backups
+
+On first load, Feather reads the older `feather.library.v1` data and moves its gear records into the new shared inventory. Item names, brands, categories, weights, specifications, sources, and notes are kept. Not-owned items become Need. Quantity uses the highest quantity shown for that item in an old pack, or 1. The nine standard systems are added. Old packs are not turned into systems or configurations, and the old saved copy is left untouched.
+
+**Download backup** exports version 3 JSON with gear, systems, configurations, requirements, unit, and theme. **Import backup** merges by ID and never deletes local records. Version 1 and 2 backups bring in their gear (including gear derived from old pack items); old packs are skipped.
+
+If the browser storage is full or blocked, Feather shows a warning instead of claiming the change was saved. If the saved library cannot be read, Feather starts fresh and keeps the original raw copy under `feather.library.v3.recovery`.
+
 ## Gear catalogue
 
-The **Add gear** dialog includes a searchable catalogue of 1,269 presets. 1,196 come from [HikeLoad's public gear weight database](https://hikeload.com/gear/database): brand, model, category, listed weight and a direct item link. Feather adds its own activity tags and derives searchable specs such as capacity, volume, rating or battery size where the model name makes them clear. The other 73 cover climbing, caving, mountaineering and water treatment; they are curated from the brands' own catalogues, and their source links open the brand catalogue page where the model can be found.
-
-Selecting a preset fills the name, weight, category and activities. Its specs and source are saved with the locker item, and can be reopened under **Specs** in the locker. Weights are listed specifications, not independently measured, and vary by size, variant and model year — check the linked source before buying or packing for a real trip. HikeLoad and the brands are independent sources, not affiliated with Feather.
-
-## Data & backups
-
-Every change is saved to `localStorage` under `feather.library.v1`. Older pack-only data is migrated automatically: each pack item becomes a locker record, so existing lists open with their gear intact.
-
-The **Download** action exports the locker, packs, and weights as a JSON backup. **Upload** merges gear and packs by id (falling back to name), updating existing records instead of creating duplicates.
-
-**Share** turns the active pack into a link with the pack and its referenced gear in the query string. Opening it loads the pack and any missing gear records into the recipient's local library; nothing is sent to a server. Older pack-only share links still work.
-
-Deleting a pack removes the packing list but keeps the gear in the locker. Deleting a locker item removes it from every pack that uses it, after confirmation.
+The catalogue contains 1,269 presets. 1,196 come from [HikeLoad's public gear weight database](https://hikeload.com/gear/database): brand, model, category, listed weight, and a direct item link. Feather adds activity tags and searchable specs. The other 73 cover climbing, caving, mountaineering, and water treatment, curated from brand catalogues. Weights are listed specifications, not measured values. Check the linked source before buying or relying on a number for a real trip.
 
 ## Deployment
 
