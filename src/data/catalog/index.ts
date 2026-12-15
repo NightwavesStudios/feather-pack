@@ -3,6 +3,7 @@ import { HIKELAB_CARE_TOOLS_STORAGE_ITEMS } from "./hikelab-care-tools-storage";
 import { HIKELAB_PACKS_KITCHEN_WATER_ITEMS } from "./hikelab-packs-kitchen-water";
 import { HIKELAB_SHELTER_ITEMS } from "./hikelab-shelter";
 import { HIKELAB_SLEEP_ITEMS } from "./hikelab-sleep";
+import { CURATED_CLIMBING_MOUNTAINEERING_ITEMS } from "./curated-climbing-mountaineering";
 import { CURATED_WATER_PACKS_COMFORT_ITEMS } from "./curated-water-packs-comfort";
 import { HIKELOAD_ITEMS } from "./hikeload";
 import { SPECIALTY_ITEMS } from "./specialty";
@@ -17,6 +18,7 @@ const CATALOG: CatalogItem[] = [
   ...HIKELAB_PACKS_KITCHEN_WATER_ITEMS,
   ...HIKELAB_CARE_TOOLS_STORAGE_ITEMS,
   ...CURATED_WATER_PACKS_COMFORT_ITEMS,
+  ...CURATED_CLIMBING_MOUNTAINEERING_ITEMS,
   ...SPECIALTY_ITEMS,
 ];
 
