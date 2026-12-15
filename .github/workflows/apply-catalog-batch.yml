@@ -1,3 +1,4 @@
+# Retrigger after parts upload
 name: Apply catalogue data batch
 on:
   push:
