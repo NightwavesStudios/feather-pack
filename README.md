@@ -14,7 +14,7 @@ Everything stays in your browser. No account, no server, no tracking. Download a
 - **Shared product records**: edit a product once and every configuration that uses it updates. Deleting a product unassigns it; the components stay.
 - **Readiness at a glance**: required units owned, to get, to replace, unassigned, optional items, and estimated weight from assigned products
 - **My Gear**: search, category and status filters, shared usage links, and a source-backed catalogue of 3,400 presets
-- **Templates**: 32 starting configurations across all eleven systems. Templates define components only. Nothing is added to My Gear.
+- **Templates**: 43 starting configurations across all eleven systems. Templates define components only. Nothing is added to My Gear.
 - **Source vs your entry**: catalogue presets fill what they have and mark those specs and weights as from the source. Anything you edit or add is marked as yours. Manual products leave missing specs blank.
 - **Fast weight entry**: `450`, `1.2 kg`, `1,000 g`, `2,4 kg`, `12 oz`, or `1 lb 2 oz`, with gram, ounce, or pound display
 - **Local autosave**, JSON export and import, and light, dark, or system appearance

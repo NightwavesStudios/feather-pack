@@ -54,7 +54,7 @@ export const SYSTEM_SEEDS: SystemSeed[] = [
   {
     id: "climbing",
     name: "Climbing",
-    suggestedConfigurations: ["Bouldering", "Sport climbing", "Top rope", "Multipitch"],
+    suggestedConfigurations: ["Bouldering", "Sport climbing", "Top rope", "Multipitch", "Via ferrata", "Glacier travel"],
   },
   {
     id: "safety",
