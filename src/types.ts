@@ -12,18 +12,23 @@ export type Activity =
 
 export type ThemePreference = "system" | "light" | "dark";
 
-/** The five states a gear requirement can have inside a configuration. */
+/** States shown for products and components. Optional belongs to components. */
 export type GearStatus = "owned" | "need" | "want" | "optional" | "replace";
 
-/** The four states a gear record can have in My Gear. Optional is per configuration. */
+/** The four states a product record can have in My Gear. */
 export type InventoryStatus = Exclude<GearStatus, "optional">;
+
+/** Where a weight or specification comes from. */
+export type SourceOrigin = "source" | "user";
 
 export interface GearSpec {
   label: string;
   value: string;
+  /** "source" = listed by the linked product source. "user" = typed by hand. */
+  origin?: SourceOrigin;
 }
 
-/** One shared record in My Gear. Configurations point at it by id. */
+/** One shared product record in My Gear. Components point at it by id. */
 export interface Gear {
   id: string;
   name: string;
@@ -32,13 +37,17 @@ export interface Gear {
   category: string;
   /** Weight per unit, stored in grams. */
   grams: number;
-  /** Units owned, or planned when the item is not owned yet. */
+  /** Units owned, or planned when the product is not owned yet. */
   quantity: number;
   status: InventoryStatus;
   notes?: string;
   sourceName?: string;
   sourceUrl?: string;
   specs?: GearSpec[];
+  /** Optional product photo link. */
+  imageUrl?: string;
+  /** Where the weight value came from. */
+  weightSource: SourceOrigin;
 }
 
 export interface GearDraft {
@@ -53,6 +62,8 @@ export interface GearDraft {
   sourceName?: string;
   sourceUrl?: string;
   specs?: GearSpec[];
+  imageUrl?: string;
+  weightSource?: SourceOrigin;
 }
 
 export interface GearSystem {
@@ -68,18 +79,41 @@ export interface Configuration {
   createdAt: number;
 }
 
-/** A link from a configuration to a shared gear record. */
+/**
+ * A system component: a generic functional role such as "Pillow" or "Shelter".
+ * It belongs to one configuration and may point at zero or more products.
+ */
 export interface Requirement {
   id: string;
   configurationId: string;
-  gearId: string;
-  status: GearStatus;
+  /** The functional role. Never replaced by a product name. */
+  name: string;
+  description?: string;
+  category: string;
+  /** Optional components never lower readiness. */
+  optional: boolean;
   qty: number;
   note?: string;
+  /** Suggested criteria or guidance for this role, not product specs. */
+  specs?: GearSpec[];
+  /** Products in My Gear that fulfill this component. Shared references. */
+  productIds: string[];
 }
 
+export interface RequirementDraft {
+  name: string;
+  description?: string;
+  category: string;
+  optional: boolean;
+  qty: number;
+  note?: string;
+  specs?: GearSpec[];
+  productIds: string[];
+}
+
+/** Current library shape. Stored under the same browser key as version 3. */
 export interface Library {
-  version: 3;
+  version: 4;
   unit: Unit;
   theme: ThemePreference;
   gear: Gear[];

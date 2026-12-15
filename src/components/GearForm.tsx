@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { CatalogItem } from "../data/catalog";
-import type { GearDraft, GearSpec, InventoryStatus, Unit } from "../types";
+import type { GearDraft, GearSpec, InventoryStatus, SourceOrigin, Unit } from "../types";
 import { INVENTORY_STATUSES } from "../lib/systems";
 import { formatWeightInput, parseWeight, unitSuffix } from "../lib/weight";
 import { CatalogPicker } from "./CatalogPicker";
@@ -9,22 +9,8 @@ import { ChevronDownIcon, CloseIcon, PlusIcon } from "./icons";
 
 const MAX_SPECS = 12;
 
-interface GearFormInitial {
-  name?: string;
-  brand?: string;
-  model?: string;
-  category?: string;
-  grams?: number;
-  quantity?: number;
-  status?: InventoryStatus;
-  notes?: string;
-  sourceName?: string;
-  sourceUrl?: string;
-  specs?: GearSpec[];
-}
-
 interface GearFormProps {
-  initial?: GearFormInitial;
+  initial?: Partial<GearDraft>;
   catalogItem?: CatalogItem | null;
   categories: string[];
   unit: Unit;
@@ -54,23 +40,27 @@ export function GearForm({
   const [exactGrams, setExactGrams] = useState<number | null>(
     initial?.grams ? initial.grams : null,
   );
+  const [weightSource, setWeightSource] = useState<SourceOrigin>(
+    initial?.weightSource ?? (initial?.sourceUrl && initial?.grams ? "source" : "user"),
+  );
   const [quantity, setQuantity] = useState(initial?.quantity ?? 1);
   const [status, setStatus] = useState<InventoryStatus>(initial?.status ?? "owned");
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [sourceName, setSourceName] = useState(initial?.sourceName ?? "");
   const [sourceUrl, setSourceUrl] = useState(initial?.sourceUrl ?? "");
+  const [imageUrl, setImageUrl] = useState(initial?.imageUrl ?? "");
+  const [imageBroken, setImageBroken] = useState(false);
   const [specs, setSpecs] = useState<GearSpec[]>(
-    initial?.specs ? initial.specs.map((spec) => ({ ...spec })) : [],
+    initial?.specs
+      ? initial.specs.map((spec) => ({
+          ...spec,
+          origin: spec.origin === "source" ? "source" : "user",
+        }))
+      : [],
   );
   const [appliedCatalog, setAppliedCatalog] = useState<CatalogItem | null>(catalogItem ?? null);
   const [showDetails, setShowDetails] = useState(
-    Boolean(
-      initial?.brand ||
-        initial?.model ||
-        initial?.notes ||
-        initial?.sourceUrl ||
-        (initial?.specs && initial.specs.length > 0),
-    ),
+    Boolean(initial?.notes || initial?.sourceUrl || initial?.imageUrl || (initial?.specs && initial.specs.length > 0)),
   );
   const [error, setError] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -85,11 +75,13 @@ export function GearForm({
     setBrand(item.brand);
     setModel(item.model);
     setCategory(item.category);
-    setWeight(formatWeightInput(item.grams, unit));
+    setWeight(item.grams > 0 ? formatWeightInput(item.grams, unit) : "");
     setExactGrams(item.grams > 0 ? item.grams : null);
+    setWeightSource(item.grams > 0 ? "source" : "user");
     setSourceName(item.source.name);
     setSourceUrl(item.source.url);
-    setSpecs(item.specs.map((spec) => ({ ...spec })));
+    setSpecs(item.specs.map((spec) => ({ ...spec, origin: "source" as const })));
+    setShowDetails(item.specs.length > 0);
     setError(null);
   };
 
@@ -97,7 +89,7 @@ export function GearForm({
     event.preventDefault();
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setError("Give this item a name.");
+      setError("Give this product a name.");
       nameRef.current?.focus();
       return;
     }
@@ -108,15 +100,26 @@ export function GearForm({
       return;
     }
 
-    const trimmedUrl = sourceUrl.trim();
-    if (trimmedUrl && !/^https?:\/\//i.test(trimmedUrl)) {
+    const trimmedSource = sourceUrl.trim();
+    if (trimmedSource && !/^https?:\/\//i.test(trimmedSource)) {
       setError("Enter a full source link starting with http:// or https://.");
       setShowDetails(true);
       return;
     }
 
+    const trimmedImage = imageUrl.trim();
+    if (trimmedImage && !/^https?:\/\//i.test(trimmedImage)) {
+      setError("Enter a full image link starting with http:// or https://.");
+      setShowDetails(true);
+      return;
+    }
+
     const cleanSpecs = specs
-      .map((spec) => ({ label: spec.label.trim(), value: spec.value.trim() }))
+      .map((spec) => ({
+        label: spec.label.trim(),
+        value: spec.value.trim(),
+        origin: spec.origin === "source" ? ("source" as const) : ("user" as const),
+      }))
       .filter((spec) => spec.label && spec.value);
 
     onSave({
@@ -129,16 +132,22 @@ export function GearForm({
       status,
       notes: notes.trim() || undefined,
       sourceName: sourceName.trim() || undefined,
-      sourceUrl: trimmedUrl || undefined,
+      sourceUrl: trimmedSource || undefined,
       specs: cleanSpecs.length > 0 ? cleanSpecs : undefined,
+      imageUrl: trimmedImage || undefined,
+      weightSource: grams > 0 ? weightSource : "user",
     });
   };
 
   const updateSpec = (index: number, patch: Partial<GearSpec>) => {
     setSpecs((current) =>
-      current.map((spec, position) => (position === index ? { ...spec, ...patch } : spec)),
+      current.map((spec, position) =>
+        position === index ? { ...spec, ...patch, origin: "user" } : spec,
+      ),
     );
   };
+
+  const showImagePreview = /^https?:\/\//i.test(imageUrl.trim()) && !imageBroken;
 
   return (
     <form className="form-stack" onSubmit={submit} noValidate>
@@ -163,7 +172,7 @@ export function GearForm({
       )}
 
       <label className="field">
-        <span className="field-label">Name</span>
+        <span className="field-label">Product name</span>
         <input
           ref={nameRef}
           className="input"
@@ -172,10 +181,33 @@ export function GearForm({
             setName(event.target.value);
             setError(null);
           }}
-          placeholder="e.g. Sleeping bag"
+          placeholder="e.g. NEMO Fillo Elite"
           spellCheck={false}
         />
       </label>
+
+      <div className="form-row">
+        <label className="field">
+          <span className="field-label">Brand</span>
+          <input
+            className="input"
+            value={brand}
+            onChange={(event) => setBrand(event.target.value)}
+            placeholder="e.g. NEMO"
+            spellCheck={false}
+          />
+        </label>
+        <label className="field">
+          <span className="field-label">Model</span>
+          <input
+            className="input"
+            value={model}
+            onChange={(event) => setModel(event.target.value)}
+            placeholder="e.g. Fillo Elite"
+            spellCheck={false}
+          />
+        </label>
+      </div>
 
       <div className="form-row">
         <label className="field">
@@ -194,14 +226,18 @@ export function GearForm({
             ))}
           </datalist>
         </label>
-        <label className="field">
-          <span className="field-label">Weight per unit</span>
+        <div className="field">
+          <label className="field-label" htmlFor="gear-weight">
+            Weight per unit
+          </label>
           <span className="input-affix">
             <input
+              id="gear-weight"
               value={weight}
               onChange={(event) => {
                 setWeight(event.target.value);
                 setExactGrams(null);
+                setWeightSource("user");
                 setError(null);
               }}
               placeholder="0"
@@ -210,7 +246,10 @@ export function GearForm({
             />
             <span className="affix">{unitSuffix(unit)}</span>
           </span>
-        </label>
+          {weightSource === "source" && (
+            <span className="form-hint">Listed at source. Edit it to mark your own value.</span>
+          )}
+        </div>
       </div>
 
       <div className="field">
@@ -251,7 +290,7 @@ export function GearForm({
         >
           <span>
             More details
-            <span className="details-hint"> Brand, model, notes, source, specs</span>
+            <span className="details-hint"> Notes, source, image, specs</span>
           </span>
           <ChevronDownIcon size={12} />
         </button>
@@ -259,29 +298,6 @@ export function GearForm({
 
       {showDetails && (
         <div className="details-body">
-          <div className="form-row">
-            <label className="field">
-              <span className="field-label">Brand</span>
-              <input
-                className="input"
-                value={brand}
-                onChange={(event) => setBrand(event.target.value)}
-                placeholder="e.g. Sea to Summit"
-                spellCheck={false}
-              />
-            </label>
-            <label className="field">
-              <span className="field-label">Model</span>
-              <input
-                className="input"
-                value={model}
-                onChange={(event) => setModel(event.target.value)}
-                placeholder="e.g. Spark SP II"
-                spellCheck={false}
-              />
-            </label>
-          </div>
-
           <label className="field">
             <span className="field-label">Notes</span>
             <textarea
@@ -289,7 +305,7 @@ export function GearForm({
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
               placeholder="Fit, condition, care, or anything to remember."
-              rows={3}
+              rows={2}
             />
           </label>
 
@@ -308,39 +324,71 @@ export function GearForm({
             />
           </label>
 
+          <label className="field">
+            <span className="field-label">Product image URL (optional)</span>
+            <input
+              className="input"
+              value={imageUrl}
+              onChange={(event) => {
+                setImageUrl(event.target.value);
+                setImageBroken(false);
+                setError(null);
+              }}
+              placeholder="https://"
+              inputMode="url"
+              spellCheck={false}
+            />
+          </label>
+          {showImagePreview && (
+            <img
+              className="image-preview"
+              src={imageUrl.trim()}
+              alt="Product preview"
+              onError={() => setImageBroken(true)}
+            />
+          )}
+
           <div className="field">
             <span className="field-label">Specifications</span>
             {specs.length > 0 && (
-              <div className="spec-rows">
-                {specs.map((spec, index) => (
-                  <div className="spec-row" key={index}>
-                    <input
-                      className="input"
-                      value={spec.label}
-                      onChange={(event) => updateSpec(index, { label: event.target.value })}
-                      placeholder="Label"
-                      aria-label={`Specification ${index + 1} label`}
-                    />
-                    <input
-                      className="input"
-                      value={spec.value}
-                      onChange={(event) => updateSpec(index, { value: event.target.value })}
-                      placeholder="Value"
-                      aria-label={`Specification ${index + 1} value`}
-                    />
-                    <button
-                      type="button"
-                      className="icon-btn ghost danger"
-                      aria-label={`Remove specification ${index + 1}`}
-                      onClick={() =>
-                        setSpecs((current) => current.filter((_, position) => position !== index))
-                      }
-                    >
-                      <CloseIcon size={13} />
-                    </button>
-                  </div>
-                ))}
-              </div>
+              <>
+                <div className="spec-rows">
+                  {specs.map((spec, index) => (
+                    <div className="spec-row" key={index}>
+                      <input
+                        className="input"
+                        value={spec.label}
+                        onChange={(event) => updateSpec(index, { label: event.target.value })}
+                        placeholder="Label"
+                        aria-label={`Specification ${index + 1} label`}
+                      />
+                      <input
+                        className="input"
+                        value={spec.value}
+                        onChange={(event) => updateSpec(index, { value: event.target.value })}
+                        placeholder="Value"
+                        aria-label={`Specification ${index + 1} value`}
+                      />
+                      <span className={`spec-origin${spec.origin === "source" ? " is-source" : ""}`}>
+                        {spec.origin === "source" ? "Source" : "Yours"}
+                      </span>
+                      <button
+                        type="button"
+                        className="icon-btn ghost danger"
+                        aria-label={`Remove specification ${index + 1}`}
+                        onClick={() =>
+                          setSpecs((current) => current.filter((_, position) => position !== index))
+                        }
+                      >
+                        <CloseIcon size={13} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <span className="form-hint">
+                  Source means listed by the product source. Anything you edit or add is marked Yours.
+                </span>
+              </>
             )}
             <button
               type="button"
@@ -348,7 +396,9 @@ export function GearForm({
               disabled={specs.length >= MAX_SPECS}
               onClick={() =>
                 setSpecs((current) =>
-                  current.length >= MAX_SPECS ? current : [...current, { label: "", value: "" }],
+                  current.length >= MAX_SPECS
+                    ? current
+                    : [...current, { label: "", value: "", origin: "user" }],
                 )
               }
             >
@@ -357,7 +407,7 @@ export function GearForm({
             </button>
             {specs.length >= MAX_SPECS && (
               <p className="form-hint">
-                You can keep up to {MAX_SPECS} specifications per item. Remove one to add another.
+                You can keep up to {MAX_SPECS} specifications per product. Remove one to add another.
               </p>
             )}
           </div>

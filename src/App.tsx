@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SystemTemplate } from "./data/templates";
-import type { Configuration, Gear, GearDraft, GearSystem, Library, ThemePreference, Unit } from "./types";
+import type {
+  Configuration,
+  Gear,
+  GearDraft,
+  GearSystem,
+  Library,
+  RequirementDraft,
+  ThemePreference,
+  Unit,
+} from "./types";
 import {
   describeImport,
   downloadBackup,
@@ -19,7 +28,6 @@ import {
   updateGearInLibrary,
   updateRequirementInLibrary,
   uniqueConfigurationName,
-  type RequirementPatch,
 } from "./lib/systems";
 import { makeConfiguration, makeGear, makeRequirement, makeSystem } from "./lib/factories";
 import { createId } from "./lib/ids";
@@ -215,8 +223,8 @@ export default function App() {
       title: "Delete this configuration?",
       message:
         count > 0
-          ? `“${configuration.name}” and its ${count} ${count === 1 ? "item" : "items"} will be removed. The gear stays in My Gear.`
-          : `“${configuration.name}” will be removed. The gear in My Gear stays as it is.`,
+          ? `“${configuration.name}” and its ${count} ${count === 1 ? "component" : "components"} will be removed. Products in My Gear stay as they are.`
+          : `“${configuration.name}” will be removed. Products in My Gear stay as they are.`,
       confirmLabel: "Delete configuration",
       action: () => {
         setLibrary((current) => deleteConfigurationFromLibrary(current, configuration.id));
@@ -232,8 +240,8 @@ export default function App() {
       title: `Delete ${system.name}?`,
       message:
         count > 0
-          ? `This removes ${system.name} and its ${count} ${count === 1 ? "configuration" : "configurations"}. Your gear stays in My Gear.`
-          : `This removes ${system.name}. Your gear stays in My Gear.`,
+          ? `This removes ${system.name} and its ${count} ${count === 1 ? "configuration" : "configurations"}. Products in My Gear stay as they are.`
+          : `This removes ${system.name}. Products in My Gear stay as they are.`,
       confirmLabel: "Delete system",
       action: () => {
         setLibrary((current) => deleteSystemFromLibrary(current, system.id));
@@ -243,10 +251,19 @@ export default function App() {
     });
   };
 
-  /* ---------- Requirements and gear ---------- */
+  /* ---------- Components and products ---------- */
 
-  const updateRequirement = (requirementId: string, patch: RequirementPatch) => {
-    setLibrary((current) => updateRequirementInLibrary(current, requirementId, patch));
+  const createRequirement = (configurationId: string, draft: RequirementDraft) => {
+    const requirement = makeRequirement(configurationId, draft);
+    setLibrary((current) => ({
+      ...current,
+      requirements: [...current.requirements, requirement],
+    }));
+    notify(`${requirement.name} added`);
+  };
+
+  const updateRequirement = (requirementId: string, draft: RequirementDraft) => {
+    setLibrary((current) => updateRequirementInLibrary(current, requirementId, draft));
   };
 
   const removeRequirement = (requirementId: string) => {
@@ -254,49 +271,14 @@ export default function App() {
       ...current,
       requirements: current.requirements.filter((requirement) => requirement.id !== requirementId),
     }));
-    notify("Gear removed from configuration");
+    notify("Component removed");
   };
 
-  const addExistingGear = (configurationId: string, gearIds: string[]) => {
-    const existing = new Set(
-      library.requirements
-        .filter((requirement) => requirement.configurationId === configurationId)
-        .map((requirement) => requirement.gearId),
-    );
-    const additions = gearIds
-      .map((gearId) => library.gear.find((entry) => entry.id === gearId))
-      .filter((entry): entry is Gear => entry !== undefined && !existing.has(entry.id));
-
-    if (additions.length === 0) {
-      notify("Those items are already in this configuration");
-      return;
-    }
-
-    const requirements = additions.map((entry) =>
-      makeRequirement(configurationId, entry.id, entry.status, 1),
-    );
-    setLibrary((current) => ({
-      ...current,
-      requirements: [...current.requirements, ...requirements],
-    }));
-    notify(`Added ${additions.length} ${additions.length === 1 ? "item" : "items"}`);
-  };
-
-  const createGearInConfiguration = (configurationId: string, draft: GearDraft) => {
-    const gear = makeGear(draft);
-    const requirement = makeRequirement(configurationId, gear.id, gear.status, 1);
-    setLibrary((current) => ({
-      ...current,
-      gear: [gear, ...current.gear],
-      requirements: [...current.requirements, requirement],
-    }));
-    notify(`${gear.name} added`);
-  };
-
-  const addGear = (draft: GearDraft) => {
+  const createProduct = (draft: GearDraft): Gear => {
     const gear = makeGear(draft);
     setLibrary((current) => ({ ...current, gear: [gear, ...current.gear] }));
     notify(`${gear.name} added to My Gear`);
+    return gear;
   };
 
   const updateGear = (gearId: string, patch: Partial<Omit<Gear, "id">>) => {
@@ -307,14 +289,14 @@ export default function App() {
     const usage = gearUsageMap(library).get(gear.id) ?? [];
     const names = usage.map(({ configuration }) => configuration.name);
     setConfirm({
-      title: "Delete this gear?",
+      title: "Delete this product?",
       message:
         usage.length > 0
           ? `“${gear.name}” is used in ${names.length} ${
               names.length === 1 ? "configuration" : "configurations"
-            } (${names.slice(0, 3).join(", ")}${names.length > 3 ? `, +${names.length - 3} more` : ""}). Deleting it removes those links and the gear record.`
+            } (${names.slice(0, 3).join(", ")}${names.length > 3 ? `, +${names.length - 3} more` : ""}). Deleting it removes the product from My Gear and unassigns it. The components stay.`
           : `“${gear.name}” will be removed from My Gear.`,
-      confirmLabel: "Delete gear",
+      confirmLabel: "Delete product",
       action: () => {
         setLibrary((current) => deleteGearFromLibrary(current, gear.id));
         notify(`${gear.name} deleted`);
@@ -329,11 +311,9 @@ export default function App() {
     setLibrary(result.library);
     navigate(`/systems/${result.systemId}/configs/${result.configurationId}`);
     notify(
-      result.addedGear > 0
-        ? `Added ${template.name} · ${result.addedGear} new ${
-            result.addedGear === 1 ? "item" : "items"
-          } in My Gear`
-        : `Added ${template.name}`,
+      `Added ${template.name} · ${result.addedRequirements} ${
+        result.addedRequirements === 1 ? "component" : "components"
+      }`,
     );
   };
 
@@ -392,10 +372,10 @@ export default function App() {
           onRenameConfig={(name) => renameConfiguration(configuration.id, name)}
           onDuplicateConfig={() => duplicateConfiguration(configuration.id)}
           onRequestDeleteConfig={() => requestDeleteConfiguration(configuration)}
+          onCreateRequirement={(draft) => createRequirement(configuration.id, draft)}
           onUpdateRequirement={updateRequirement}
           onRemoveRequirement={removeRequirement}
-          onAddExistingGear={(gearIds) => addExistingGear(configuration.id, gearIds)}
-          onCreateGear={(draft) => createGearInConfiguration(configuration.id, draft)}
+          onCreateProduct={createProduct}
         />
       ) : (
         <NotFound />
@@ -405,15 +385,13 @@ export default function App() {
       <MyGearView
         library={library}
         unit={library.unit}
-        onAddGear={addGear}
+        onAddGear={createProduct}
         onUpdateGear={updateGear}
         onRequestDeleteGear={requestDeleteGear}
       />
     );
   } else if (route.view === "templates") {
-    content = (
-      <TemplatesView library={library} unit={library.unit} onApplyTemplate={handleApplyTemplate} />
-    );
+    content = <TemplatesView onApplyTemplate={handleApplyTemplate} />;
   } else {
     content = (
       <SettingsView

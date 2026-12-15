@@ -1,3 +1,4 @@
+import { isLegacyTemplateName, legacyTemplateComponent } from "../data/templates";
 import { SYSTEM_SEEDS, seedSystemId } from "../data/systems";
 import type {
   Configuration,
@@ -6,16 +7,19 @@ import type {
   GearSystem,
   Library,
   Requirement,
+  RequirementDraft,
+  SourceOrigin,
   ThemePreference,
   Unit,
 } from "../types";
-import { clampQuantity, makeGear } from "./factories";
+import { clampQuantity, makeGear, makeRequirement } from "./factories";
 import { createId } from "./ids";
 import { isGearStatus, isInventoryStatus } from "./systems";
 import { MAX_WEIGHT_GRAMS } from "./weight";
 
 // The "feather" prefix stays from the earlier name so saved libraries, legacy
-// data, and recovery copies still load after the rename to Kitnest.
+// data, and recovery copies still load after the rename to Kitnest. The same
+// key now stores version 4 libraries; version 3 data upgrades on load.
 const STORAGE_KEY = "feather.library.v3";
 const LEGACY_STORAGE_KEY = "feather.library.v1";
 const RECOVERY_STORAGE_KEY = "feather.library.v3.recovery";
@@ -38,13 +42,18 @@ function normalizeTheme(value: unknown): ThemePreference {
   return value === "light" || value === "dark" ? value : "system";
 }
 
-function normalizeSpecs(raw: unknown): GearSpec[] {
+function normalizeOrigin(value: unknown): SourceOrigin | undefined {
+  return value === "source" || value === "user" ? value : undefined;
+}
+
+function normalizeSpecs(raw: unknown, fallbackOrigin: SourceOrigin = "user"): GearSpec[] {
   if (!Array.isArray(raw)) return [];
   return raw
     .filter(isRecord)
     .map((entry) => ({
       label: typeof entry.label === "string" ? entry.label.trim() : "",
       value: typeof entry.value === "string" ? entry.value.trim() : "",
+      origin: normalizeOrigin(entry.origin) ?? fallbackOrigin,
     }))
     .filter((entry) => entry.label && entry.value);
 }
@@ -54,7 +63,7 @@ function normalizeUrl(value: unknown): string | undefined {
   return url && /^https?:\/\//i.test(url) ? url : undefined;
 }
 
-function normalizeGear(raw: unknown): Gear | null {
+function normalizeGear(raw: unknown, legacyV3 = false): Gear | null {
   if (!isRecord(raw)) return null;
   const name = text(raw.name);
   if (!name) return null;
@@ -82,7 +91,10 @@ function normalizeGear(raw: unknown): Gear | null {
   const notes = text(raw.notes);
   const sourceName = text(raw.sourceName);
   const sourceUrl = normalizeUrl(raw.sourceUrl);
-  const specs = normalizeSpecs(raw.specs);
+  const imageUrl = normalizeUrl(raw.imageUrl);
+  const legacyOrigin: SourceOrigin = legacyV3 && (sourceUrl || sourceName) ? "source" : "user";
+  const specs = normalizeSpecs(raw.specs, legacyOrigin);
+  const weightSource = normalizeOrigin(raw.weightSource) ?? legacyOrigin;
 
   return {
     id: text(raw.id) ?? createId("gear"),
@@ -97,6 +109,8 @@ function normalizeGear(raw: unknown): Gear | null {
     ...(sourceName ? { sourceName } : {}),
     ...(sourceUrl ? { sourceUrl } : {}),
     ...(specs.length > 0 ? { specs } : {}),
+    ...(imageUrl ? { imageUrl } : {}),
+    weightSource,
   };
 }
 
@@ -124,22 +138,34 @@ function normalizeConfiguration(raw: unknown): Configuration | null {
   };
 }
 
+function uniqueStrings(values: string[]): string[] {
+  return Array.from(new Set(values.filter(Boolean)));
+}
+
 function normalizeRequirement(raw: unknown): Requirement | null {
   if (!isRecord(raw)) return null;
   const configurationId = text(raw.configurationId);
-  const gearId = text(raw.gearId);
-  if (!configurationId || !gearId) return null;
-  const status = isGearStatus(raw.status) ? raw.status : "need";
+  const name = text(raw.name);
+  if (!configurationId || !name) return null;
+  const description = text(raw.description);
+  const note = text(raw.note);
+  const specs = normalizeSpecs(raw.specs, "user");
+  const productIds = Array.isArray(raw.productIds)
+    ? uniqueStrings(raw.productIds.map((value) => (typeof value === "string" ? value.trim() : "")))
+    : [];
   const qty =
     typeof raw.qty === "number" && Number.isFinite(raw.qty) ? clampQuantity(raw.qty) : 1;
-  const note = text(raw.note);
   return {
     id: text(raw.id) ?? createId("req"),
     configurationId,
-    gearId,
-    status,
+    name,
+    ...(description ? { description } : {}),
+    category: text(raw.category) ?? "Uncategorised",
+    optional: raw.optional === true,
     qty,
     ...(note ? { note } : {}),
+    ...(specs.length > 0 ? { specs } : {}),
+    productIds,
   };
 }
 
@@ -154,11 +180,11 @@ function uniqueById<T extends { id: string }>(entries: T[]): T[] {
   return result;
 }
 
-/** Cleans a version 3 library and drops references that point at missing records. */
+/** Cleans a version 4 library and drops links to missing records. */
 function normalizeNewLibrary(raw: Record<string, unknown>): Library {
   const gear = uniqueById(
     (Array.isArray(raw.gear) ? raw.gear : [])
-      .map(normalizeGear)
+      .map((entry) => normalizeGear(entry))
       .filter((entry): entry is Gear => entry !== null),
   );
   const systems = uniqueById(
@@ -176,21 +202,21 @@ function normalizeNewLibrary(raw: Record<string, unknown>): Library {
   const gearIds = new Set(gear.map((entry) => entry.id));
 
   const seenRequirementIds = new Set<string>();
-  const seenPairs = new Set<string>();
   const requirements: Requirement[] = [];
   for (const rawRequirement of Array.isArray(raw.requirements) ? raw.requirements : []) {
     const requirement = normalizeRequirement(rawRequirement);
     if (!requirement) continue;
-    if (!configurationIds.has(requirement.configurationId) || !gearIds.has(requirement.gearId)) continue;
-    const pair = `${requirement.configurationId}|${requirement.gearId}`;
-    if (seenRequirementIds.has(requirement.id) || seenPairs.has(pair)) continue;
+    if (!configurationIds.has(requirement.configurationId)) continue;
+    if (seenRequirementIds.has(requirement.id)) continue;
     seenRequirementIds.add(requirement.id);
-    seenPairs.add(pair);
-    requirements.push(requirement);
+    requirements.push({
+      ...requirement,
+      productIds: requirement.productIds.filter((id) => gearIds.has(id)),
+    });
   }
 
   return {
-    version: 3,
+    version: 4,
     unit: normalizeUnit(raw.unit),
     theme: normalizeTheme(raw.theme),
     gear,
@@ -210,7 +236,7 @@ function seedSystems(now = Date.now()): GearSystem[] {
 
 function createStarterLibrary(now = Date.now()): Library {
   return {
-    version: 3,
+    version: 4,
     unit: "metric",
     theme: "system",
     gear: [],
@@ -218,6 +244,196 @@ function createStarterLibrary(now = Date.now()): Library {
     configurations: [],
     requirements: [],
   };
+}
+
+/* ---------- Version 3 upgrade ---------- */
+
+interface V3Requirement {
+  id: string;
+  configurationId: string;
+  gearId: string;
+  status: "owned" | "need" | "want" | "optional" | "replace";
+  qty: number;
+  note?: string;
+}
+
+function normalizeV3Requirement(raw: unknown): V3Requirement | null {
+  if (!isRecord(raw)) return null;
+  const configurationId = text(raw.configurationId);
+  const gearId = text(raw.gearId);
+  if (!configurationId || !gearId) return null;
+  const status = isGearStatus(raw.status) ? raw.status : "need";
+  const qty =
+    typeof raw.qty === "number" && Number.isFinite(raw.qty) ? clampQuantity(raw.qty) : 1;
+  const note = text(raw.note);
+  return {
+    id: text(raw.id) ?? createId("req"),
+    configurationId,
+    gearId,
+    status,
+    qty,
+    ...(note ? { note } : {}),
+  };
+}
+
+/**
+ * Version 3 template items became plain Need/Want products with no brand,
+ * model, source, specs, or image. Those records are generic placeholders.
+ */
+function isLegacyPlaceholder(gear: Gear): boolean {
+  if (!isLegacyTemplateName(gear.name)) return false;
+  if (gear.brand || gear.model || gear.sourceName || gear.sourceUrl) return false;
+  if (gear.imageUrl) return false;
+  if (gear.specs && gear.specs.length > 0) return false;
+  return true;
+}
+
+const ROLE_HINTS: Array<[RegExp, string]> = [
+  [/\bpillow\b/i, "Pillow"],
+  [/\b(first aid|repair|kit)\b/i, "Repair and first aid"],
+  [/\b(sleeping pad|air pad|foam pad|sleeping mat)\b/i, "Sleeping pad"],
+  [/\b(sleeping bag|quilt|bag liner|liner)\b/i, "Sleep insulation"],
+  [/\b(tent|tarp|hammock|bivy|shelter|footprint)\b/i, "Shelter"],
+  [/\b(backpack|rucksack|daypack)\b/i, "Backpack"],
+  [/\b(stove|pot|spork|cookset|cookware|mug|fuel)\b/i, "Cooking gear"],
+  [/\b(headlamp|head torch|lantern|flashlight)\b/i, "Lighting"],
+  [/\b(water filter|filter|bottle|bladder|hydration)\b/i, "Water carry and treatment"],
+  [
+    /\b(jacket|fleece|hoodie|shirt|trousers|pants|shorts|socks|gloves|hat|beanie|boots|shoes|layer|gaiter|balaclava)\b/i,
+    "Clothing layer",
+  ],
+  [/\b(rope|harness|carabiner|quickdraw|chalk|helmet|belay)\b/i, "Climbing gear"],
+];
+
+const CATEGORY_ROLES: Record<string, string> = {
+  Sleep: "Sleep gear",
+  Shelter: "Shelter",
+  Clothing: "Clothing",
+  Cooking: "Cooking gear",
+  Hydration: "Water carry and treatment",
+  "Navigation & Electronics": "Navigation and power",
+  Climbing: "Climbing gear",
+  "Safety & Repair": "Repair and first aid",
+  "Personal & Comfort": "Personal item",
+};
+
+/** Best-effort generic role for an old component that was linked to real gear. */
+function genericRoleForProduct(gear: Gear): string {
+  const haystack = `${gear.name} ${gear.model ?? ""}`;
+  for (const [pattern, role] of ROLE_HINTS) {
+    if (pattern.test(haystack)) return role;
+  }
+  return CATEGORY_ROLES[gear.category] ?? "System gear";
+}
+
+function splitLegacyName(name: string): { name: string; specs?: GearSpec[] } {
+  const match = name.match(/^(.*?)\s*\((.+)\)\s*$/);
+  if (!match) return { name: name.trim() };
+  const base = match[1].trim() || name.trim();
+  const detail = match[2].trim();
+  if (!detail) return { name: base };
+  const labeled = detail.match(/^(.+?)\s+(\d.*)$/);
+  const specs: GearSpec[] = [
+    labeled
+      ? { label: labeled[1].trim(), value: labeled[2].trim(), origin: "user" }
+      : { label: "Suggested", value: detail, origin: "user" },
+  ];
+  return { name: base, specs };
+}
+
+/**
+ * Upgrades a version 3 library to version 4.
+ * - Real products stay in My Gear, once each.
+ * - Generic template placeholders leave My Gear and become component roles.
+ * - Links to real products move to Requirement.productIds.
+ */
+function upgradeV3Library(raw: Record<string, unknown>): Library {
+  const rawGear = uniqueById(
+    (Array.isArray(raw.gear) ? raw.gear : [])
+      .map((entry) => normalizeGear(entry, true))
+      .filter((entry): entry is Gear => entry !== null),
+  );
+  const gearById = new Map(rawGear.map((entry) => [entry.id, entry]));
+
+  const systems = uniqueById(
+    (Array.isArray(raw.systems) ? raw.systems : [])
+      .map(normalizeSystem)
+      .filter((entry): entry is GearSystem => entry !== null),
+  );
+  const systemIds = new Set(systems.map((system) => system.id));
+  const configurations = uniqueById(
+    (Array.isArray(raw.configurations) ? raw.configurations : [])
+      .map(normalizeConfiguration)
+      .filter((entry): entry is Configuration => entry !== null && systemIds.has(entry.systemId)),
+  );
+  const configurationIds = new Set(configurations.map((config) => config.id));
+
+  const seenRequirementIds = new Set<string>();
+  const seenPairs = new Set<string>();
+  const oldRequirements: V3Requirement[] = [];
+  for (const candidate of Array.isArray(raw.requirements) ? raw.requirements : []) {
+    const requirement = normalizeV3Requirement(candidate);
+    if (!requirement) continue;
+    if (!configurationIds.has(requirement.configurationId) || !gearById.has(requirement.gearId)) {
+      continue;
+    }
+    const pair = `${requirement.configurationId}|${requirement.gearId}`;
+    if (seenRequirementIds.has(requirement.id) || seenPairs.has(pair)) continue;
+    seenRequirementIds.add(requirement.id);
+    seenPairs.add(pair);
+    oldRequirements.push(requirement);
+  }
+
+  const placeholderIds = new Set(rawGear.filter(isLegacyPlaceholder).map((entry) => entry.id));
+  const gear = rawGear.filter((entry) => !placeholderIds.has(entry.id));
+  const requirements: Requirement[] = [];
+
+  for (const old of oldRequirements) {
+    const oldGear = gearById.get(old.gearId);
+    if (!oldGear) continue;
+    const optional = old.status === "optional" || old.status === "want";
+
+    if (placeholderIds.has(oldGear.id)) {
+      const info = legacyTemplateComponent(oldGear.name);
+      const fallback = splitLegacyName(oldGear.name);
+      const draft: RequirementDraft = {
+        name: info?.name ?? fallback.name,
+        ...(info?.description ? { description: info.description } : {}),
+        category: info?.category ?? oldGear.category,
+        optional,
+        qty: old.qty,
+        ...(old.note ? { note: old.note } : {}),
+        ...(info?.specs && info.specs.length > 0
+          ? { specs: info.specs.map((spec) => ({ ...spec })) }
+          : fallback.specs
+            ? { specs: fallback.specs }
+            : {}),
+        productIds: [],
+      };
+      requirements.push(makeRequirement(old.configurationId, draft, old.id));
+      continue;
+    }
+
+    const draft: RequirementDraft = {
+      name: genericRoleForProduct(oldGear),
+      category: oldGear.category,
+      optional,
+      qty: old.qty,
+      ...(old.note ? { note: old.note } : {}),
+      productIds: [oldGear.id],
+    };
+    requirements.push(makeRequirement(old.configurationId, draft, old.id));
+  }
+
+  return normalizeNewLibrary({
+    version: 4,
+    unit: raw.unit,
+    theme: raw.theme,
+    gear,
+    systems,
+    configurations,
+    requirements,
+  });
 }
 
 /* ---------- Old libraries and backups ---------- */
@@ -234,8 +450,8 @@ function legacyGearKey(name: string, grams: number): string {
 }
 
 /**
- * Converts old pack-based data into a version 3 library. Gear records are
- * preserved and linked to old pack items; packs are not carried over.
+ * Converts old pack-based data into a version 4 library. Product records are
+ * preserved; old packs are not carried over.
  */
 function legacyBundleFromRaw(root: Record<string, unknown> | null, packs: unknown[]): BackupBundle {
   const rawGear = root && Array.isArray(root.gear) ? root.gear : [];
@@ -250,7 +466,7 @@ function legacyBundleFromRaw(root: Record<string, unknown> | null, packs: unknow
   };
 
   for (const candidate of rawGear) {
-    const record = normalizeGear(candidate);
+    const record = normalizeGear(candidate, true);
     if (!record || byId.has(record.id)) continue;
     gear.push(record);
     index(record);
@@ -304,7 +520,7 @@ function legacyBundleFromRaw(root: Record<string, unknown> | null, packs: unknow
 
   return {
     library: {
-      version: 3,
+      version: 4,
       unit: normalizeUnit(root?.unit),
       theme: "system",
       gear,
@@ -323,6 +539,13 @@ export interface BackupBundle {
   ignoredPacks: number;
 }
 
+function looksLikeV4(value: Record<string, unknown>): boolean {
+  if (value.version === 4) return true;
+  if (typeof value.version === "number") return false;
+  const requirements = Array.isArray(value.requirements) ? value.requirements : [];
+  return requirements.some((entry) => isRecord(entry) && ("productIds" in entry || "name" in entry));
+}
+
 function bundleFromUnknown(data: unknown): BackupBundle {
   if (Array.isArray(data)) {
     return legacyBundleFromRaw(null, data);
@@ -331,16 +554,18 @@ function bundleFromUnknown(data: unknown): BackupBundle {
     throw new Error("That file doesn't look like a Kitnest backup.");
   }
 
-  if (typeof data.version === "number" && data.version > 3) {
+  if (typeof data.version === "number" && data.version > 4) {
     throw new Error("That backup comes from a newer version of Kitnest.");
   }
 
-  const hasV3Shape =
+  const hasWorkspaceShape =
     Array.isArray(data.systems) ||
     Array.isArray(data.configurations) ||
-    Array.isArray(data.requirements);
-  if (hasV3Shape) {
-    return { library: normalizeNewLibrary(data), legacy: false, ignoredPacks: 0 };
+    Array.isArray(data.requirements) ||
+    data.version === 4;
+  if (hasWorkspaceShape) {
+    const library = looksLikeV4(data) ? normalizeNewLibrary(data) : upgradeV3Library(data);
+    return { library, legacy: false, ignoredPacks: 0 };
   }
 
   const hasLegacyShape =
@@ -373,7 +598,7 @@ export interface LoadResult {
   recoveredFromCorrupt?: boolean;
 }
 
-function hasV3Shape(value: unknown): value is Record<string, unknown> {
+function hasWorkspaceShape(value: unknown): value is Record<string, unknown> {
   return (
     isRecord(value) &&
     Array.isArray(value.gear) &&
@@ -394,8 +619,9 @@ export function loadLibrary(): LoadResult {
   if (rawNew) {
     try {
       const parsed: unknown = JSON.parse(rawNew);
-      if (hasV3Shape(parsed)) {
-        return { library: normalizeNewLibrary(parsed), migrated: false };
+      if (hasWorkspaceShape(parsed)) {
+        const library = looksLikeV4(parsed) ? normalizeNewLibrary(parsed) : upgradeV3Library(parsed);
+        return { library, migrated: false };
       }
     } catch {
       // Keep an untouched copy below instead of losing unreadable saved data.
@@ -443,7 +669,7 @@ export function saveLibrary(library: Library): boolean {
 export function downloadBackup(library: Library): void {
   const payload = {
     app: "kitnest",
-    version: 3,
+    version: 4,
     exportedAt: new Date().toISOString(),
     unit: library.unit,
     theme: library.theme,
@@ -485,14 +711,18 @@ export function describeImport(result: MergeResult): string {
     const total = result.addedGear + result.updatedGear;
     const gearText =
       total === 0
-        ? "No gear items were in that backup."
-        : `Imported ${total} gear ${total === 1 ? "item" : "items"} from an older backup.`;
+        ? "No products were in that backup."
+        : `Imported ${total} ${total === 1 ? "product" : "products"} from an older backup.`;
     return `${gearText}${result.ignoredPacks > 0 ? " Old packs are not imported." : ""}`;
   }
 
   const parts: string[] = [];
-  if (result.addedGear > 0) parts.push(`${result.addedGear} new gear`);
-  if (result.updatedGear > 0) parts.push(`${result.updatedGear} updated gear`);
+  if (result.addedGear > 0) {
+    parts.push(`${result.addedGear} new ${result.addedGear === 1 ? "product" : "products"}`);
+  }
+  if (result.updatedGear > 0) {
+    parts.push(`${result.updatedGear} updated ${result.updatedGear === 1 ? "product" : "products"}`);
+  }
   if (result.addedSystems > 0) {
     parts.push(`${result.addedSystems} new ${result.addedSystems === 1 ? "system" : "systems"}`);
   }
@@ -518,7 +748,7 @@ export function describeImport(result: MergeResult): string {
   if (parts.length === 0) {
     const changes = result.addedRequirements + result.updatedRequirements;
     return changes > 0
-      ? `Imported ${changes} requirement ${changes === 1 ? "change" : "changes"}.`
+      ? `Imported ${changes} component ${changes === 1 ? "change" : "changes"}.`
       : "That backup is already in your library.";
   }
   return `Imported ${parts.join(", ")}.`;
@@ -529,6 +759,14 @@ function cloneGear(gear: Gear[]): Gear[] {
     ...entry,
     ...(entry.specs ? { specs: entry.specs.map((spec) => ({ ...spec })) } : {}),
   }));
+}
+
+function cloneRequirement(requirement: Requirement): Requirement {
+  return {
+    ...requirement,
+    productIds: [...requirement.productIds],
+    ...(requirement.specs ? { specs: requirement.specs.map((spec) => ({ ...spec })) } : {}),
+  };
 }
 
 function gearIdentityKey(gear: Gear): string {
@@ -547,6 +785,8 @@ function sameGearContent(first: Gear, second: Gear): boolean {
     (first.notes ?? "") === (second.notes ?? "") &&
     (first.sourceName ?? "") === (second.sourceName ?? "") &&
     (first.sourceUrl ?? "") === (second.sourceUrl ?? "") &&
+    (first.imageUrl ?? "") === (second.imageUrl ?? "") &&
+    first.weightSource === second.weightSource &&
     JSON.stringify(first.specs ?? []) === JSON.stringify(second.specs ?? [])
   );
 }
@@ -570,10 +810,11 @@ function mergeGearLists(
     const key = gearIdentityKey(incoming);
     const match = byId.get(incoming.id) ?? byIdentity.get(key);
     if (!match) {
-      gear.push(incoming);
-      byId.set(incoming.id, incoming);
-      if (!byIdentity.has(key)) byIdentity.set(key, incoming);
-      idMap.set(incoming.id, incoming.id);
+      const copy = cloneGear([incoming])[0];
+      gear.push(copy);
+      byId.set(copy.id, copy);
+      if (!byIdentity.has(key)) byIdentity.set(key, copy);
+      idMap.set(incoming.id, copy.id);
       added += 1;
       continue;
     }
@@ -595,6 +836,20 @@ function mergeGearLists(
   }
 
   return { gear, idMap, added, updated };
+}
+
+function sameRequirementContent(first: Requirement, second: Requirement): boolean {
+  return (
+    first.configurationId === second.configurationId &&
+    first.name === second.name &&
+    (first.description ?? "") === (second.description ?? "") &&
+    first.category === second.category &&
+    first.optional === second.optional &&
+    first.qty === second.qty &&
+    (first.note ?? "") === (second.note ?? "") &&
+    JSON.stringify(first.specs ?? []) === JSON.stringify(second.specs ?? []) &&
+    JSON.stringify(first.productIds) === JSON.stringify(second.productIds)
+  );
 }
 
 /**
@@ -707,66 +962,61 @@ export function mergeImportedLibrary(current: Library, bundle: BackupBundle): Me
     updatedConfigurations += 1;
   }
 
-  /* Requirements */
-  const requirements = current.requirements.map((requirement) => ({ ...requirement }));
+  /* Components: match by id, then by configuration and name inside it */
+  const requirements = current.requirements.map(cloneRequirement);
   const requirementById = new Map(requirements.map((requirement) => [requirement.id, requirement]));
-  const pairKey = (configurationId: string, gearId: string) => `${configurationId}|${gearId}`;
-  const requirementByPair = new Map<string, Requirement>();
+  const requirementByKey = new Map<string, Requirement>();
+  const requirementKey = (configurationId: string, name: string) =>
+    `${configurationId}|${name.trim().toLowerCase()}`;
   for (const requirement of requirements) {
-    const key = pairKey(requirement.configurationId, requirement.gearId);
-    if (!requirementByPair.has(key)) requirementByPair.set(key, requirement);
+    const key = requirementKey(requirement.configurationId, requirement.name);
+    if (!requirementByKey.has(key)) requirementByKey.set(key, requirement);
   }
   let addedRequirements = 0;
   let updatedRequirements = 0;
 
   for (const incomingRequirement of incoming.requirements) {
     const configurationId = configIdMap.get(incomingRequirement.configurationId);
-    const gearId = gearResult.idMap.get(incomingRequirement.gearId);
-    if (!configurationId || !gearId) continue;
-    const key = pairKey(configurationId, gearId);
-    const match = requirementById.get(incomingRequirement.id) ?? requirementByPair.get(key);
+    if (!configurationId) continue;
+    const productIds = uniqueStrings(
+      incomingRequirement.productIds
+        .map((id) => gearResult.idMap.get(id))
+        .filter((id): id is string => Boolean(id)),
+    );
+    const key = requirementKey(configurationId, incomingRequirement.name);
+    const match = requirementById.get(incomingRequirement.id) ?? requirementByKey.get(key);
+    const candidate: Requirement = {
+      ...cloneRequirement(incomingRequirement),
+      id: match?.id ?? incomingRequirement.id,
+      configurationId,
+      productIds,
+    };
+
     if (!match) {
-      const copy: Requirement = { ...incomingRequirement, configurationId, gearId };
-      requirements.push(copy);
-      requirementById.set(copy.id, copy);
-      if (!requirementByPair.has(key)) requirementByPair.set(key, copy);
+      requirements.push(candidate);
+      requirementById.set(candidate.id, candidate);
+      if (!requirementByKey.has(key)) requirementByKey.set(key, candidate);
       addedRequirements += 1;
       continue;
     }
 
-    if (
-      match.configurationId === configurationId &&
-      match.gearId === gearId &&
-      match.status === incomingRequirement.status &&
-      match.qty === incomingRequirement.qty &&
-      (match.note ?? "") === (incomingRequirement.note ?? "")
-    ) {
-      continue;
-    }
+    if (sameRequirementContent(match, candidate)) continue;
 
-    const oldKey = pairKey(match.configurationId, match.gearId);
-    const replacement: Requirement = {
-      ...match,
-      configurationId,
-      gearId,
-      status: incomingRequirement.status,
-      qty: incomingRequirement.qty,
-      ...(incomingRequirement.note ? { note: incomingRequirement.note } : {}),
-    };
-    if (!incomingRequirement.note) delete replacement.note;
+    const oldKey = requirementKey(match.configurationId, match.name);
+    const replacement: Requirement = { ...candidate, id: match.id };
     const position = requirements.findIndex((requirement) => requirement.id === match.id);
     if (position >= 0) requirements[position] = replacement;
     requirementById.set(replacement.id, replacement);
-    if (requirementByPair.get(oldKey)?.id === replacement.id && oldKey !== key) {
-      requirementByPair.delete(oldKey);
+    if (requirementByKey.get(oldKey)?.id === replacement.id && oldKey !== key) {
+      requirementByKey.delete(oldKey);
     }
-    if (!requirementByPair.has(key)) requirementByPair.set(key, replacement);
+    if (!requirementByKey.has(key)) requirementByKey.set(key, replacement);
     updatedRequirements += 1;
   }
 
   return {
     library: normalizeNewLibrary({
-      version: 3,
+      version: 4,
       unit: current.unit,
       theme: current.theme,
       gear: gearResult.gear,

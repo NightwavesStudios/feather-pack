@@ -1,19 +1,14 @@
 import { useMemo, useState } from "react";
 import { SYSTEM_SEEDS } from "../data/systems";
-import { TEMPLATES, type SystemTemplate } from "../data/templates";
-import type { Library, Unit } from "../types";
-import { templateRequiredWeight } from "../lib/systems";
-import { formatWeight } from "../lib/weight";
+import { TEMPLATES, templateCounts, type SystemTemplate } from "../data/templates";
 import { TemplatePreview } from "./TemplatePreview";
 import { ChevronRightIcon } from "./icons";
 
 interface TemplatesViewProps {
-  library: Library;
-  unit: Unit;
   onApplyTemplate: (template: SystemTemplate) => void;
 }
 
-export function TemplatesView({ library, unit, onApplyTemplate }: TemplatesViewProps) {
+export function TemplatesView({ onApplyTemplate }: TemplatesViewProps) {
   const [preview, setPreview] = useState<SystemTemplate | null>(null);
 
   const groups = useMemo(
@@ -31,8 +26,8 @@ export function TemplatesView({ library, unit, onApplyTemplate }: TemplatesViewP
         <div className="page-title-block">
           <h1>Templates</h1>
           <p className="page-lede">
-            Start from a proven kit. Every template becomes an editable configuration, and nothing
-            new is marked as owned.
+            Templates define the components a system needs. Nothing is added to My Gear. Every
+            template becomes an editable configuration.
           </p>
         </div>
       </header>
@@ -42,7 +37,7 @@ export function TemplatesView({ library, unit, onApplyTemplate }: TemplatesViewP
           <h2>{seed.name}</h2>
           <div className="template-grid">
             {templates.map((template) => {
-              const requiredWeight = templateRequiredWeight(template);
+              const counts = templateCounts(template);
               return (
                 <button
                   key={template.id}
@@ -54,12 +49,14 @@ export function TemplatesView({ library, unit, onApplyTemplate }: TemplatesViewP
                   <p className="template-desc">{template.description}</p>
                   <span className="template-foot">
                     <span>
-                      {template.items.length} {template.items.length === 1 ? "component" : "components"}
+                      {counts.total} {counts.total === 1 ? "component" : "components"}
                     </span>
-                    {requiredWeight > 0 && (
+                    <span aria-hidden="true">·</span>
+                    <span>{counts.required} required</span>
+                    {counts.optional > 0 && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span>{formatWeight(requiredWeight, unit)} required</span>
+                        <span>{counts.optional} optional</span>
                       </>
                     )}
                     <span className="view">
@@ -79,8 +76,6 @@ export function TemplatesView({ library, unit, onApplyTemplate }: TemplatesViewP
           key={preview.id}
           template={preview}
           systemName={SYSTEM_SEEDS.find((seed) => seed.id === preview.systemId)?.name ?? "System"}
-          gear={library.gear}
-          unit={unit}
           onApply={() => {
             const chosen = preview;
             setPreview(null);

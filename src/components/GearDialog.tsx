@@ -13,15 +13,17 @@ interface GearDialogProps {
 export function GearDialog({ gear, categories, unit, onSave, onClose }: GearDialogProps) {
   return (
     <Sheet
-      title={gear ? "Edit gear" : "Add gear"}
-      subtitle={gear ? "Changes apply everywhere this item is used." : undefined}
+      title={gear ? "Edit product" : "Add product"}
+      subtitle={
+        gear ? "Changes apply everywhere this product is used." : undefined
+      }
       onClose={onClose}
     >
       <GearForm
         initial={gear}
         categories={categories}
         unit={unit}
-        submitLabel={gear ? "Save changes" : "Add gear"}
+        submitLabel={gear ? "Save changes" : "Add product"}
         showCatalogSearch
         onSave={onSave}
         onCancel={onClose}

@@ -20,16 +20,15 @@ function readinessSummary(readiness: ConfigurationReadiness): string {
   if (!readiness.hasRequired) {
     const extras: string[] = [];
     if (readiness.optionalUnits > 0) extras.push(`${readiness.optionalUnits} optional`);
-    if (readiness.wantUnits > 0) extras.push(`${readiness.wantUnits} wanted`);
-    return extras.length > 0 ? extras.join(" · ") : "No items yet.";
+    return extras.length > 0 ? extras.join(" · ") : "No required components yet.";
   }
-  if (readiness.ready) return "All required items owned.";
+  if (readiness.ready) return "All required components owned.";
   const parts: string[] = [];
   if (readiness.toGetUnits > 0) parts.push(`${readiness.toGetUnits} to get`);
   if (readiness.replaceUnits > 0) parts.push(`${readiness.replaceUnits} to replace`);
+  if (readiness.unassignedUnits > 0) parts.push(`${readiness.unassignedUnits} unassigned`);
   if (readiness.optionalUnits > 0) parts.push(`${readiness.optionalUnits} optional`);
-  if (readiness.wantUnits > 0) parts.push(`${readiness.wantUnits} wanted`);
-  return parts.join(" · ") || "All required items owned.";
+  return parts.join(" · ") || "All required components owned.";
 }
 
 export function SystemView({
@@ -55,7 +54,7 @@ export function SystemView({
   const lede =
     configs.length === 0
       ? "Add a configuration to start building this system."
-      : `${configs.length} ${configs.length === 1 ? "configuration" : "configurations"} · every one draws from the same gear.`;
+      : `${configs.length} ${configs.length === 1 ? "configuration" : "configurations"} · every one draws from the same products.`;
 
   return (
     <div>
@@ -153,7 +152,7 @@ export function SystemView({
                     <span className="config-count">
                       {readiness.hasRequired
                         ? `${readiness.ownedUnits} of ${readiness.requiredUnits} required owned`
-                        : "No required items yet"}
+                        : "No required components yet"}
                     </span>
                     {readiness.ready && <span className="config-ready-label">Ready</span>}
                     {readiness.hasWeight && (

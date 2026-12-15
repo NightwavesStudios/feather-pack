@@ -61,8 +61,8 @@ export function MyGearView({ library, unit, onAddGear, onUpdateGear, onRequestDe
   const wantCount = gear.filter((entry) => entry.status === "want").length;
   const lede =
     gear.length === 0
-      ? "One shared inventory for every system and configuration."
-      : `${gear.length} ${gear.length === 1 ? "item" : "items"}${
+      ? "One shared inventory of real products for every system and configuration."
+      : `${gear.length} ${gear.length === 1 ? "product" : "products"}${
           ownedCount > 0 ? ` · ${ownedCount} owned` : ""
         }${toGetCount > 0 ? ` · ${toGetCount} to get` : ""}${wantCount > 0 ? ` · ${wantCount} wanted` : ""}`;
 
@@ -121,22 +121,22 @@ export function MyGearView({ library, unit, onAddGear, onUpdateGear, onRequestDe
         <div className="head-actions">
           <button type="button" className="btn primary" onClick={() => setDialog("new")}>
             <PlusIcon size={15} />
-            Add gear
+            Add product
           </button>
         </div>
       </header>
 
       {gear.length === 0 ? (
         <div className="empty-panel">
-          <h2>Your gear inventory is empty</h2>
+          <h2>No products yet</h2>
           <p>
-            Add what you own, what you need, and what you want. One record works across every system
-            and configuration.
+            Add the gear you own, need, and want. Each product is stored once and shared by every
+            component that uses it.
           </p>
           <div className="empty-actions">
             <button type="button" className="btn primary" onClick={() => setDialog("new")}>
               <PlusIcon size={15} />
-              Add your first item
+              Add your first product
             </button>
             <a className="btn" href="#/templates">
               Browse templates
@@ -152,7 +152,7 @@ export function MyGearView({ library, unit, onAddGear, onUpdateGear, onRequestDe
                 className="input"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search gear, brand, model, or notes…"
+                placeholder="Search products, brand, model, or notes…"
                 aria-label="Search My Gear"
                 spellCheck={false}
               />
@@ -198,7 +198,7 @@ export function MyGearView({ library, unit, onAddGear, onUpdateGear, onRequestDe
           {filtersActive && (
             <div className="result-line">
               <span>
-                Showing {filtered.length} of {gear.length} {gear.length === 1 ? "item" : "items"}
+                Showing {filtered.length} of {gear.length} {gear.length === 1 ? "product" : "products"}
               </span>
               <button type="button" className="text-link" onClick={clearFilters}>
                 Clear filters
@@ -208,7 +208,7 @@ export function MyGearView({ library, unit, onAddGear, onUpdateGear, onRequestDe
 
           {groups.length === 0 ? (
             <div className="empty-panel">
-              <h2>No matching gear</h2>
+              <h2>No matching products</h2>
               <p>Try a different search, or clear the filters to see your whole inventory.</p>
               <div className="empty-actions">
                 <button type="button" className="btn" onClick={clearFilters}>
@@ -227,7 +227,7 @@ export function MyGearView({ library, unit, onAddGear, onUpdateGear, onRequestDe
                     <div className="gear-group-head">
                       <h2>{category}</h2>
                       <span>
-                        {entries.length} {entries.length === 1 ? "item" : "items"}
+                        {entries.length} {entries.length === 1 ? "product" : "products"}
                         {categoryWeight > 0 ? ` · ${formatWeight(categoryWeight, unit)} owned` : ""}
                       </span>
                     </div>
@@ -236,35 +236,48 @@ export function MyGearView({ library, unit, onAddGear, onUpdateGear, onRequestDe
                         const usage = usageByGear.get(entry.id) ?? [];
                         return (
                           <li className="gear-row" key={entry.id}>
-                            <div className="gear-info">
-                              <button
-                                type="button"
-                                className="gear-open"
-                                onClick={() => setDialog(entry)}
-                              >
-                                {entry.name}
-                              </button>
-                              <div className="gear-sub">{gearSubtitle(entry)}</div>
-                              {entry.notes && <p className="gear-notes">{entry.notes}</p>}
-                              {usage.length > 0 && (
-                                <details className="gear-usage">
-                                  <summary>
-                                    Used in {usage.length}{" "}
-                                    {usage.length === 1 ? "configuration" : "configurations"}
-                                  </summary>
-                                  <ul>
-                                    {usage.map(({ system, configuration }) => (
-                                      <li key={configuration.id}>
-                                        <a
-                                          href={`#/systems/${system.id}/configs/${configuration.id}`}
-                                        >
-                                          {system.name} · {configuration.name}
-                                        </a>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </details>
+                            <div className="gear-lead">
+                              {entry.imageUrl && (
+                                <img
+                                  className="gear-thumb"
+                                  src={entry.imageUrl}
+                                  alt=""
+                                  loading="lazy"
+                                  onError={(event) => {
+                                    event.currentTarget.style.display = "none";
+                                  }}
+                                />
                               )}
+                              <div className="gear-info">
+                                <button
+                                  type="button"
+                                  className="gear-open"
+                                  onClick={() => setDialog(entry)}
+                                >
+                                  {entry.name}
+                                </button>
+                                <div className="gear-sub">{gearSubtitle(entry)}</div>
+                                {entry.notes && <p className="gear-notes">{entry.notes}</p>}
+                                {usage.length > 0 && (
+                                  <details className="gear-usage">
+                                    <summary>
+                                      Used in {usage.length}{" "}
+                                      {usage.length === 1 ? "configuration" : "configurations"}
+                                    </summary>
+                                    <ul>
+                                      {usage.map(({ system, configuration }) => (
+                                        <li key={configuration.id}>
+                                          <a
+                                            href={`#/systems/${system.id}/configs/${configuration.id}`}
+                                          >
+                                            {system.name} · {configuration.name}
+                                          </a>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </details>
+                                )}
+                              </div>
                             </div>
                             <div className="gear-side">
                               <StatusBadge status={entry.status} />
@@ -284,7 +297,7 @@ export function MyGearView({ library, unit, onAddGear, onUpdateGear, onRequestDe
                                 className="icon-btn ghost"
                                 onClick={() => setDialog(entry)}
                                 aria-label={`Edit ${entry.name}`}
-                                title="Edit gear"
+                                title="Edit product"
                               >
                                 <PencilIcon size={14} />
                               </button>
@@ -293,7 +306,7 @@ export function MyGearView({ library, unit, onAddGear, onUpdateGear, onRequestDe
                                 className="icon-btn ghost danger"
                                 onClick={() => onRequestDeleteGear(entry)}
                                 aria-label={`Delete ${entry.name}`}
-                                title="Delete gear"
+                                title="Delete product"
                               >
                                 <TrashIcon size={14} />
                               </button>

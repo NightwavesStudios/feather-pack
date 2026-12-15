@@ -1,5 +1,5 @@
 import { STANDARD_CATEGORIES, SYSTEM_SEEDS, seedSystemId } from "../data/systems";
-import type { SystemTemplate, TemplateItem } from "../data/templates";
+import type { SystemTemplate } from "../data/templates";
 import type {
   Configuration,
   Gear,
@@ -8,8 +8,9 @@ import type {
   InventoryStatus,
   Library,
   Requirement,
+  RequirementDraft,
 } from "../types";
-import { clampQuantity, makeConfiguration, makeGear, makeRequirement } from "./factories";
+import { clampQuantity, makeConfiguration, makeRequirement } from "./factories";
 import { createId } from "./ids";
 
 interface StatusMeta {
@@ -52,17 +53,111 @@ export function compareCategories(first: string, second: string): number {
   return firstOrder - secondOrder || first.localeCompare(second);
 }
 
-/* ---------- Readiness ---------- */
+/* ---------- Component summaries and readiness ---------- */
+
+export interface RequirementSummary {
+  qty: number;
+  /** Products that still exist in My Gear, in assignment order. */
+  products: Gear[];
+  ownedUnits: number;
+  /** Missing units that need buying (product status Need or Want). */
+  toGetUnits: number;
+  replaceUnits: number;
+  /** Required units with no product assigned to cover them. */
+  unassignedUnits: number;
+  missingUnits: number;
+  /** Weight of the allocated product units. Unassigned units have no weight. */
+  estimatedWeight: number;
+  ownedWeight: number;
+  missingWeight: number;
+  hasWeight: boolean;
+  /** Derived display status. Ownership itself lives on the products. */
+  status: GearStatus;
+}
+
+const ALLOCATION_ORDER: Record<InventoryStatus, number> = {
+  owned: 0,
+  replace: 1,
+  need: 2,
+  want: 3,
+};
+
+/**
+ * Fulfils a component's quantity from its assigned products. Owned products
+ * count first, then Replace, Need, and Want. Product status is never changed.
+ */
+export function requirementSummary(
+  requirement: Requirement,
+  gearById: Map<string, Gear>,
+): RequirementSummary {
+  const products = requirement.productIds
+    .map((id) => gearById.get(id))
+    .filter((gear): gear is Gear => gear !== undefined);
+  const qty = clampQuantity(requirement.qty);
+  const ordered = [...products].sort(
+    (first, second) => ALLOCATION_ORDER[first.status] - ALLOCATION_ORDER[second.status],
+  );
+
+  let remaining = qty;
+  let ownedUnits = 0;
+  let toGetUnits = 0;
+  let replaceUnits = 0;
+  let estimatedWeight = 0;
+  let ownedWeight = 0;
+  let missingWeight = 0;
+
+  for (const gear of ordered) {
+    if (remaining <= 0) break;
+    const units = Math.min(remaining, clampQuantity(gear.quantity));
+    const unitWeight = Math.max(0, gear.grams);
+    estimatedWeight += units * unitWeight;
+    remaining -= units;
+    if (gear.status === "owned") {
+      ownedUnits += units;
+      ownedWeight += units * unitWeight;
+    } else if (gear.status === "replace") {
+      replaceUnits += units;
+      missingWeight += units * unitWeight;
+    } else {
+      toGetUnits += units;
+      missingWeight += units * unitWeight;
+    }
+  }
+
+  const unassignedUnits = remaining;
+  const missingUnits = toGetUnits + replaceUnits + unassignedUnits;
+  const status: GearStatus = requirement.optional
+    ? "optional"
+    : missingUnits === 0
+      ? "owned"
+      : unassignedUnits === 0 && toGetUnits === 0
+        ? "replace"
+        : "need";
+
+  return {
+    qty,
+    products,
+    ownedUnits,
+    toGetUnits,
+    replaceUnits,
+    unassignedUnits,
+    missingUnits,
+    estimatedWeight,
+    ownedWeight,
+    missingWeight,
+    hasWeight: estimatedWeight > 0,
+    status,
+  };
+}
 
 export interface ConfigurationReadiness {
   requiredUnits: number;
   ownedUnits: number;
-  /** Missing required units that need buying or adding (not replacements). */
   toGetUnits: number;
   replaceUnits: number;
+  unassignedUnits: number;
   stillNeededUnits: number;
   optionalUnits: number;
-  wantUnits: number;
   ownedWeight: number;
   missingWeight: number;
   estimatedWeight: number;
@@ -81,50 +176,29 @@ export function readinessFor(
   let ownedUnits = 0;
   let toGetUnits = 0;
   let replaceUnits = 0;
+  let unassignedUnits = 0;
   let stillNeededUnits = 0;
   let optionalUnits = 0;
-  let wantUnits = 0;
   let ownedWeight = 0;
   let missingWeight = 0;
   let estimatedWeight = 0;
 
   for (const requirement of requirements) {
     if (requirement.configurationId !== configurationId) continue;
-    const gear = gearById.get(requirement.gearId);
-    if (!gear) continue;
-
-    const qty = clampQuantity(requirement.qty);
-    const unitWeight = Math.max(0, gear.grams);
-
-    if (requirement.status === "optional") {
-      optionalUnits += qty;
+    const summary = requirementSummary(requirement, gearById);
+    if (requirement.optional) {
+      optionalUnits += summary.qty;
       continue;
     }
-    if (requirement.status === "want") {
-      wantUnits += qty;
-      continue;
-    }
-
-    requiredUnits += qty;
-    estimatedWeight += qty * unitWeight;
-
-    if (requirement.status === "owned") {
-      const owned = Math.min(qty, Math.max(1, gear.quantity));
-      const missing = qty - owned;
-      ownedUnits += owned;
-      toGetUnits += missing;
-      stillNeededUnits += missing;
-      ownedWeight += owned * unitWeight;
-      missingWeight += missing * unitWeight;
-    } else if (requirement.status === "replace") {
-      replaceUnits += qty;
-      stillNeededUnits += qty;
-      missingWeight += qty * unitWeight;
-    } else {
-      toGetUnits += qty;
-      stillNeededUnits += qty;
-      missingWeight += qty * unitWeight;
-    }
+    requiredUnits += summary.qty;
+    ownedUnits += summary.ownedUnits;
+    toGetUnits += summary.toGetUnits;
+    replaceUnits += summary.replaceUnits;
+    unassignedUnits += summary.unassignedUnits;
+    stillNeededUnits += summary.missingUnits;
+    ownedWeight += summary.ownedWeight;
+    missingWeight += summary.missingWeight;
+    estimatedWeight += summary.estimatedWeight;
   }
 
   return {
@@ -132,9 +206,9 @@ export function readinessFor(
     ownedUnits,
     toGetUnits,
     replaceUnits,
+    unassignedUnits,
     stillNeededUnits,
     optionalUnits,
-    wantUnits,
     ownedWeight,
     missingWeight,
     estimatedWeight,
@@ -145,14 +219,14 @@ export function readinessFor(
   };
 }
 
-/* ---------- Shared gear helpers ---------- */
+/* ---------- Shared product helpers ---------- */
 
 interface GearUsage {
   system: GearSystem;
   configuration: Configuration;
 }
 
-/** Every configuration that references each gear record. */
+/** Every configuration with a component that references each product. */
 export function gearUsageMap(library: Library): Map<string, GearUsage[]> {
   const configsById = new Map(library.configurations.map((config) => [config.id, config]));
   const systemsById = new Map(library.systems.map((system) => [system.id, system]));
@@ -160,15 +234,17 @@ export function gearUsageMap(library: Library): Map<string, GearUsage[]> {
   const result = new Map<string, GearUsage[]>();
 
   for (const requirement of library.requirements) {
-    const key = `${requirement.gearId}|${requirement.configurationId}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const configuration = configsById.get(requirement.configurationId);
-    const system = configuration ? systemsById.get(configuration.systemId) : undefined;
-    if (!configuration || !system) continue;
-    const list = result.get(requirement.gearId) ?? [];
-    list.push({ system, configuration });
-    result.set(requirement.gearId, list);
+    for (const gearId of requirement.productIds) {
+      const key = `${gearId}|${requirement.configurationId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const configuration = configsById.get(requirement.configurationId);
+      const system = configuration ? systemsById.get(configuration.systemId) : undefined;
+      if (!configuration || !system) continue;
+      const list = result.get(gearId) ?? [];
+      list.push({ system, configuration });
+      result.set(gearId, list);
+    }
   }
 
   return result;
@@ -198,13 +274,7 @@ export function uniqueConfigurationName(existing: Configuration[], systemId: str
 
 /* ---------- State changes ---------- */
 
-export type RequirementPatch = Partial<Pick<Requirement, "status" | "qty" | "note">>;
-
-/**
- * Editing a gear record updates the shared record and keeps copied statuses in
- * step. Requirements that chose a different status (for example Optional, or
- * an explicit Need for a second item) keep their own status.
- */
+/** Editing a product updates the shared record and every component that uses it. */
 export function updateGearInLibrary(
   library: Library,
   gearId: string,
@@ -213,61 +283,57 @@ export function updateGearInLibrary(
   const current = library.gear.find((entry) => entry.id === gearId);
   if (!current) return library;
 
-  const nextGear: Gear = { ...current, ...patch, id: current.id };
-  const statusChanged = patch.status !== undefined && patch.status !== current.status;
-  const requirements = statusChanged
-    ? library.requirements.map((requirement) =>
-        requirement.gearId === gearId && requirement.status === current.status
-          ? { ...requirement, status: patch.status as InventoryStatus }
-          : requirement,
-      )
-    : library.requirements;
+  const nextGear: Gear = {
+    ...current,
+    ...patch,
+    id: current.id,
+    ...(patch.specs ? { specs: patch.specs.map((spec) => ({ ...spec })) } : {}),
+  };
 
   return {
     ...library,
     gear: library.gear.map((entry) => (entry.id === gearId ? nextGear : entry)),
-    requirements,
   };
 }
 
-/** Requirement status drives readiness. Marking one Owned also promotes its gear. */
+/** Edits the generic component only. Product records are never changed here. */
 export function updateRequirementInLibrary(
   library: Library,
   requirementId: string,
-  patch: RequirementPatch,
+  draft: RequirementDraft,
 ): Library {
   const current = library.requirements.find((entry) => entry.id === requirementId);
   if (!current) return library;
 
-  const nextRequirement: Requirement = {
-    ...current,
-    ...(patch.status !== undefined ? { status: patch.status } : {}),
-    ...(patch.qty !== undefined ? { qty: clampQuantity(patch.qty) } : {}),
-    ...(patch.note !== undefined ? { note: patch.note.trim() || undefined } : {}),
-  };
-
-  let gear = library.gear;
-  if (patch.status === "owned") {
-    const target = gear.find((entry) => entry.id === current.gearId);
-    if (target && target.status !== "owned") {
-      gear = updateGearInLibrary(library, target.id, { status: "owned" }).gear;
-    }
-  }
+  const gearIds = new Set(library.gear.map((entry) => entry.id));
+  const nextRequirement = makeRequirement(
+    current.configurationId,
+    {
+      ...draft,
+      specs: draft.specs ?? current.specs,
+      productIds: draft.productIds.filter((id) => gearIds.has(id)),
+    },
+    current.id,
+  );
 
   return {
     ...library,
-    gear,
     requirements: library.requirements.map((entry) =>
       entry.id === requirementId ? nextRequirement : entry,
     ),
   };
 }
 
+/** Deleting a product unassigns it. Components stay and become unfulfilled. */
 export function deleteGearFromLibrary(library: Library, gearId: string): Library {
   return {
     ...library,
     gear: library.gear.filter((entry) => entry.id !== gearId),
-    requirements: library.requirements.filter((requirement) => requirement.gearId !== gearId),
+    requirements: library.requirements.map((requirement) =>
+      requirement.productIds.includes(gearId)
+        ? { ...requirement, productIds: requirement.productIds.filter((id) => id !== gearId) }
+        : requirement,
+    ),
   };
 }
 
@@ -316,12 +382,14 @@ export function duplicateConfigurationInLibrary(
     name: copyName,
     createdAt: now,
   };
-  const requirements = library.requirements
+  const requirements: Requirement[] = library.requirements
     .filter((requirement) => requirement.configurationId === configurationId)
     .map((requirement) => ({
       ...requirement,
       id: createId("req"),
       configurationId: newId,
+      productIds: [...requirement.productIds],
+      ...(requirement.specs ? { specs: requirement.specs.map((spec) => ({ ...spec })) } : {}),
     }));
 
   return {
@@ -336,57 +404,25 @@ export function duplicateConfigurationInLibrary(
 
 /* ---------- Templates ---------- */
 
-function normalizeGearMatch(value: string | undefined): string {
-  return (value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
-}
-
-/**
- * Template items usually list only a name. Match on the fields the template
- * provides, so branded user gear still matches a generic template item.
- */
-export function findMatchingGear(gear: Gear[], item: TemplateItem): Gear | undefined {
-  const name = normalizeGearMatch(item.name);
-  if (!name) return undefined;
-  const brand = normalizeGearMatch(item.brand);
-  const model = normalizeGearMatch(item.model);
-  return gear.find((entry) => {
-    if (normalizeGearMatch(entry.name) !== name) return false;
-    if (brand && normalizeGearMatch(entry.brand) !== brand) return false;
-    if (model && normalizeGearMatch(entry.model) !== model) return false;
-    return true;
-  });
-}
-
-/** Status a template item will get when applied to a configuration. */
-export function templateRequirementStatus(existing: Gear | undefined, item: TemplateItem): GearStatus {
-  if (item.optional) return "optional";
-  if (existing?.status === "owned") return "owned";
-  if (existing?.status === "replace") return "replace";
-  return "need";
-}
-
-function templateItemWeight(item: TemplateItem): number {
-  return Math.max(0, item.grams) * clampQuantity(item.qty);
-}
-
-export function templateRequiredWeight(template: SystemTemplate): number {
-  return template.items.reduce(
-    (sum, item) => (item.optional ? sum : sum + templateItemWeight(item)),
-    0,
-  );
+export function templateCounts(template: SystemTemplate): {
+  total: number;
+  required: number;
+  optional: number;
+} {
+  const optional = template.components.filter((component) => component.optional).length;
+  return { total: template.components.length, required: template.components.length - optional, optional };
 }
 
 interface AppliedTemplate {
   library: Library;
   systemId: string;
   configurationId: string;
-  addedGear: number;
-  linkedGear: number;
+  addedRequirements: number;
 }
 
 /**
- * Adds a template as a new, editable configuration. Missing gear records are
- * created as Need (or Want for optional items). Nothing new is marked Owned.
+ * Adds a template as a new, editable configuration. Templates define generic
+ * components only, so nothing is added to or changed in My Gear.
  */
 export function applyTemplate(
   library: Library,
@@ -417,54 +453,30 @@ export function applyTemplate(
   );
   configuration.createdAt = now;
 
-  const gear = library.gear.map((entry) => ({
-    ...entry,
-    ...(entry.specs ? { specs: entry.specs.map((spec) => ({ ...spec })) } : {}),
-  }));
-  const requirements = [...library.requirements];
-  let addedGear = 0;
-  let linkedGear = 0;
-
-  for (const item of template.items) {
-    let record = findMatchingGear(gear, item);
-    if (record) {
-      linkedGear += 1;
-    } else {
-      record = makeGear({
-        name: item.name,
-        brand: item.brand,
-        model: item.model,
-        category: item.category,
-        grams: item.grams,
-        quantity: clampQuantity(item.qty),
-        status: item.optional ? "want" : "need",
-      });
-      gear.push(record);
-      addedGear += 1;
-    }
-
-    requirements.push(
-      makeRequirement(
-        configuration.id,
-        record.id,
-        templateRequirementStatus(record, item),
-        item.qty,
-        item.note,
-      ),
-    );
-  }
+  const requirements = template.components.map((component) =>
+    makeRequirement(configuration.id, {
+      name: component.name,
+      ...(component.description ? { description: component.description } : {}),
+      category: component.category,
+      optional: Boolean(component.optional),
+      qty: clampQuantity(component.qty),
+      ...(component.note ? { note: component.note } : {}),
+      ...(component.specs && component.specs.length > 0
+        ? { specs: component.specs.map((spec) => ({ ...spec })) }
+        : {}),
+      productIds: [],
+    }),
+  );
 
   return {
     library: {
       ...library,
-      gear,
       systems,
       configurations: [...library.configurations, configuration],
-      requirements,
+      requirements: [...library.requirements, ...requirements],
     },
     systemId: targetSystem.id,
     configurationId: configuration.id,
-    addedGear,
-    linkedGear,
+    addedRequirements: requirements.length,
   };
 }

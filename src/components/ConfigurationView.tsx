@@ -7,11 +7,16 @@ import type {
   GearSystem,
   Library,
   Requirement,
+  RequirementDraft,
   Unit,
 } from "../types";
-import { compareCategories, gearSubtitle, readinessFor, type RequirementPatch } from "../lib/systems";
+import {
+  compareCategories,
+  readinessFor,
+  requirementSummary,
+  statusLabel,
+} from "../lib/systems";
 import { formatWeight } from "../lib/weight";
-import { AddGearSheet } from "./AddGearSheet";
 import { NameDialog } from "./NameDialog";
 import { RequirementSheet } from "./RequirementSheet";
 import { StatusBadge } from "./StatusBadge";
@@ -25,10 +30,15 @@ interface ConfigurationViewProps {
   onRenameConfig: (name: string) => void;
   onDuplicateConfig: () => void;
   onRequestDeleteConfig: () => void;
-  onUpdateRequirement: (id: string, patch: RequirementPatch) => void;
+  onCreateRequirement: (draft: RequirementDraft) => void;
+  onUpdateRequirement: (id: string, draft: RequirementDraft) => void;
   onRemoveRequirement: (id: string) => void;
-  onAddExistingGear: (gearIds: string[]) => void;
-  onCreateGear: (draft: GearDraft) => void;
+  onCreateProduct: (draft: GearDraft) => Gear;
+}
+
+interface EditorState {
+  id: string | null;
+  picker?: boolean;
 }
 
 export function ConfigurationView({
@@ -39,14 +49,13 @@ export function ConfigurationView({
   onRenameConfig,
   onDuplicateConfig,
   onRequestDeleteConfig,
+  onCreateRequirement,
   onUpdateRequirement,
   onRemoveRequirement,
-  onAddExistingGear,
-  onCreateGear,
+  onCreateProduct,
 }: ConfigurationViewProps) {
   const [renaming, setRenaming] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editor, setEditor] = useState<EditorState | null>(null);
 
   const gearById = useMemo(() => new Map(library.gear.map((entry) => [entry.id, entry])), [library.gear]);
   const requirements = useMemo(
@@ -60,45 +69,48 @@ export function ConfigurationView({
     () => readinessFor(configuration.id, library.requirements, gearById),
     [configuration.id, gearById, library.requirements],
   );
-  const existingGearIds = useMemo(
-    () => new Set(requirements.map((requirement) => requirement.gearId)),
-    [requirements],
+  const summaries = useMemo(
+    () =>
+      new Map(
+        requirements.map((requirement) => [
+          requirement.id,
+          requirementSummary(requirement, gearById),
+        ]),
+      ),
+    [gearById, requirements],
   );
 
   const groups = useMemo(() => {
-    const grouped = new Map<string, Array<{ requirement: Requirement; gear: Gear }>>();
+    const grouped = new Map<string, Requirement[]>();
     for (const requirement of requirements) {
-      const gear = gearById.get(requirement.gearId);
-      if (!gear) continue;
-      const list = grouped.get(gear.category) ?? [];
-      list.push({ requirement, gear });
-      grouped.set(gear.category, list);
+      const list = grouped.get(requirement.category) ?? [];
+      list.push(requirement);
+      grouped.set(requirement.category, list);
     }
     return [...grouped.entries()].sort(([first], [second]) => compareCategories(first, second));
-  }, [gearById, requirements]);
+  }, [requirements]);
 
-  const categories = useMemo(() => {
+  const formCategories = useMemo(() => {
     const seen = new Set<string>();
     const result: string[] = [];
-    for (const category of STANDARD_CATEGORIES) {
-      if (!seen.has(category)) {
-        seen.add(category);
-        result.push(category);
-      }
-    }
-    for (const entry of library.gear) {
-      if (!seen.has(entry.category)) {
-        seen.add(entry.category);
-        result.push(entry.category);
+    for (const category of [
+      ...STANDARD_CATEGORIES,
+      ...library.gear.map((entry) => entry.category),
+      ...library.requirements.map((entry) => entry.category),
+    ]) {
+      const clean = category.trim();
+      if (clean && !seen.has(clean)) {
+        seen.add(clean);
+        result.push(clean);
       }
     }
     return result;
-  }, [library.gear]);
+  }, [library.gear, library.requirements]);
 
-  const editingRequirement = editingId
-    ? library.requirements.find((requirement) => requirement.id === editingId) ?? null
-    : null;
-  const editingGear = editingRequirement ? gearById.get(editingRequirement.gearId) ?? null : null;
+  const editingRequirement =
+    editor?.id !== null && editor?.id !== undefined
+      ? library.requirements.find((requirement) => requirement.id === editor.id) ?? null
+      : null;
 
   return (
     <div>
@@ -119,9 +131,9 @@ export function ConfigurationView({
           <h1>{configuration.name}</h1>
         </div>
         <div className="head-actions">
-          <button type="button" className="btn primary" onClick={() => setAddOpen(true)}>
+          <button type="button" className="btn primary" onClick={() => setEditor({ id: null })}>
             <PlusIcon size={15} />
-            Add gear
+            Add component
           </button>
           <button
             type="button"
@@ -171,7 +183,7 @@ export function ConfigurationView({
               <div
                 className="progress"
                 role="progressbar"
-                aria-label="Required items owned"
+                aria-label="Required components owned"
                 aria-valuemin={0}
                 aria-valuemax={readiness.requiredUnits}
                 aria-valuenow={readiness.ownedUnits}
@@ -189,14 +201,14 @@ export function ConfigurationView({
                     <b>{readiness.replaceUnits}</b> to replace
                   </li>
                 )}
+                {readiness.unassignedUnits > 0 && (
+                  <li>
+                    <b>{readiness.unassignedUnits}</b> unassigned
+                  </li>
+                )}
                 {readiness.optionalUnits > 0 && (
                   <li>
                     <b>{readiness.optionalUnits}</b> optional
-                  </li>
-                )}
-                {readiness.wantUnits > 0 && (
-                  <li>
-                    <b>{readiness.wantUnits}</b> wanted
                   </li>
                 )}
                 {readiness.hasWeight && (
@@ -214,23 +226,17 @@ export function ConfigurationView({
           ) : (
             <>
               <div className="readiness-top">
-                <p className="readiness-count">No required items yet</p>
+                <p className="readiness-count">No required components yet</p>
               </div>
-              <ul className="readiness-facts">
-                {readiness.optionalUnits > 0 && (
+              {readiness.optionalUnits > 0 && (
+                <ul className="readiness-facts">
                   <li>
                     <b>{readiness.optionalUnits}</b> optional
                   </li>
-                )}
-                {readiness.wantUnits > 0 && (
-                  <li>
-                    <b>{readiness.wantUnits}</b> wanted
-                  </li>
-                )}
-              </ul>
+                </ul>
+              )}
               <p className="form-hint">
-                Use Owned, Need, or Replace for required items. Optional and Want items never lower
-                completion.
+                Mark components Required or Optional. Optional components never lower completion.
               </p>
             </>
           )}
@@ -239,15 +245,15 @@ export function ConfigurationView({
 
       {groups.length === 0 ? (
         <div className="empty-panel">
-          <h2>No gear yet</h2>
+          <h2>No components yet</h2>
           <p>
-            Add items from My Gear or the catalogue. Mark each one Owned, Need, Want, Optional, or
-            Replace.
+            Add what this system needs, like Shelter or Pillow. Leave components unassigned, or
+            assign products from My Gear or the catalogue.
           </p>
           <div className="empty-actions">
-            <button type="button" className="btn primary" onClick={() => setAddOpen(true)}>
+            <button type="button" className="btn primary" onClick={() => setEditor({ id: null })}>
               <PlusIcon size={15} />
-              Add gear
+              Add component
             </button>
             <a className="btn" href="#/templates">
               Browse templates
@@ -261,53 +267,95 @@ export function ConfigurationView({
               <div className="req-group-head">
                 <h2>{category}</h2>
                 <span>
-                  {entries.length} {entries.length === 1 ? "item" : "items"}
+                  {entries.length} {entries.length === 1 ? "component" : "components"}
                 </span>
               </div>
               <ul className="req-list">
-                {entries.map(({ requirement, gear }) => {
-                  const status = requirement.status;
-                  const ownedPartial =
-                    status === "owned"
-                      ? Math.min(requirement.qty, Math.max(1, gear.quantity))
-                      : 0;
-                  const missingPartial =
-                    status === "owned" ? requirement.qty - ownedPartial : 0;
+                {entries.map((requirement) => {
+                  const summary = summaries.get(requirement.id);
+                  if (!summary) return null;
+                  const status = summary.status;
+                  const assigned = summary.products;
+                  const partial =
+                    !requirement.optional && summary.missingUnits > 0 && summary.ownedUnits > 0;
                   return (
                     <li key={requirement.id} className="req-row">
                       <button
                         type="button"
                         className="req-open"
-                        onClick={() => setEditingId(requirement.id)}
-                        aria-label={`Edit ${gear.name} in this configuration`}
+                        onClick={() =>
+                          setEditor({ id: requirement.id, picker: assigned.length === 0 })
+                        }
+                        aria-label={
+                          assigned.length === 0
+                            ? `Add a product for ${requirement.name}`
+                            : `Edit component ${requirement.name}`
+                        }
                       >
                         <span
                           className={`status-dot req-dot status-${status}`}
                           aria-hidden="true"
                         />
                         <span className="req-copy">
-                          <span className="req-name">{gear.name}</span>
-                          <span className="req-sub">{gearSubtitle(gear)}</span>
-                          {missingPartial > 0 && (
-                            <span className="req-partial">
-                              You own {ownedPartial} of {requirement.qty} · {missingPartial} still
-                              needed
+                          <span className="req-name">{requirement.name}</span>
+                          {requirement.description && (
+                            <span className="req-sub">{requirement.description}</span>
+                          )}
+                          {requirement.specs && requirement.specs.length > 0 && (
+                            <span className="req-criteria">
+                              {requirement.specs.map((spec, index) => (
+                                <span className="req-criterion" key={`${spec.label}-${index}`}>
+                                  <b>{spec.label}</b> {spec.value}
+                                </span>
+                              ))}
                             </span>
                           )}
-                          {requirement.note && (
-                            <span className="req-note">{requirement.note}</span>
+                          {assigned.length === 0 ? (
+                            <span className="req-unassigned">
+                              <span>No product assigned</span>
+                              <span className="req-quick-add">Add product</span>
+                            </span>
+                          ) : (
+                            assigned.map((gear) => (
+                              <span className="req-assigned" key={gear.id}>
+                                <span className="req-assigned-name">
+                                  <span className="req-assigned-label">Assigned:</span> {gear.name}
+                                </span>
+                                <span className="req-assigned-meta">
+                                  {[
+                                    gear.brand ? `Brand: ${gear.brand}` : null,
+                                    gear.model ? `Model: ${gear.model}` : null,
+                                    gear.grams > 0
+                                      ? `Weight: ${formatWeight(gear.grams, unit)}`
+                                      : null,
+                                    statusLabel(gear.status),
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                </span>
+                              </span>
+                            ))
                           )}
+                          {partial && (
+                            <span className="req-partial">
+                              You own {summary.ownedUnits} of {summary.qty} · {summary.missingUnits}{" "}
+                              still needed
+                            </span>
+                          )}
+                          {requirement.note && <span className="req-note">{requirement.note}</span>}
                         </span>
                         <span className="req-side">
                           <span className="req-weight">
-                            {gear.grams > 0
-                              ? formatWeight(gear.grams * requirement.qty, unit)
+                            {summary.hasWeight
+                              ? formatWeight(summary.estimatedWeight, unit)
                               : "No weight"}
                           </span>
                           <span className="req-qty">
-                            {gear.grams > 0
-                              ? `${requirement.qty} × ${formatWeight(gear.grams, unit)}`
-                              : `Qty ${requirement.qty}`}
+                            {summary.qty > 1
+                              ? `Qty ${summary.qty}`
+                              : assigned.length > 1
+                                ? `${assigned.length} products`
+                                : ""}
                           </span>
                         </span>
                         <span className="req-status">
@@ -338,41 +386,32 @@ export function ConfigurationView({
         />
       )}
 
-      {addOpen && (
-        <AddGearSheet
-          configurationName={configuration.name}
-          existingGearIds={existingGearIds}
-          gear={library.gear}
-          categories={categories}
-          defaultCategory={system.name}
-          unit={unit}
-          onAddExisting={(gearIds) => {
-            setAddOpen(false);
-            onAddExistingGear(gearIds);
-          }}
-          onCreateGear={(draft) => {
-            setAddOpen(false);
-            onCreateGear(draft);
-          }}
-          onClose={() => setAddOpen(false)}
-        />
-      )}
-
-      {editingRequirement && editingGear && (
+      {editor && (editor.id === null || editingRequirement) && (
         <RequirementSheet
-          key={editingRequirement.id}
-          requirement={editingRequirement}
-          gear={editingGear}
+          key={editor.id ?? "new"}
+          mode={editor.id ? "edit" : "create"}
+          requirement={editingRequirement ?? undefined}
+          defaultCategory={system.name}
+          initiallyPicking={Boolean(editor.picker)}
+          allGear={library.gear}
+          categories={formCategories}
+          requirementCategories={formCategories}
           unit={unit}
-          onSave={(patch) => {
-            onUpdateRequirement(editingRequirement.id, patch);
-            setEditingId(null);
+          onSave={(draft) => {
+            if (editor.id) onUpdateRequirement(editor.id, draft);
+            else onCreateRequirement(draft);
+            setEditor(null);
           }}
-          onRemove={() => {
-            onRemoveRequirement(editingRequirement.id);
-            setEditingId(null);
-          }}
-          onClose={() => setEditingId(null)}
+          onRemove={
+            editor.id
+              ? () => {
+                  onRemoveRequirement(editor.id as string);
+                  setEditor(null);
+                }
+              : undefined
+          }
+          onCreateProduct={onCreateProduct}
+          onClose={() => setEditor(null)}
         />
       )}
     </div>

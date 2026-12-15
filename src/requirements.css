@@ -1,0 +1,377 @@
+/* ---------- Components, assigned products, and product details ---------- */
+
+.req-copy {
+  gap: 3px;
+}
+
+.req-assigned {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 3px;
+  min-width: 0;
+}
+
+.req-assigned-name {
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.req-assigned-label {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.req-assigned-meta {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.req-unassigned {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 2px;
+  color: var(--faint);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.req-quick-add {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.req-open:hover .req-quick-add {
+  text-decoration: underline;
+}
+
+.req-criteria,
+.criteria-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 3px;
+}
+
+.req-criterion,
+.criteria-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.req-criterion b,
+.criteria-chip b {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+/* Requirement sheet */
+
+.field > .qty-stepper,
+.field > .segmented {
+  align-self: flex-start;
+}
+
+.assign-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.assign-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.assign-count {
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 10.5px;
+}
+
+.assign-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 11px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.product-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.product-card {
+  display: flex;
+  gap: 11px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.product-thumb {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-2);
+  object-fit: cover;
+}
+
+.product-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.product-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+.product-card-name {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.product-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 14px;
+  margin: 0;
+}
+
+.product-facts > div {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+
+.product-facts dt {
+  color: var(--faint);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.product-facts dd {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.product-specs {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.product-specs > div {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 10px;
+  align-items: baseline;
+}
+
+.product-specs dt {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.product-specs dd {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.product-card .origin-tag {
+  padding: 1px 5px;
+  font-size: 9.5px;
+}
+
+.product-source {
+  width: fit-content;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.product-source:hover {
+  text-decoration: underline;
+}
+
+.product-notes {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.product-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.btn.small {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.component-fields {
+  padding-top: 2px;
+}
+
+/* Picker inside the requirement sheet */
+
+.pick-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pick-thumb {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface-2);
+  object-fit: cover;
+}
+
+/* Product form additions */
+
+.image-preview {
+  align-self: flex-start;
+  max-width: 100%;
+  max-height: 180px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  object-fit: contain;
+}
+
+.spec-row {
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr) auto auto;
+}
+
+.spec-origin {
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.spec-origin.is-source {
+  background: var(--st-owned-bg);
+  color: var(--st-owned);
+}
+
+/* My Gear row with product image */
+
+.gear-lead {
+  grid-area: info;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.gear-lead .gear-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.gear-thumb {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-top: 1px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  object-fit: cover;
+}
+
+@media (max-width: 640px) {
+  .product-card {
+    padding: 10px;
+  }
+
+  .product-thumb {
+    width: 46px;
+    height: 46px;
+  }
+
+  .product-specs > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .assign-empty {
+    padding: 11px 12px;
+  }
+}

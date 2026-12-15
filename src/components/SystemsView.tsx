@@ -18,14 +18,14 @@ export function SystemsView({ library, onCreateSystem, onQuickAddConfig }: Syste
   const totals = useMemo(() => {
     let ready = 0;
     let stillNeeded = 0;
-    let wanted = 0;
+    let optional = 0;
     for (const config of library.configurations) {
       const readiness = readinessFor(config.id, library.requirements, gearById);
       if (readiness.ready) ready += 1;
       stillNeeded += readiness.stillNeededUnits;
-      wanted += readiness.wantUnits;
+      optional += readiness.optionalUnits;
     }
-    return { ready, stillNeeded, wanted };
+    return { ready, stillNeeded, optional };
   }, [gearById, library.configurations, library.requirements]);
 
   const configsBySystem = useMemo(() => {
@@ -61,8 +61,8 @@ export function SystemsView({ library, onCreateSystem, onQuickAddConfig }: Syste
           <div>
             <h2>Build your first gear system.</h2>
             <p>
-              Start with a template, or add a configuration to any system below. Your gear stays in one
-              shared inventory.
+              Start with a template, or add a configuration to any system below. Your products stay
+              in one shared inventory.
             </p>
           </div>
           <div className="welcome-actions">
@@ -90,13 +90,13 @@ export function SystemsView({ library, onCreateSystem, onQuickAddConfig }: Syste
               </span>
             </>
           )}
-          {totals.wanted > 0 && (
+          {totals.optional > 0 && (
             <>
               <span className="summary-sep" aria-hidden="true">
                 ·
               </span>
               <span>
-                <strong>{totals.wanted}</strong> wanted
+                <strong>{totals.optional}</strong> optional
               </span>
             </>
           )}
@@ -130,7 +130,7 @@ export function SystemsView({ library, onCreateSystem, onQuickAddConfig }: Syste
                       ? "Ready"
                       : readiness.hasRequired
                         ? `${readiness.ownedUnits}/${readiness.requiredUnits} owned`
-                        : "No items yet";
+                        : "No required components";
                     return (
                       <a
                         key={config.id}

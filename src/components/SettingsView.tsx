@@ -111,7 +111,9 @@ export function SettingsView({
             </p>
           </div>
           <p className="backup-stats">
-            {library.gear.length} gear {library.gear.length === 1 ? "item" : "items"} ·{" "}
+            {library.gear.length} {library.gear.length === 1 ? "product" : "products"} ·{" "}
+            {library.requirements.length}{" "}
+            {library.requirements.length === 1 ? "component" : "components"} ·{" "}
             {library.systems.length} {library.systems.length === 1 ? "system" : "systems"} ·{" "}
             {library.configurations.length}{" "}
             {library.configurations.length === 1 ? "configuration" : "configurations"}
@@ -127,8 +129,8 @@ export function SettingsView({
             </button>
           </div>
           <p className="settings-note">
-            Importing merges records by ID and never deletes your local data. Older Kitnest backups
-            bring in their gear; old packs are not imported.
+            Importing merges records and never deletes your local data. Version 3 backups upgrade on
+            import. Older backups bring in their products; old packs are not imported.
           </p>
         </section>
 
@@ -136,7 +138,7 @@ export function SettingsView({
           <div>
             <h2>Local-first</h2>
             <p>
-              No account, no server, no tracking. Your inventory and systems stay in this browser
+              No account, no server, no tracking. Your products and systems stay in this browser
               until you export them.
             </p>
           </div>

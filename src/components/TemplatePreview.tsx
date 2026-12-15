@@ -1,47 +1,22 @@
-import type { SystemTemplate, TemplateItem } from "../data/templates";
-import type { Gear, GearStatus, Unit } from "../types";
-import { findMatchingGear, templateRequiredWeight, templateRequirementStatus } from "../lib/systems";
-import { formatWeight } from "../lib/weight";
+import type { SystemTemplate, TemplateComponent } from "../data/templates";
+import { templateCounts } from "../lib/systems";
 import { Sheet } from "./Sheet";
-import { StatusBadge } from "./StatusBadge";
 
 interface TemplatePreviewProps {
   template: SystemTemplate;
   systemName: string;
-  gear: Gear[];
-  unit: Unit;
   onApply: () => void;
   onClose: () => void;
 }
 
-interface PreviewEntry {
-  item: TemplateItem;
-  existing?: Gear;
-  status: GearStatus;
-}
+export function TemplatePreview({ template, systemName, onApply, onClose }: TemplatePreviewProps) {
+  const counts = templateCounts(template);
 
-export function TemplatePreview({
-  template,
-  systemName,
-  gear,
-  unit,
-  onApply,
-  onClose,
-}: TemplatePreviewProps) {
-  const entries: PreviewEntry[] = template.items.map((item) => {
-    const existing = findMatchingGear(gear, item);
-    return { item, existing, status: templateRequirementStatus(existing, item) };
-  });
-
-  const linked = entries.filter((entry) => entry.existing).length;
-  const suggested = entries.length - linked;
-  const requiredWeight = templateRequiredWeight(template);
-
-  const groups = new Map<string, PreviewEntry[]>();
-  for (const entry of entries) {
-    const list = groups.get(entry.item.category) ?? [];
-    list.push(entry);
-    groups.set(entry.item.category, list);
+  const groups = new Map<string, TemplateComponent[]>();
+  for (const component of template.components) {
+    const list = groups.get(component.category) ?? [];
+    list.push(component);
+    groups.set(component.category, list);
   }
 
   return (
@@ -54,52 +29,62 @@ export function TemplatePreview({
     >
       <div className="suggest-summary">
         <span>
-          <b>{linked}</b> already in My Gear
+          <b>{counts.total}</b> {counts.total === 1 ? "component" : "components"}
         </span>
         <span className="summary-sep" aria-hidden="true">
           ·
         </span>
         <span>
-          <b>{suggested}</b> suggested {suggested === 1 ? "item" : "items"}
+          <b>{counts.required}</b> required
         </span>
-        {requiredWeight > 0 && (
+        {counts.optional > 0 && (
           <>
             <span className="summary-sep" aria-hidden="true">
               ·
             </span>
             <span>
-              Estimated required weight <b>{formatWeight(requiredWeight, unit)}</b>
+              <b>{counts.optional}</b> optional
             </span>
           </>
         )}
       </div>
 
       <p className="notice">
-        Nothing new is marked as owned. Suggested items are added to My Gear as Need, or Want when
-        optional. You can edit or remove anything after adding.
+        This template adds components only. Nothing is added to My Gear. Assign products from My
+        Gear, the catalogue, or create new ones inside the configuration.
       </p>
 
       <div className="suggest-groups">
-        {[...groups.entries()].map(([category, items]) => (
+        {[...groups.entries()].map(([category, components]) => (
           <section className="suggest-group" key={category}>
             <h3>{category}</h3>
             <ul className="suggest-list">
-              {items.map(({ item, existing, status }) => (
-                <li className="suggest-row" key={item.name}>
+              {components.map((component, index) => (
+                <li className="suggest-row" key={`${component.name}-${index}`}>
                   <div className="suggest-main">
-                    <span className="suggest-name">{item.name}</span>
-                    <span className="suggest-weight">
-                      {item.grams > 0 ? formatWeight(item.grams * item.qty, unit) : "No weight"}
-                      {item.qty > 1 ? ` · qty ${item.qty}` : ""}
+                    <span className="suggest-name">{component.name}</span>
+                    <span className="suggest-badges">
+                      <span className={`origin-tag${component.optional ? "" : " in"}`}>
+                        {component.optional ? "Optional" : "Required"}
+                      </span>
+                      {component.qty > 1 && (
+                        <span className="origin-tag">Qty {component.qty}</span>
+                      )}
                     </span>
                   </div>
-                  <div className="suggest-badges">
-                    <span className={`origin-tag${existing ? " in" : ""}`}>
-                      {existing ? "In your gear" : "Suggested"}
-                    </span>
-                    <StatusBadge status={status} />
-                  </div>
-                  {item.note && <p className="suggest-note">{item.note}</p>}
+                  {component.description && (
+                    <p className="suggest-note">{component.description}</p>
+                  )}
+                  {component.specs && component.specs.length > 0 && (
+                    <div className="criteria-chips">
+                      {component.specs.map((spec, specIndex) => (
+                        <span className="criteria-chip" key={`${spec.label}-${specIndex}`}>
+                          <b>{spec.label}</b> {spec.value}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {component.note && <p className="suggest-note">{component.note}</p>}
                 </li>
               ))}
             </ul>

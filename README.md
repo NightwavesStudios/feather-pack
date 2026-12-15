@@ -1,6 +1,6 @@
 # Kitnest
 
-A local-first workspace for building outdoor gear systems. Kitnest keeps one shared inventory, then lets you build systems and configurations around the activities, environments, and conditions you head out in.
+A local-first workspace for building outdoor gear systems. Kitnest separates **requirements** (what a configuration needs, like Pillow or Shelter) from **products** (the real gear that fills them, like NEMO Fillo Elite), then connects the two.
 
 Everything stays in your browser. No account, no server, no tracking. Download a JSON backup whenever you want a copy.
 
@@ -8,11 +8,14 @@ Everything stays in your browser. No account, no server, no tracking. Download a
 
 - **Systems** for Sleep, Shelter, Clothing, Cooking, Hydration, Navigation & Electronics, Climbing, Safety & Repair, and Personal & Comfort, plus custom systems
 - **Configurations** inside each system, with rename, duplicate, and delete
-- **Shared gear inventory**: configurations point to one gear record, so a pad or a tarp is never duplicated
-- **Gear statuses**: Owned, Need, Want, Optional, and Replace, with optional quantities and notes per configuration
-- **Readiness at a glance**: required items owned, still needed, to replace, optional and wanted items, and estimated required weight
-- **My Gear**: one master inventory with search, category and status filters, shared usage links, and a source-backed catalogue of 1,269 presets
-- **Templates**: 11 starting configurations for sleep, shelter, clothing, cooking, and climbing. Nothing new is marked as owned
+- **Components (requirements)**: generic functional roles with a name, category, description, required/optional setting, quantity, note, and suggested criteria. A component can stay unassigned.
+- **Products (My Gear)**: one shared inventory of real products with brand, model, category, weight, quantity, ownership status, notes, specifications, source link, and an optional image
+- **Simple assignment**: assign products to a component from My Gear, search the catalogue, or create a new product in the same step. A component can reference more than one product.
+- **Shared product records**: edit a product once and every configuration that uses it updates. Deleting a product unassigns it; the components stay.
+- **Readiness at a glance**: required units owned, to get, to replace, unassigned, optional items, and estimated weight from assigned products
+- **My Gear**: search, category and status filters, shared usage links, and a source-backed catalogue of 1,269 presets
+- **Templates**: 11 starting configurations for sleep, shelter, clothing, cooking, and climbing. Templates define components only. Nothing is added to My Gear.
+- **Source vs your entry**: catalogue presets fill what they have and mark those specs and weights as from the source. Anything you edit or add is marked as yours. Manual products leave missing specs blank.
 - **Fast weight entry**: `450`, `1.2 kg`, `1,000 g`, `2,4 kg`, `12 oz`, or `1 lb 2 oz`, with gram, ounce, or pound display
 - **Local autosave**, JSON export and import, and light, dark, or system appearance
 
@@ -36,31 +39,38 @@ The production bundle is written to `dist/`.
 
 ## Data model
 
-Kitnest stores four record types under `localStorage` key `feather.library.v3`:
+Kitnest stores a version 4 library under the `localStorage` key `feather.library.v3` (the old key is kept so existing saved data still loads). It has four record types:
 
-- **Gear**: shared inventory records (name, brand, model, category, weight per unit, quantity, status, notes, source, specs)
-- **Systems**: top-level categories (Sleep, Shelter, and so on)
+- **Products** (`gear`): shared inventory records with name, brand, model, category, weight per unit, quantity, ownership status, notes, source name and URL, specs, optional image URL, and provenance for the weight and each spec (`source` or `user`)
+- **Systems**: top-level groups such as Sleep and Shelter
 - **Configurations**: editable versions inside a system
-- **Requirements**: links from a configuration to a gear record, with status, quantity, and a note
+- **Components** (`requirements`): a configuration's functional roles with name, description, category, required/optional flag, quantity, note, suggested criteria, and `productIds` that point at zero or more products
 
-Templates live in `src/data/templates.ts` as a static list.
+Templates live in `src/data/templates.ts` as a static list of generic components with no brands, fake products, or weights. Applying a template adds a configuration and its components only.
 
 ### Readiness
 
-Requirement status drives readiness:
+Readiness comes from the products assigned to required components:
 
-- Required items are **Owned**, **Need**, and **Replace**.
-- Owned units count up to the gear quantity. A requirement for 2 with 1 owned counts as 1 owned and 1 still needed.
-- **Want** and **Optional** never lower required completion.
-- Estimated weight is `weight per unit × quantity` for required items.
+- Optional components never lower completion and do not count toward estimated required weight.
+- Each required component fills its quantity from its assigned products in this order: Owned, Replace, Need, Want.
+- Owned units count as covered. Replace units count as still needed and "to replace". Need and Want units count as "to get". Required units with no product assigned count as "unassigned" and still needed.
+- Product ownership status belongs to the product in My Gear. Assigning it or checking readiness never changes it.
+- Estimated weight uses only assigned products. Units with no product have no weight. Editing a product updates every component that references it.
 
-Editing a gear record in My Gear updates every configuration that references it. Changing its status updates requirements that copied its old status. Optional requirements and local choices stay as they are. Marking a requirement Owned promotes the gear to Owned in My Gear.
+Deleting a product unassigns it from every component (`productIds` is updated). Components are never deleted with a product; they simply become unfulfilled.
 
 ## Migration and backups
 
-On first load, Kitnest reads the older `feather.library.v1` data and moves its gear records into the new shared inventory. Item names, brands, categories, weights, specifications, sources, and notes are kept. Not-owned items become Need. Quantity uses the highest quantity shown for that item in an old pack, or 1. The nine standard systems are added. Old packs are not turned into systems or configurations, and the old saved copy is left untouched.
+The saved key `feather.library.v3` now holds version 4 data. On load, a version 3 library upgrades automatically:
 
-**Download backup** exports version 3 JSON with gear, systems, configurations, requirements, unit, and theme. **Import backup** merges by ID and never deletes local records. Version 1 and 2 backups bring in their gear (including gear derived from old pack items); old packs are skipped. Backups made before the rename import the same way.
+- Real products stay in My Gear once each. Brands, models, weights, specs, sources, notes, and ownership statuses are kept.
+- Generic placeholder records created by version 3 templates (old template item names with no brand, model, source, specs, or image) leave My Gear and become generic components with their suggested criteria. This includes placeholders that were marked Owned.
+- Links to real products become component `productIds`, so one product stays shared across configurations. Quantities, notes, and required/optional flags carry over.
+
+On first load, Kitnest also still reads older `feather.library.v1` data and moves its gear records into the shared inventory. Item names, brands, categories, weights, specifications, sources, and notes are kept. Not-owned items become Need. Quantity uses the highest quantity shown for that item in an old pack, or 1. The nine standard systems are added. Old packs are not turned into systems or configurations, and the old saved copy is left untouched.
+
+**Download backup** exports version 4 JSON with products, systems, configurations, components, unit, and theme. **Import backup** merges by ID and never deletes local records. Version 3 backups upgrade on import. Version 1 and 2 backups bring in their products; old packs are skipped.
 
 The storage keys keep the original `feather` prefix on purpose, so saved libraries and recovery copies made before the rename still load.
 
