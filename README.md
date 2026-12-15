@@ -6,7 +6,7 @@ Everything stays in your browser. No account, no server, no tracking. Download a
 
 ## Features
 
-- **Systems** for Sleep, Shelter, Clothing, Cooking, Hydration, Navigation & Electronics, Climbing, Safety & Repair, and Personal & Comfort, plus custom systems
+- **Systems** for Sleep, Shelter, Clothing, Footwear, Cooking, Hydration, Navigation & Electronics, Packs & Carry, Climbing, Safety & Repair, and Personal & Comfort, plus custom systems
 - **Configurations** inside each system, with rename, duplicate, and delete
 - **Components (requirements)**: generic functional roles with a name, category, description, required/optional setting, quantity, note, and suggested criteria. A component can stay unassigned.
 - **Products (My Gear)**: one shared inventory of real products with brand, model, category, weight, quantity, ownership status, notes, specifications, source link, and an optional image
@@ -68,7 +68,7 @@ The saved key `feather.library.v3` now holds version 4 data. On load, a version 
 - Generic placeholder records created by version 3 templates (old template item names with no brand, model, source, specs, or image) leave My Gear and become generic components with their suggested criteria. This includes placeholders that were marked Owned.
 - Links to real products become component `productIds`, so one product stays shared across configurations. Quantities, notes, and required/optional flags carry over.
 
-On first load, Kitnest also still reads older `feather.library.v1` data and moves its gear records into the shared inventory. Item names, brands, categories, weights, specifications, sources, and notes are kept. Not-owned items become Need. Quantity uses the highest quantity shown for that item in an old pack, or 1. The nine standard systems are added. Old packs are not turned into systems or configurations, and the old saved copy is left untouched.
+On first load, Kitnest also still reads older `feather.library.v1` data and moves its gear records into the shared inventory. Item names, brands, categories, weights, specifications, sources, and notes are kept. Not-owned items become Need. Quantity uses the highest quantity shown for that item in an old pack, or 1. The eleven standard systems are added. Old packs are not turned into systems or configurations, and the old saved copy is left untouched.
 
 **Download backup** exports version 4 JSON with products, systems, configurations, components, unit, and theme. **Import backup** merges by ID and never deletes local records. Version 3 backups upgrade on import. Version 1 and 2 backups bring in their products; old packs are skipped.
 

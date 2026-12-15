@@ -66,6 +66,16 @@ export const SYSTEM_SEEDS: SystemSeed[] = [
     name: "Personal & Comfort",
     suggestedConfigurations: ["Camp comfort", "Personal care", "Ultralight comfort"],
   },
+  {
+    id: "packs",
+    name: "Packs & Carry",
+    suggestedConfigurations: ["Daypack", "Multi-day backpacking pack", "Ultralight backpacking pack", "Crag pack"],
+  },
+  {
+    id: "footwear",
+    name: "Footwear",
+    suggestedConfigurations: ["Trail runners", "Hiking boots", "Mountaineering boots", "Camp shoes"],
+  },
 ];
 
 export const STANDARD_CATEGORIES: string[] = SYSTEM_SEEDS.map((seed) => seed.name);
