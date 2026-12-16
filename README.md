@@ -48,6 +48,8 @@ Kitnest stores a version 4 library under the `localStorage` key `feather.library
 
 Templates live in `src/data/templates.ts` as a static list of generic components with no brands, fake products, or weights. Applying a template adds a configuration and its components only.
 
+Templates belong to one system, but a component inside a template can use another system's category. For example, the Bouldering kit template sits in Climbing and has an optional Pack or bouldering bag in the Packs & Carry category. The category groups components inside a configuration; it does not move the configuration to another system. Product categories in My Gear and the catalogue are separate labels, so any product can fill any component. One product in My Gear can fill this component and a component in a Packs & Carry configuration at the same time. Weight estimates stay per configuration.
+
 ### Readiness
 
 Readiness comes from the products assigned to required components:

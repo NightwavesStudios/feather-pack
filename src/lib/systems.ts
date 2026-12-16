@@ -45,7 +45,12 @@ export function statusLabel(status: GearStatus): string {
   return GEAR_STATUSES.find((entry) => entry.id === status)?.label ?? "Need";
 }
 
-export function compareCategories(first: string, second: string): number {
+export function compareCategories(first: string, second: string, primary?: string): number {
+  if (primary) {
+    const firstIsPrimary = first === primary;
+    const secondIsPrimary = second === primary;
+    if (firstIsPrimary !== secondIsPrimary) return firstIsPrimary ? -1 : 1;
+  }
   const firstRank = STANDARD_CATEGORIES.indexOf(first);
   const secondRank = STANDARD_CATEGORIES.indexOf(second);
   const firstOrder = firstRank === -1 ? Number.MAX_SAFE_INTEGER : firstRank;

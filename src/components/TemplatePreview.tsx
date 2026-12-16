@@ -1,5 +1,5 @@
 import type { SystemTemplate, TemplateComponent } from "../data/templates";
-import { templateCounts } from "../lib/systems";
+import { compareCategories, templateCounts } from "../lib/systems";
 import { Sheet } from "./Sheet";
 
 interface TemplatePreviewProps {
@@ -18,6 +18,9 @@ export function TemplatePreview({ template, systemName, onApply, onClose }: Temp
     list.push(component);
     groups.set(component.category, list);
   }
+  const orderedGroups = [...groups.entries()].sort(([first], [second]) =>
+    compareCategories(first, second, systemName),
+  );
 
   return (
     <Sheet
@@ -55,7 +58,7 @@ export function TemplatePreview({ template, systemName, onApply, onClose }: Temp
       </p>
 
       <div className="suggest-groups">
-        {[...groups.entries()].map(([category, components]) => (
+        {orderedGroups.map(([category, components]) => (
           <section className="suggest-group" key={category}>
             <h3>{category}</h3>
             <ul className="suggest-list">

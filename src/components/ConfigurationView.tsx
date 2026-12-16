@@ -87,8 +87,8 @@ export function ConfigurationView({
       list.push(requirement);
       grouped.set(requirement.category, list);
     }
-    return [...grouped.entries()].sort(([first], [second]) => compareCategories(first, second));
-  }, [requirements]);
+    return [...grouped.entries()].sort(([first], [second]) => compareCategories(first, second, system.name));
+  }, [requirements, system.name]);
 
   const formCategories = useMemo(() => {
     const seen = new Set<string>();

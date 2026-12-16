@@ -3,6 +3,7 @@ import type { GearSpec } from "../types";
 export interface TemplateComponent {
   /** Generic functional role, such as "Pillow" or "Shelter". */
   name: string;
+  /** Grouping label inside the kit. May use another system's name, such as "Packs & Carry". */
   category: string;
   qty: number;
   optional?: boolean;
@@ -679,6 +680,15 @@ export const TEMPLATES: SystemTemplate[] = [
         qty: 1,
         description: "Landing pad for boulder problems.",
         legacyNames: ["Crash pad"],
+      },
+      {
+        name: "Pack or bouldering bag",
+        category: "Packs & Carry",
+        qty: 1,
+        optional: true,
+        description: "Daypack or small bouldering bag for shoes, chalk, water and layers.",
+        specs: [{ label: "Volume", value: "15 to 35 L" }],
+        note: "Leave it out if your crash pad already carries your gear on its own straps.",
       },
       {
         name: "Boulder brush",
