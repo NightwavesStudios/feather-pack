@@ -12,14 +12,14 @@
       "termsUrl": "https://zpacks.com/policies/terms-of-service",
       "weightMode": "variant",
       "productsSeen": 777,
-      "kept": 243,
+      "kept": 242,
       "skipped": {
         "titleRule": 267,
         "noWeight": 21,
-        "type": 196,
+        "type": 192,
         "category": 24,
         "duplicate": 21,
-        "consumable": 5
+        "consumable": 10
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -36,9 +36,8 @@
       "kept": 84,
       "skipped": {
         "duplicate": 32,
-        "type": 1,
-        "titleRule": 3,
-        "consumable": 1
+        "consumable": 2,
+        "titleRule": 3
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -56,7 +55,8 @@
       "skipped": {
         "duplicate": 116,
         "category": 11,
-        "titleRule": 28
+        "titleRule": 22,
+        "consumable": 6
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -72,11 +72,11 @@
       "productsSeen": 432,
       "kept": 29,
       "skipped": {
-        "type": 193,
-        "noWeight": 183,
+        "type": 192,
+        "noWeight": 182,
         "category": 5,
         "duplicate": 19,
-        "consumable": 3
+        "consumable": 5
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -93,9 +93,9 @@
       "kept": 7,
       "skipped": {
         "noWeight": 17,
-        "type": 13,
+        "type": 12,
         "duplicate": 6,
-        "consumable": 1,
+        "consumable": 2,
         "category": 1
       },
       "robotsStatus": 200,
@@ -113,10 +113,10 @@
       "kept": 10,
       "skipped": {
         "noWeight": 90,
-        "category": 15,
+        "category": 13,
         "titleRule": 8,
-        "duplicate": 1,
-        "consumable": 3
+        "consumable": 5,
+        "duplicate": 1
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -171,12 +171,12 @@
       "productsSeen": 112,
       "kept": 33,
       "skipped": {
-        "category": 24,
+        "category": 23,
         "noWeight": 31,
         "titleRule": 2,
         "type": 4,
         "duplicate": 17,
-        "consumable": 1
+        "consumable": 2
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -192,11 +192,11 @@
       "productsSeen": 223,
       "kept": 91,
       "skipped": {
-        "noWeight": 67,
-        "type": 13,
-        "category": 42,
+        "noWeight": 66,
+        "type": 6,
+        "category": 34,
         "duplicate": 4,
-        "consumable": 5,
+        "consumable": 21,
         "titleRule": 1
       },
       "robotsStatus": 200,
@@ -233,10 +233,10 @@
       "kept": 174,
       "skipped": {
         "type": 12,
-        "titleRule": 5,
+        "titleRule": 3,
         "category": 54,
         "noWeight": 20,
-        "consumable": 9,
+        "consumable": 11,
         "weightRange": 4,
         "duplicate": 8
       },
@@ -252,14 +252,14 @@
       "termsUrl": "https://benchmade.com/policies/terms-of-service",
       "weightMode": "variant",
       "productsSeen": 1200,
-      "kept": 225,
+      "kept": 223,
       "skipped": {
         "type": 929,
         "category": 2,
         "duplicate": 14,
         "noWeight": 11,
-        "titleRule": 2,
-        "consumable": 1
+        "consumable": 3,
+        "titleRule": 2
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -276,8 +276,8 @@
       "kept": 46,
       "skipped": {
         "noWeight": 5,
-        "type": 66,
-        "consumable": 2,
+        "type": 65,
+        "consumable": 3,
         "duplicate": 4
       },
       "robotsStatus": 200,
@@ -525,12 +525,12 @@
       "productsSeen": 142,
       "kept": 116,
       "skipped": {
-        "titleRule": 7,
+        "titleRule": 6,
         "noWeight": 9,
         "category": 4,
         "weightRange": 1,
         "type": 3,
-        "consumable": 2
+        "consumable": 3
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -547,9 +547,9 @@
       "kept": 33,
       "skipped": {
         "duplicate": 114,
-        "category": 48,
+        "category": 47,
         "noWeight": 1,
-        "consumable": 1
+        "consumable": 2
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -565,10 +565,10 @@
       "productsSeen": 121,
       "kept": 23,
       "skipped": {
-        "titleRule": 48,
+        "titleRule": 45,
         "duplicate": 43,
         "category": 6,
-        "consumable": 1
+        "consumable": 4
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -619,10 +619,10 @@
       "productsSeen": 52,
       "kept": 15,
       "skipped": {
-        "type": 23,
+        "type": 21,
         "noWeight": 9,
-        "duplicate": 4,
-        "consumable": 1
+        "consumable": 3,
+        "duplicate": 4
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -654,13 +654,13 @@
       "termsUrl": "https://nashvillepack.com/policies/terms-of-service",
       "weightMode": "body",
       "productsSeen": 96,
-      "kept": 13,
+      "kept": 12,
       "skipped": {
         "titleRule": 2,
         "category": 27,
-        "noWeight": 22,
-        "type": 31,
-        "consumable": 1
+        "noWeight": 21,
+        "consumable": 3,
+        "type": 31
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -754,9 +754,9 @@
       "skipped": {
         "titleRule": 40,
         "weightRange": 1,
-        "category": 39,
-        "noWeight": 75,
-        "consumable": 3
+        "category": 37,
+        "noWeight": 73,
+        "consumable": 7
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -773,9 +773,8 @@
       "kept": 9,
       "skipped": {
         "noWeight": 7,
-        "category": 14,
-        "titleRule": 2,
-        "consumable": 1
+        "consumable": 6,
+        "category": 11
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -789,14 +788,14 @@
       "termsUrl": "https://garagegrowngear.com/policies/terms-of-service",
       "weightMode": "body",
       "productsSeen": 1338,
-      "kept": 710,
+      "kept": 709,
       "skipped": {
-        "noWeight": 115,
+        "noWeight": 114,
         "duplicate": 133,
-        "type": 293,
-        "titleRule": 35,
-        "category": 18,
-        "consumable": 32,
+        "type": 248,
+        "titleRule": 31,
+        "consumable": 84,
+        "category": 17,
         "weightRange": 2
       },
       "robotsStatus": 200,
@@ -811,12 +810,12 @@
       "termsUrl": "https://brunton.com/policies/terms-of-service",
       "weightMode": "variant",
       "productsSeen": 133,
-      "kept": 64,
+      "kept": 63,
       "skipped": {
-        "titleRule": 54,
+        "titleRule": 52,
+        "consumable": 4,
         "noWeight": 2,
         "type": 2,
-        "consumable": 1,
         "duplicate": 3
       },
       "robotsStatus": 200,
@@ -865,7 +864,7 @@
       "termsUrl": "https://adventuremedicalkits.com/policies/terms-of-service",
       "weightMode": "variant",
       "productsSeen": 58,
-      "kept": 44,
+      "kept": 48,
       "skipped": {
         "titleRule": 6,
         "noWeight": 1,
@@ -904,10 +903,10 @@
       "productsSeen": 319,
       "kept": 216,
       "skipped": {
-        "titleRule": 34,
-        "type": 62,
+        "titleRule": 30,
+        "type": 60,
+        "consumable": 11,
         "noWeight": 1,
-        "consumable": 5,
         "duplicate": 1
       },
       "robotsStatus": 200,
@@ -942,7 +941,8 @@
       "productsSeen": 75,
       "kept": 52,
       "skipped": {
-        "titleRule": 16,
+        "consumable": 1,
+        "titleRule": 15,
         "type": 1,
         "weightRange": 3,
         "duplicate": 3
@@ -978,9 +978,10 @@
       "termsUrl": "https://outdoorresearch.com/policies/terms-of-service",
       "weightMode": "variant",
       "productsSeen": 238,
-      "kept": 223,
+      "kept": 222,
       "skipped": {
         "duplicate": 2,
+        "consumable": 1,
         "titleRule": 7,
         "weightRange": 6
       },
@@ -1034,11 +1035,11 @@
       "termsUrl": "https://bedrocksandals.com/policies/terms-of-service",
       "weightMode": "variant",
       "productsSeen": 37,
-      "kept": 11,
+      "kept": 12,
       "skipped": {
-        "titleRule": 12,
-        "noWeight": 5,
-        "consumable": 1
+        "titleRule": 11,
+        "consumable": 2,
+        "noWeight": 5
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -1128,10 +1129,10 @@
       "productsSeen": 80,
       "kept": 38,
       "skipped": {
-        "noWeight": 15,
+        "consumable": 2,
+        "noWeight": 14,
         "titleRule": 25,
-        "weightRange": 1,
-        "consumable": 1
+        "weightRange": 1
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -1147,10 +1148,10 @@
       "productsSeen": 78,
       "kept": 52,
       "skipped": {
-        "titleRule": 9,
+        "titleRule": 8,
         "type": 10,
         "weightRange": 4,
-        "consumable": 1,
+        "consumable": 2,
         "duplicate": 2
       },
       "robotsStatus": 200,
@@ -1167,10 +1168,10 @@
       "productsSeen": 391,
       "kept": 264,
       "skipped": {
-        "titleRule": 112,
+        "consumable": 20,
         "noWeight": 6,
-        "type": 5,
-        "consumable": 4
+        "titleRule": 96,
+        "type": 5
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -1241,8 +1242,8 @@
       "productsSeen": 67,
       "kept": 27,
       "skipped": {
-        "titleRule": 16,
-        "consumable": 11,
+        "titleRule": 13,
+        "consumable": 14,
         "noWeight": 2,
         "duplicate": 4,
         "type": 7
@@ -1320,11 +1321,11 @@
       "productsSeen": 96,
       "kept": 17,
       "skipped": {
-        "type": 39,
-        "titleRule": 15,
+        "type": 37,
+        "consumable": 4,
         "duplicate": 2,
-        "noWeight": 22,
-        "consumable": 1
+        "titleRule": 14,
+        "noWeight": 22
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -1361,7 +1362,8 @@
       "skipped": {
         "noWeight": 2039,
         "duplicate": 1688,
-        "type": 87,
+        "type": 84,
+        "consumable": 3,
         "titleRule": 41,
         "weightRange": 17,
         "ambiguousWeight": 1
@@ -1378,14 +1380,14 @@
       "termsUrl": "https://www.campmor.com/policies/terms-of-service",
       "weightMode": "body",
       "productsSeen": 5000,
-      "kept": 1302,
+      "kept": 1301,
       "skipped": {
-        "noWeight": 2849,
+        "noWeight": 2812,
         "weightRange": 25,
-        "type": 534,
-        "consumable": 43,
+        "type": 454,
+        "consumable": 198,
         "duplicate": 112,
-        "titleRule": 133
+        "titleRule": 96
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -1402,9 +1404,10 @@
       "kept": 166,
       "skipped": {
         "noWeight": 153,
-        "titleRule": 9,
+        "titleRule": 1,
         "duplicate": 47,
         "type": 2,
+        "consumable": 8,
         "weightRange": 1
       },
       "robotsStatus": 200,
@@ -1421,11 +1424,11 @@
       "productsSeen": 253,
       "kept": 98,
       "skipped": {
-        "titleRule": 26,
+        "titleRule": 22,
         "type": 18,
         "noWeight": 93,
         "duplicate": 17,
-        "consumable": 1
+        "consumable": 5
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -1441,11 +1444,11 @@
       "productsSeen": 996,
       "kept": 88,
       "skipped": {
-        "type": 442,
+        "type": 428,
         "noWeight": 252,
         "titleRule": 209,
         "duplicate": 1,
-        "consumable": 4
+        "consumable": 18
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -1462,7 +1465,8 @@
       "kept": 32,
       "skipped": {
         "category": 1,
-        "titleRule": 11,
+        "consumable": 2,
+        "titleRule": 9,
         "type": 13,
         "placeholderWeight": 8
       },
@@ -1484,8 +1488,8 @@
         "noWeight": 4,
         "type": 15,
         "category": 5,
-        "titleRule": 4,
-        "consumable": 1
+        "titleRule": 3,
+        "consumable": 2
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -1502,9 +1506,9 @@
       "kept": 93,
       "skipped": {
         "noWeight": 104,
-        "titleRule": 10,
+        "titleRule": 9,
+        "consumable": 2,
         "category": 14,
-        "consumable": 1,
         "duplicate": 2
       },
       "robotsStatus": 200,
@@ -1521,12 +1525,12 @@
       "productsSeen": 928,
       "kept": 639,
       "skipped": {
-        "titleRule": 18,
+        "titleRule": 13,
         "type": 46,
         "duplicate": 95,
         "noWeight": 119,
-        "category": 7,
-        "consumable": 3,
+        "consumable": 9,
+        "category": 6,
         "weightRange": 1
       },
       "robotsStatus": 200,
@@ -1606,7 +1610,7 @@
         "category": 21,
         "placeholderWeight": 6,
         "duplicate": 8,
-        "consumable": 3,
+        "consumable": 4,
         "titleRule": 2
       },
       "robotsStatus": 200,
@@ -1680,11 +1684,11 @@
       "productsSeen": 31,
       "kept": 5,
       "skipped": {
-        "titleRule": 16,
+        "consumable": 12,
         "category": 1,
-        "consumable": 2,
         "duplicate": 4,
         "type": 2,
+        "titleRule": 6,
         "placeholderWeight": 1
       },
       "robotsStatus": 200,
@@ -1732,10 +1736,10 @@
       "termsUrl": "https://surviveoutdoorslonger.com/policies/terms-of-service",
       "weightMode": "variant",
       "productsSeen": 146,
-      "kept": 39,
+      "kept": 40,
       "skipped": {
-        "titleRule": 24,
-        "consumable": 39,
+        "titleRule": 23,
+        "consumable": 40,
         "duplicate": 28,
         "category": 7,
         "noWeight": 2,
@@ -1756,8 +1760,8 @@
       "kept": 82,
       "skipped": {
         "noWeight": 8,
-        "titleRule": 33,
-        "consumable": 2,
+        "consumable": 7,
+        "titleRule": 28,
         "type": 5
       },
       "robotsStatus": 200,
@@ -1772,7 +1776,7 @@
       "termsUrl": "https://slowtide.co/policies/terms-of-service",
       "weightMode": "variant",
       "productsSeen": 431,
-      "kept": 215,
+      "kept": 230,
       "skipped": {
         "titleRule": 98,
         "noWeight": 53,
@@ -1791,7 +1795,7 @@
       "termsUrl": "https://dockandbay.com/policies/terms-of-service",
       "weightMode": "variant",
       "productsSeen": 391,
-      "kept": 111,
+      "kept": 204,
       "skipped": {
         "titleRule": 73,
         "type": 13,
@@ -1832,12 +1836,12 @@
       "productsSeen": 387,
       "kept": 81,
       "skipped": {
-        "titleRule": 75,
+        "titleRule": 74,
         "noWeight": 194,
         "placeholderWeight": 9,
         "type": 20,
         "weightRange": 4,
-        "consumable": 3,
+        "consumable": 4,
         "category": 1
       },
       "robotsStatus": 200,
@@ -1874,7 +1878,8 @@
       "kept": 71,
       "skipped": {
         "noWeight": 11,
-        "titleRule": 5,
+        "titleRule": 4,
+        "consumable": 1,
         "duplicate": 1
       },
       "robotsStatus": 200,
@@ -1946,11 +1951,11 @@
       "productsSeen": 844,
       "kept": 364,
       "skipped": {
-        "noWeight": 421,
+        "noWeight": 419,
         "placeholderWeight": 11,
         "titleRule": 23,
         "type": 23,
-        "consumable": 1,
+        "consumable": 3,
         "duplicate": 1
       },
       "robotsStatus": 200,
@@ -2008,8 +2013,9 @@
       "kept": 58,
       "skipped": {
         "noWeight": 11,
-        "titleRule": 34,
+        "titleRule": 33,
         "category": 5,
+        "consumable": 1,
         "type": 1
       },
       "robotsStatus": 200,
@@ -2063,11 +2069,11 @@
       "productsSeen": 189,
       "kept": 129,
       "skipped": {
-        "consumable": 1,
+        "consumable": 5,
         "noWeight": 2,
         "placeholderWeight": 28,
         "category": 21,
-        "titleRule": 8
+        "titleRule": 4
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -2215,8 +2221,8 @@
       "productsSeen": 35,
       "kept": 14,
       "skipped": {
-        "titleRule": 10,
-        "consumable": 1,
+        "titleRule": 9,
+        "consumable": 2,
         "category": 5,
         "duplicate": 1,
         "noWeight": 4
@@ -2272,14 +2278,14 @@
       "termsUrl": "https://mikesbikes.com/policies/terms-of-service",
       "weightMode": "body",
       "productsSeen": 4554,
-      "kept": 734,
+      "kept": 733,
       "skipped": {
-        "noWeight": 2928,
-        "type": 738,
-        "titleRule": 120,
+        "noWeight": 2927,
+        "type": 737,
+        "titleRule": 117,
         "weightRange": 19,
         "duplicate": 8,
-        "consumable": 5
+        "consumable": 11
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -2314,12 +2320,12 @@
       "productsSeen": 843,
       "kept": 11,
       "skipped": {
-        "placeholderWeight": 359,
-        "titleRule": 38,
+        "placeholderWeight": 358,
+        "titleRule": 31,
         "category": 99,
         "weightRange": 3,
         "type": 330,
-        "consumable": 2,
+        "consumable": 10,
         "noWeight": 1
       },
       "robotsStatus": 200,
@@ -2358,9 +2364,9 @@
       "skipped": {
         "noWeight": 9,
         "type": 12,
-        "titleRule": 21,
+        "titleRule": 19,
         "placeholderWeight": 20,
-        "consumable": 3,
+        "consumable": 5,
         "weightRange": 1,
         "duplicate": 1
       },
@@ -2555,9 +2561,9 @@
       "kept": 18,
       "skipped": {
         "noWeight": 74,
-        "titleRule": 4,
+        "titleRule": 3,
         "category": 17,
-        "consumable": 1
+        "consumable": 2
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -2573,11 +2579,11 @@
       "productsSeen": 374,
       "kept": 71,
       "skipped": {
-        "noWeight": 196,
+        "noWeight": 195,
         "category": 95,
-        "titleRule": 6,
-        "placeholderWeight": 5,
-        "consumable": 1
+        "consumable": 3,
+        "titleRule": 5,
+        "placeholderWeight": 5
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -2612,8 +2618,9 @@
       "skipped": {
         "category": 11,
         "placeholderWeight": 23,
-        "titleRule": 18,
-        "type": 2
+        "titleRule": 16,
+        "type": 2,
+        "consumable": 2
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -2630,10 +2637,11 @@
       "kept": 140,
       "skipped": {
         "placeholderWeight": 11,
-        "titleRule": 14,
+        "titleRule": 13,
         "category": 74,
         "type": 49,
-        "noWeight": 13
+        "noWeight": 13,
+        "consumable": 1
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -2670,7 +2678,8 @@
       "skipped": {
         "noWeight": 17,
         "type": 24,
-        "titleRule": 8,
+        "titleRule": 6,
+        "consumable": 2,
         "duplicate": 4,
         "placeholderWeight": 1
       },
@@ -2688,11 +2697,11 @@
       "productsSeen": 257,
       "kept": 181,
       "skipped": {
-        "titleRule": 2,
+        "titleRule": 1,
         "weightRange": 11,
         "category": 50,
+        "consumable": 2,
         "type": 5,
-        "consumable": 1,
         "placeholderWeight": 3,
         "duplicate": 4
       },
@@ -2713,8 +2722,8 @@
         "category": 18,
         "noWeight": 5,
         "duplicate": 2,
-        "titleRule": 4,
-        "consumable": 1
+        "titleRule": 1,
+        "consumable": 4
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -2728,14 +2737,14 @@
       "termsUrl": "https://crankbrothers.com/policies/terms-of-service",
       "weightMode": "variant",
       "productsSeen": 269,
-      "kept": 152,
+      "kept": 153,
       "skipped": {
-        "titleRule": 76,
+        "titleRule": 75,
         "type": 5,
         "noWeight": 8,
         "weightRange": 1,
-        "consumable": 1,
-        "placeholderWeight": 3
+        "consumable": 5,
+        "placeholderWeight": 2
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -2751,8 +2760,8 @@
       "productsSeen": 35,
       "kept": 29,
       "skipped": {
-        "titleRule": 4,
-        "consumable": 1,
+        "titleRule": 1,
+        "consumable": 4,
         "type": 1
       },
       "robotsStatus": 200,
@@ -2767,14 +2776,14 @@
       "termsUrl": "https://secondascent.com/policies/terms-of-service",
       "weightMode": "body",
       "productsSeen": 5000,
-      "kept": 1021,
+      "kept": 1020,
       "skipped": {
         "duplicate": 159,
-        "noWeight": 2689,
-        "category": 835,
+        "noWeight": 2687,
+        "category": 820,
         "type": 22,
-        "titleRule": 248,
-        "consumable": 16,
+        "titleRule": 228,
+        "consumable": 54,
         "weightRange": 10
       },
       "robotsStatus": 200,
@@ -2789,14 +2798,14 @@
       "termsUrl": "https://neptunemountaineering.com/policies/terms-of-service",
       "weightMode": "body",
       "productsSeen": 3700,
-      "kept": 928,
+      "kept": 931,
       "skipped": {
-        "noWeight": 1332,
+        "noWeight": 1328,
         "category": 334,
         "duplicate": 236,
-        "type": 610,
-        "consumable": 33,
-        "titleRule": 219,
+        "type": 605,
+        "consumable": 63,
+        "titleRule": 198,
         "weightRange": 5
       },
       "robotsStatus": 200,
@@ -2811,13 +2820,13 @@
       "termsUrl": "https://sportsbasement.com/policies/terms-of-service",
       "weightMode": "body",
       "productsSeen": 5000,
-      "kept": 571,
+      "kept": 572,
       "skipped": {
-        "noWeight": 1438,
-        "category": 2828,
-        "titleRule": 85,
+        "noWeight": 1437,
+        "category": 2825,
+        "titleRule": 79,
+        "consumable": 22,
         "duplicate": 62,
-        "consumable": 12,
         "weightRange": 3
       },
       "robotsStatus": 200,
@@ -2834,12 +2843,12 @@
       "productsSeen": 3369,
       "kept": 20,
       "skipped": {
-        "noWeight": 1733,
+        "noWeight": 1732,
         "titleRule": 1053,
         "type": 365,
         "duplicate": 3,
         "category": 188,
-        "consumable": 4,
+        "consumable": 5,
         "weightRange": 3
       },
       "robotsStatus": 200,
@@ -2854,13 +2863,13 @@
       "termsUrl": "https://worldwidecyclery.com/policies/terms-of-service",
       "weightMode": "body",
       "productsSeen": 5000,
-      "kept": 197,
+      "kept": 184,
       "skipped": {
-        "noWeight": 4248,
-        "category": 215,
+        "noWeight": 4241,
+        "category": 212,
         "weightRange": 16,
-        "titleRule": 296,
-        "consumable": 12,
+        "titleRule": 280,
+        "consumable": 51,
         "placeholderWeight": 1
       },
       "robotsStatus": 200,
@@ -2918,7 +2927,8 @@
       "skipped": {
         "placeholderWeight": 190,
         "noWeight": 1,
-        "titleRule": 2
+        "titleRule": 1,
+        "consumable": 1
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
@@ -2955,9 +2965,10 @@
       "skipped": {
         "placeholderWeight": 202,
         "noWeight": 145,
-        "titleRule": 98,
+        "titleRule": 95,
         "type": 6,
         "category": 3,
+        "consumable": 3,
         "duplicate": 2
       },
       "robotsStatus": 200,
@@ -2977,50 +2988,938 @@
         "placeholderWeight": 13,
         "type": 12,
         "category": 4,
-        "titleRule": 13,
+        "titleRule": 5,
         "noWeight": 7,
+        "consumable": 10
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "alpkit",
+      "name": "Alpkit",
+      "domain": "alpkit.com",
+      "feed": "https://alpkit.com/products.json",
+      "termsUrl": "https://alpkit.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 1545,
+      "kept": 947,
+      "skipped": {
+        "placeholderWeight": 291,
+        "titleRule": 33,
+        "noWeight": 184,
+        "weightRange": 5,
+        "consumable": 15,
+        "type": 40,
+        "duplicate": 30
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "finisterre",
+      "name": "Finisterre",
+      "domain": "finisterre.com",
+      "feed": "https://finisterre.com/products.json",
+      "termsUrl": "https://finisterre.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 809,
+      "kept": 328,
+      "skipped": {
+        "noWeight": 77,
+        "duplicate": 402,
+        "titleRule": 2
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "mountainequipment",
+      "name": "Mountain Equipment",
+      "domain": "mountainequipment.com",
+      "feed": "https://mountainequipment.com/products.json",
+      "termsUrl": "https://mountainequipment.com/policies/terms-of-service",
+      "weightMode": "body",
+      "productsSeen": 2183,
+      "kept": 923,
+      "skipped": {
+        "noWeight": 809,
+        "consumable": 103,
+        "titleRule": 80,
+        "type": 197,
+        "duplicate": 63,
+        "weightRange": 7
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "outdoorgearessentials",
+      "name": "Outdoor Gear Essentials",
+      "domain": "outdoorgearessentials.co.uk",
+      "feed": "https://outdoorgearessentials.co.uk/products.json",
+      "termsUrl": "https://outdoorgearessentials.co.uk/policies/terms-of-service",
+      "weightMode": "body",
+      "productsSeen": 506,
+      "kept": 198,
+      "skipped": {
+        "titleRule": 69,
+        "noWeight": 199,
+        "consumable": 36
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "keelaoutdoors",
+      "name": "Keela",
+      "domain": "keelaoutdoors.com",
+      "feed": "https://keelaoutdoors.com/products.json",
+      "termsUrl": "https://keelaoutdoors.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 295,
+      "kept": 132,
+      "skipped": {
+        "noWeight": 137,
+        "placeholderWeight": 25,
+        "consumable": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "ketlmtn",
+      "name": "KETL Mtn",
+      "domain": "ketlmtn.com",
+      "feed": "https://ketlmtn.com/products.json",
+      "termsUrl": "https://ketlmtn.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 69,
+      "kept": 65,
+      "skipped": {
+        "noWeight": 1,
+        "titleRule": 2,
+        "consumable": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "worldofcamping",
+      "name": "World of Camping",
+      "domain": "worldofcamping.co.uk",
+      "feed": "https://worldofcamping.co.uk/products.json",
+      "termsUrl": "https://worldofcamping.co.uk/policies/terms-of-service",
+      "weightMode": "body",
+      "productsSeen": 2423,
+      "kept": 349,
+      "skipped": {
+        "titleRule": 95,
+        "weightRange": 62,
+        "noWeight": 1891,
+        "consumable": 19,
+        "duplicate": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "ascentoutdoors",
+      "name": "Ascent Outdoors",
+      "domain": "ascentoutdoors.com",
+      "feed": "https://ascentoutdoors.com/products.json",
+      "termsUrl": "https://ascentoutdoors.com/policies/terms-of-service",
+      "weightMode": "body",
+      "productsSeen": 5000,
+      "kept": 211,
+      "skipped": {
+        "duplicate": 1202,
+        "noWeight": 3150,
+        "tagRule": 128,
+        "type": 14,
+        "titleRule": 231,
+        "consumable": 54,
+        "weightRange": 10
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "thrudark",
+      "name": "ThruDark",
+      "domain": "thrudark.com",
+      "feed": "https://thrudark.com/products.json",
+      "termsUrl": "https://thrudark.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 709,
+      "kept": 306,
+      "skipped": {
+        "duplicate": 368,
+        "consumable": 3,
+        "weightRange": 1,
+        "noWeight": 3,
+        "titleRule": 3
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "ovejanegrabikepacking",
+      "name": "Oveja Negra",
+      "domain": "ovejanegrabikepacking.com",
+      "feed": "https://ovejanegrabikepacking.com/products.json",
+      "termsUrl": "https://ovejanegrabikepacking.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 215,
+      "kept": 109,
+      "skipped": {
+        "noWeight": 1,
+        "titleRule": 70,
+        "consumable": 35
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "jottnar",
+      "name": "Jottnar",
+      "domain": "jottnar.com",
+      "feed": "https://jottnar.com/products.json",
+      "termsUrl": "https://jottnar.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 47,
+      "kept": 46,
+      "skipped": {
+        "consumable": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "naturehike",
+      "name": "Naturehike",
+      "domain": "naturehike.com",
+      "feed": "https://naturehike.com/products.json",
+      "termsUrl": "https://naturehike.com/policies/terms-of-service",
+      "weightMode": "body",
+      "productsSeen": 330,
+      "kept": 143,
+      "skipped": {
+        "noWeight": 178,
+        "consumable": 1,
+        "weightRange": 4,
+        "titleRule": 3,
+        "duplicate": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "roadid",
+      "name": "Road ID",
+      "domain": "roadid.com",
+      "feed": "https://roadid.com/products.json",
+      "termsUrl": "https://roadid.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 233,
+      "kept": 95,
+      "skipped": {
+        "titleRule": 133,
+        "consumable": 2,
+        "noWeight": 3
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "attaquercycling",
+      "name": "Attaquer",
+      "domain": "attaquercycling.com",
+      "feed": "https://attaquercycling.com/products.json",
+      "termsUrl": "https://attaquercycling.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 399,
+      "kept": 388,
+      "skipped": {
+        "titleRule": 2,
+        "noWeight": 3,
+        "duplicate": 5,
+        "consumable": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "cimalp",
+      "name": "Cimalp",
+      "domain": "cimalp.com",
+      "feed": "https://cimalp.com/products.json",
+      "termsUrl": "https://cimalp.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 808,
+      "kept": 803,
+      "skipped": {
+        "noWeight": 2,
+        "weightRange": 1,
+        "titleRule": 2
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "nearzero",
+      "name": "NearZero",
+      "domain": "nearzero.co",
+      "feed": "https://nearzero.co/products.json",
+      "termsUrl": "https://nearzero.co/policies/terms-of-service",
+      "weightMode": "body",
+      "productsSeen": 93,
+      "kept": 49,
+      "skipped": {
+        "titleRule": 27,
+        "noWeight": 12,
+        "consumable": 5
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "endurasport",
+      "name": "Endura",
+      "domain": "endurasport.com",
+      "feed": "https://endurasport.com/products.json",
+      "termsUrl": "https://endurasport.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 1057,
+      "kept": 436,
+      "skipped": {
+        "titleRule": 6,
+        "noWeight": 95,
+        "duplicate": 2
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "kingcampoutdoors",
+      "name": "KingCamp",
+      "domain": "kingcampoutdoors.com",
+      "feed": "https://kingcampoutdoors.com/products.json",
+      "termsUrl": "https://kingcampoutdoors.com/policies/terms-of-service",
+      "weightMode": "body",
+      "productsSeen": 498,
+      "kept": 354,
+      "skipped": {
+        "titleRule": 60,
+        "weightRange": 29,
+        "duplicate": 6,
+        "noWeight": 45,
+        "consumable": 2,
+        "type": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "flextail",
+      "name": "Flextail",
+      "domain": "flextail.com",
+      "feed": "https://flextail.com/products.json",
+      "termsUrl": "https://flextail.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 82,
+      "kept": 43,
+      "skipped": {
+        "noWeight": 24,
+        "titleRule": 4,
+        "consumable": 8,
+        "weightRange": 2,
+        "duplicate": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "rockrun",
+      "name": "Rock+Run",
+      "domain": "rockrun.com",
+      "feed": "https://rockrun.com/products.json",
+      "termsUrl": "https://rockrun.com/policies/terms-of-service",
+      "weightMode": "body",
+      "productsSeen": 3552,
+      "kept": 1618,
+      "skipped": {
+        "noWeight": 888,
+        "weightRange": 29,
+        "duplicate": 413,
+        "consumable": 92,
+        "titleRule": 74,
+        "type": 396,
+        "ambiguousWeight": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "counterassault",
+      "name": "Counter Assault",
+      "domain": "counterassault.com",
+      "feed": "https://counterassault.com/products.json",
+      "termsUrl": "https://counterassault.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 14,
+      "kept": 11,
+      "skipped": {
+        "noWeight": 1,
+        "titleRule": 1,
+        "duplicate": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "udap",
+      "name": "UDAP",
+      "domain": "udap.com",
+      "feed": "https://udap.com/products.json",
+      "termsUrl": "https://udap.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 59,
+      "kept": 26,
+      "skipped": {
+        "titleRule": 33
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "nomadix",
+      "name": "Nomadix",
+      "domain": "nomadix.co",
+      "feed": "https://nomadix.co/products.json",
+      "termsUrl": "https://nomadix.co/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 300,
+      "kept": 290,
+      "skipped": {
+        "noWeight": 8,
+        "consumable": 1,
+        "duplicate": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "hybridlight",
+      "name": "HybridLight",
+      "domain": "hybridlight.com",
+      "feed": "https://hybridlight.com/products.json",
+      "termsUrl": "https://hybridlight.com/policies/terms-of-service",
+      "weightMode": "body",
+      "productsSeen": 23,
+      "kept": 10,
+      "skipped": {
+        "noWeight": 10,
+        "titleRule": 3
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "gpstraining",
+      "name": "GPS Training",
+      "domain": "gpstraining.co.uk",
+      "feed": "https://gpstraining.co.uk/products.json",
+      "termsUrl": "https://gpstraining.co.uk/policies/terms-of-service",
+      "weightMode": "body",
+      "productsSeen": 243,
+      "kept": 81,
+      "skipped": {
+        "noWeight": 144,
+        "titleRule": 16,
+        "weightRange": 1,
+        "type": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "fenixlighting",
+      "name": "Fenix Lighting",
+      "domain": "fenixlighting.com",
+      "feed": "https://fenixlighting.com/products.json",
+      "termsUrl": "https://fenixlighting.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 473,
+      "kept": 302,
+      "skipped": {
+        "noWeight": 150,
+        "titleRule": 17,
+        "duplicate": 1,
+        "consumable": 2,
+        "weightRange": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "outdoorgpsshop",
+      "name": "Outdoor GPS Shop",
+      "domain": "outdoorgpsshop.co.uk",
+      "feed": "https://outdoorgpsshop.co.uk/products.json",
+      "termsUrl": "https://outdoorgpsshop.co.uk/policies/terms-of-service",
+      "weightMode": "body",
+      "productsSeen": 164,
+      "kept": 71,
+      "skipped": {
+        "noWeight": 85,
+        "titleRule": 7,
+        "weightRange": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "knog",
+      "name": "Knog",
+      "domain": "knog.com",
+      "feed": "https://knog.com/products.json",
+      "termsUrl": "https://knog.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 112,
+      "kept": 84,
+      "skipped": {
+        "noWeight": 25,
+        "duplicate": 3
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "rockytalkie",
+      "name": "Rocky Talkie",
+      "domain": "rockytalkie.com",
+      "feed": "https://rockytalkie.com/products.json",
+      "termsUrl": "https://rockytalkie.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 47,
+      "kept": 28,
+      "skipped": {
+        "titleRule": 13,
+        "duplicate": 4,
         "consumable": 2
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "kleankanteen",
+      "name": "Klean Kanteen",
+      "domain": "kleankanteen.com",
+      "feed": "https://kleankanteen.com/products.json",
+      "termsUrl": "https://kleankanteen.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 126,
+      "kept": 85,
+      "skipped": {
+        "type": 11,
+        "noWeight": 2,
+        "titleRule": 18,
+        "consumable": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "outsidersstore",
+      "name": "Outsiders Store",
+      "domain": "outsidersstore.com",
+      "feed": "https://outsidersstore.com/products.json",
+      "termsUrl": "https://outsidersstore.com/policies/terms-of-service",
+      "weightMode": "body",
+      "productsSeen": 5000,
+      "kept": 255,
+      "skipped": {
+        "titleRule": 189,
+        "noWeight": 4356,
+        "type": 39,
+        "consumable": 47,
+        "weightRange": 7,
+        "duplicate": 3
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "teravail",
+      "name": "Teravail",
+      "domain": "teravail.com",
+      "feed": "https://teravail.com/products.json",
+      "termsUrl": "https://teravail.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 93,
+      "kept": 82,
+      "skipped": {
+        "titleRule": 11
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "builtbyswift",
+      "name": "Swift Industries",
+      "domain": "builtbyswift.com",
+      "feed": "https://builtbyswift.com/products.json",
+      "termsUrl": "https://builtbyswift.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 67,
+      "kept": 35,
+      "skipped": {
+        "titleRule": 16,
+        "noWeight": 3,
+        "consumable": 2,
+        "duplicate": 10
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "wtb",
+      "name": "WTB",
+      "domain": "wtb.com",
+      "feed": "https://wtb.com/products.json",
+      "termsUrl": "https://wtb.com/policies/terms-of-service",
+      "weightMode": "body",
+      "productsSeen": 131,
+      "kept": 39,
+      "skipped": {
+        "noWeight": 61,
+        "titleRule": 2,
+        "weightRange": 29
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "ridepdw",
+      "name": "Portland Design Works",
+      "domain": "ridepdw.com",
+      "feed": "https://ridepdw.com/products.json",
+      "termsUrl": "https://ridepdw.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 175,
+      "kept": 165,
+      "skipped": {
+        "titleRule": 4,
+        "noWeight": 1,
+        "consumable": 4
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "arkel",
+      "name": "Arkel",
+      "domain": "arkel.ca",
+      "feed": "https://arkel.ca/products.json",
+      "termsUrl": "https://arkel.ca/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 109,
+      "kept": 100,
+      "skipped": {
+        "consumable": 2,
+        "titleRule": 5,
+        "weightRange": 1,
+        "placeholderWeight": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "spurcycle",
+      "name": "Spurcycle",
+      "domain": "spurcycle.com",
+      "feed": "https://spurcycle.com/products.json",
+      "termsUrl": "https://spurcycle.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 41,
+      "kept": 16,
+      "skipped": {
+        "type": 18
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "outboundlighting",
+      "name": "Outbound Lighting",
+      "domain": "outboundlighting.com",
+      "feed": "https://outboundlighting.com/products.json",
+      "termsUrl": "https://outboundlighting.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 31,
+      "kept": 18,
+      "skipped": {
+        "placeholderWeight": 8,
+        "weightRange": 2,
+        "consumable": 1,
+        "duplicate": 2
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "magicshine",
+      "name": "Magicshine",
+      "domain": "magicshine.com",
+      "feed": "https://magicshine.com/products.json",
+      "termsUrl": "https://magicshine.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 127,
+      "kept": 52,
+      "skipped": {
+        "titleRule": 12,
+        "noWeight": 61,
+        "type": 2
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "nextadventure",
+      "name": "Next Adventure",
+      "domain": "nextadventure.net",
+      "feed": "https://nextadventure.net/products.json",
+      "termsUrl": "https://nextadventure.net/policies/terms-of-service",
+      "weightMode": "body",
+      "productsSeen": 2809,
+      "kept": 266,
+      "skipped": {
+        "noWeight": 1879,
+        "type": 54,
+        "titleRule": 409,
+        "duplicate": 73,
+        "tagRule": 99,
+        "consumable": 27,
+        "placeholderWeight": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "cripplecreekbc",
+      "name": "Cripple Creek Backcountry",
+      "domain": "cripplecreekbc.com",
+      "feed": "https://cripplecreekbc.com/products.json",
+      "termsUrl": "https://cripplecreekbc.com/policies/terms-of-service",
+      "weightMode": "body",
+      "productsSeen": 5000,
+      "kept": 379,
+      "skipped": {
+        "noWeight": 3293,
+        "consumable": 34,
+        "duplicate": 58,
+        "titleRule": 725,
+        "type": 485,
+        "weightRange": 26
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "lunasandals",
+      "name": "LUNA Sandals",
+      "domain": "lunasandals.com",
+      "feed": "https://lunasandals.com/products.json",
+      "termsUrl": "https://lunasandals.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 109,
+      "kept": 85,
+      "skipped": {
+        "titleRule": 3,
+        "noWeight": 5,
+        "consumable": 5,
+        "duplicate": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "flylowgear",
+      "name": "Flylow",
+      "domain": "flylowgear.com",
+      "feed": "https://flylowgear.com/products.json",
+      "termsUrl": "https://flylowgear.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 247,
+      "kept": 236,
+      "skipped": {
+        "noWeight": 7,
+        "duplicate": 2,
+        "consumable": 1,
+        "type": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "strafeouterwear",
+      "name": "Strafe Outerwear",
+      "domain": "strafeouterwear.com",
+      "feed": "https://strafeouterwear.com/products.json",
+      "termsUrl": "https://strafeouterwear.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 163,
+      "kept": 135,
+      "skipped": {
+        "noWeight": 12,
+        "duplicate": 15,
+        "consumable": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "tentree",
+      "name": "tentree",
+      "domain": "tentree.com",
+      "feed": "https://tentree.com/products.json",
+      "termsUrl": "https://tentree.com/policies/terms-of-service",
+      "weightMode": "variant",
+      "productsSeen": 1698,
+      "kept": 535,
+      "skipped": {
+        "consumable": 6,
+        "duplicate": 1123,
+        "noWeight": 32,
+        "titleRule": 2
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "ecoflow",
+      "name": "EcoFlow",
+      "domain": "ecoflow.com",
+      "feed": "https://ecoflow.com/products.json",
+      "termsUrl": "https://ecoflow.com/policies/terms-of-service",
+      "weightMode": "body",
+      "productsSeen": 312,
+      "kept": 18,
+      "skipped": {
+        "noWeight": 234,
+        "titleRule": 27,
+        "type": 27,
+        "weightRange": 3,
+        "consumable": 2,
+        "duplicate": 1
+      },
+      "robotsStatus": 200,
+      "robotsAllowed": true,
+      "fromCache": true
+    },
+    {
+      "id": "jackery",
+      "name": "Jackery",
+      "domain": "jackery.com",
+      "feed": "https://jackery.com/products.json",
+      "termsUrl": "https://jackery.com/policies/terms-of-service",
+      "weightMode": "body",
+      "productsSeen": 158,
+      "kept": 18,
+      "skipped": {
+        "titleRule": 35,
+        "consumable": 2,
+        "noWeight": 102,
+        "weightRange": 1
       },
       "robotsStatus": 200,
       "robotsAllowed": true,
       "fromCache": true
     }
   ],
-  "harvestedItems": 21953,
-  "newCatalogueTotal": 25559,
-  "colourwaysMerged": 483,
+  "harvestedItems": 33014,
+  "newCatalogueTotal": 36620,
+  "colourwaysMerged": 1090,
   "byCategory": {
-    "Clothing": 4839,
-    "Bike Gear": 3454,
-    "Accessories": 2320,
-    "Packs": 1566,
-    "Kitchen": 1245,
-    "Footwear": 997,
-    "Lighting": 876,
-    "Climbing": 868,
-    "Electronics": 780,
-    "Tools": 764,
-    "Shelter": 701,
-    "Sleep": 584,
-    "Water": 455,
-    "Hygiene": 451,
-    "Navigation": 395,
-    "Mountaineering": 385,
-    "Bikes": 382,
-    "First Aid": 369,
-    "Trekking": 202,
-    "Repair": 187,
-    "Safety": 133
+    "Clothing": 9011,
+    "Bike Gear": 4185,
+    "Accessories": 3111,
+    "Packs": 2107,
+    "Climbing": 2054,
+    "Kitchen": 1695,
+    "Lighting": 1375,
+    "Footwear": 1298,
+    "Sleep": 1159,
+    "Shelter": 996,
+    "Electronics": 943,
+    "Tools": 801,
+    "Hygiene": 779,
+    "Navigation": 743,
+    "Water": 704,
+    "Bikes": 432,
+    "Mountaineering": 406,
+    "First Aid": 391,
+    "Safety": 295,
+    "Trekking": 277,
+    "Repair": 252
   },
   "skippedByReason": {
-    "titleRule": 5673,
-    "noWeight": 26700,
-    "type": 7507,
-    "category": 5660,
-    "duplicate": 4247,
-    "consumable": 508,
-    "weightRange": 273,
-    "placeholderWeight": 1154,
-    "ambiguousWeight": 1
+    "titleRule": 7886,
+    "noWeight": 44810,
+    "type": 8624,
+    "category": 5620,
+    "duplicate": 8039,
+    "consumable": 1558,
+    "weightRange": 495,
+    "placeholderWeight": 1478,
+    "ambiguousWeight": 2,
+    "tagRule": 227
   }
 }

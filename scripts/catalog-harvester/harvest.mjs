@@ -232,6 +232,23 @@ function loadExistingCatalogue() {
 // --- Product selection ------------------------------------------------------
 
 const GLOBAL_SKIP_TITLE = /\b(sunscreen|sunblock|sun screen|lip balm|lip care|after bite|afterbite|after ivy|poison ivy|insect repellent|insect repellant|mosquito repellent|mosquito repeller|bug spray|tick spray|insect spray|mosquito spray|tick & insect|tick and insect|permethrin|picaridin|deet|natrapel|ben's|hand sanitizer|sanitizer|toothpaste|mouthwash|dental floss|deodorant|body wipes|bathroom wipes|cleansing wipes|wilderness wipes|wipes?|dishwashing|chalk(?!\s*(?:bag|pot|bucket))|fuel canister|fuel bottle|fuel cylinder|fuel tablets?|solid fuel|isobutane|butane canister|propane canister|white gas|alcohol fuel|fire starter|windproof matches|all-weather matches|refillable lighter|pocket torch|camping food|emergency food|food ration|herbs & spices|seasoning|gift ?cards?|e-?gift|skin wax|repair service|decal|matches|match kit|typhoon match|gauze)\b/i;
+const GLOBAL_SKIP_EXTRA = [
+  /\b(go gas|(?<!high[\s-])power gas|winter gas|gas refill|refill gas|gas growler)\b/i,
+  /\bgas (?:canisters?|cartridges?|cylinders?)(?!\s+(?:adapter|adaptor|holder|stand|mount|cover|carrier|bag|case|sleeve|bracket|stabilizer|pump|hose|connector|valve|converter|cooker|stove|heater))\b/i,
+  /\b(?:butane|propane|isobutane) (?:canisters?|cartridges?|cylinders?|refills?)\b/i,
+  /\bfuel (?:canisters?|bottles?|cylinders?|tablets?|pouches?|refills?)\b/i,
+  /\bco2\b.*\bcartridges?\b/i,
+  /(?:plasma|utility|candle|windproof|refillable|electronic|torch|jet|butane|gas) lighter\b|\blighters\b/i,
+  /\b(fire ?starters?|fire ?steels?|ferro ?rods?|ferrocerium|magnesium fire|flint striker|char ?cloth|hexamine|esbit|matchsticks?|windproof matches|all-weather matches)\b/i,
+  /\b(sport drink|recovery drink|drink mix|hydration mix|energy gel|energy bars?|protein bars?|snack bars?|granola bars?|food bars?|instant ramen|ramen noodles|instant noodles?|oatmeal|muesli|porridge|beef jerky|jerky|soup mix|hot chocolate mix|instant coffee|ground coffee|coffee pods?|coffee bags?|tea bags?|freeze[- ]?dried|backpacking meals?|camp meals?|field rations?|field meals?|dehydrated meals?)\b/i,
+  /trail mix(?!\s+xt\b)/i,
+  /\b(clif|skratch|nuun|tailwind|maurten|honey stinger|gu energy|hammer nutrition|rxbar|larabar|probar|mountain house|backpackers pantry|peak refuel|good to-?go|alpine aire|firepot|summit to eat|lyo foods?|real turmat|expedition foods|patagonia provisions|heather'?s choice|wild zora|green belly|liquid i.?v.?|dripdrop|precision fuel)\b/i,
+  /\b(spf\s*\d+|sun gel|after ?sun|lip screen|chap ?stick|lip protect|body lotion|hand lotion|face lotion|moisturi[sz]er|shampoo|conditioner|antiperspirant|body wash|chamois cream|beeswax|sun stick)\b/i,
+  /\bsoap\b(?!\s*(?:bar case|case|holder|dish|box|bag|pouch|tin))/i,
+  /\b(secret stuff|liquid chalk)\b/i,
+  /\b(candle (?:kit|set|refill|pack|tins?|tealights?)|tea ?lights?|taper candles?|pillar candles?|wax candles?)\b/i,
+  /\b(mystery box|mystery bag|mystery item|blind box|sample pack|itty keychain|koozie|stickers?|field books?|guide ?books?|playing cards?)\b/i,
+];
 
 function compileRegexList(list, sourceId, field) {
   return (list ?? []).map((pattern) => {
@@ -247,7 +264,7 @@ function normalizeTypeKey(type) {
   return cleanText(type).toLowerCase();
 }
 
-function categoryForProduct(source, type, title, titleRules = []) {
+function categoryForProduct(source, type, title, titleRules = [], tags = []) {
   for (const rule of titleRules) {
     if (!rule.pattern.test(title)) continue;
     if (rule.category === "@skip") return { skip: "type" };
@@ -269,6 +286,18 @@ function categoryForProduct(source, type, title, titleRules = []) {
   }
   if (mode === "keyword") {
     category = classifyByKeyword(title);
+    if (!category && source.useTagCategories) {
+      for (const tag of tags) {
+        const key = cleanText(tag).toLowerCase();
+        let tagCategory = source.tagCategories?.[key] ?? null;
+        if (!tagCategory) tagCategory = classifyByKeyword(tag);
+        if (tagCategory === "@skip") return { skip: "tagRule" };
+        if (tagCategory && CATEGORY_LIMITS[tagCategory]) {
+          category = tagCategory;
+          break;
+        }
+      }
+    }
     if (!category && source.fallbackCategory) category = source.fallbackCategory;
     if (!category) return { skip: "category" };
   }
@@ -292,17 +321,23 @@ function processProduct(product, source, ctx) {
   const vendor = cleanText(product.vendor);
   const type = cleanText(product.product_type);
   if (!title || !product.handle) return { skip: "invalid" };
+  const productTags = Array.isArray(product.tags) ? product.tags.map((tag) => cleanText(tag)) : [];
 
-  if (GLOBAL_SKIP_TITLE.test(title)) return { skip: "consumable" };
+  if (GLOBAL_SKIP_TITLE.test(title) || GLOBAL_SKIP_EXTRA.some((pattern) => pattern.test(title))) {
+    return { skip: "consumable" };
+  }
   if (/\bbundle\b/i.test(title)) return { skip: "titleRule" };
   for (const pattern of ctx.skipTitle) {
     if (pattern.test(title)) return { skip: "titleRule" };
+  }
+  for (const pattern of ctx.skipTags ?? []) {
+    if (productTags.some((tag) => pattern.test(tag))) return { skip: "tagRule" };
   }
   if (ctx.requireTitle.length > 0 && !ctx.requireTitle.some((pattern) => pattern.test(title))) {
     return { skip: "titleRule" };
   }
 
-  const classified = categoryForProduct(source, type, title, ctx.titleCategories);
+  const classified = categoryForProduct(source, type, title, ctx.titleCategories, productTags);
   if (classified.skip) return { skip: classified.skip };
   const category = classified.category;
 
@@ -661,6 +696,7 @@ async function main() {
     const skipTitle = compileRegexList(source.skipTitle, source.id, "skipTitle");
     const stripModel = compileRegexList(source.stripModel, source.id, "stripModel");
     const requireTitle = compileRegexList(source.requireTitle, source.id, "requireTitle");
+    const skipTags = compileRegexList(source.skipTags, source.id, "skipTags");
     const titleCategories = (source.titleCategories ?? []).map((rule) => {
       try {
         return { pattern: new RegExp(rule.pattern, "i"), category: rule.category };
@@ -668,7 +704,7 @@ async function main() {
         throw new Error(`Bad regex in titleCategories for source ${source.id}: ${rule.pattern}`);
       }
     });
-    const localCtx = { ...ctx, skipTitle, stripModel, requireTitle, titleCategories };
+    const localCtx = { ...ctx, skipTitle, stripModel, requireTitle, titleCategories, skipTags };
     for (const product of products) {
       let result;
       try {

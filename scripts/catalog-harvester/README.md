@@ -27,29 +27,40 @@ records the result of each run in `report.json`.
   (`termsUrl`), a `termsNote` with the `robots.txt` check date, the weight mode,
   category mapping, and skip rules.
 - A source is used only when its `robots.txt` allows `/products.json` for
-  `User-agent: *`. All 153 enabled sources allowed the feed when checked on
+  `User-agent: *`. All 200 enabled sources allowed the feed when checked on
   2026-12-16. The run report stores `robotsStatus` and `robotsAllowed` for each
   source.
 - Product data stays on the linked product page and store terms apply. The
   catalogue stores only name, brand, model, category, activity tags, listed
   weight, a short weight note, a type label, and the product URL.
-- Sources checked but not added were rejected because weights looked like
-  shipping weights or were missing, or because the store refused the feed.
-  Screening checked 455 candidate domains. Feeds that returned HTTP 403 or 429
-  were not retried with workarounds: ortovox.com, hanwag.com, vivobarefoot.com,
-  teva.com, inov-8.com, msrgear.com, thermarest.com, fjallraven.com,
-  wrightsock.com, riteintherain.com, kelty.com, rticoutdoors.com, ledlenser.com,
-  armytek.com, sofirnlight.com, revelatedesigns.com, modernbike.com,
-  jensonusa.com, skis.com, buckmans.com, alpineshop.com, sunnysports.com,
-  rockandsnow.com, summithut.com, mec.ca, hammockgear.com, dutchwaregear.com,
-  outdoorgearexchange.com, coastportland.com (HTTP 429), nitecoreoutdoor.com,
-  skilhunt.com, pelican.com, eagletac.com, firstaidstore.com,
-  firstaidcanada.com, firstaidworld.com, tractoptics.com, octaneone.com and
-  ridenow.com. Silca was dropped after review because its variant weights were
-  shipping increments, and Redfora and Meindl USA were dropped for the same
-  reason. Brunton returned HTTP 429 in the previous round; its feed worked
-  this round and is included. No source in `sources.json` blocked the
-  harvester this round.
+-   Sources checked but not added were rejected because weights looked like
+  shipping weights or were missing, because the store refused the feed, or
+  because the feed was not a Shopify product feed. Screening checked 455
+  candidate domains before this round and 124 more this round (including two
+  retries). Feeds that returned HTTP 403 or 429 were not retried with
+  workarounds. This round, 403 responses came from narescue.com,
+  hydroflask.com, garmin.com, chinookmed.com, topsknives.com and platy.com.
+  coastportland.com still returned HTTP 429. valleyandpeak.co.uk and
+  lightandmotion.com returned HTTP 402 and their robots.txt disallowed
+  `/products.json`. Earlier blocked sources include ortovox.com, hanwag.com,
+  vivobarefoot.com, teva.com, inov-8.com, msrgear.com, thermarest.com,
+  fjallraven.com, wrightsock.com, riteintherain.com, kelty.com,
+  rticoutdoors.com, ledlenser.com, armytek.com, sofirnlight.com,
+  revelatedesigns.com, modernbike.com, jensonusa.com, skis.com, buckmans.com,
+  alpineshop.com, sunnysports.com, rockandsnow.com, summithut.com, mec.ca,
+  hammockgear.com, dutchwaregear.com, outdoorgearexchange.com,
+  nitecoreoutdoor.com, skilhunt.com, pelican.com, eagletac.com,
+  firstaidstore.com, firstaidcanada.com, firstaidworld.com, tractoptics.com,
+  octaneone.com and ridenow.com. sogknives.com and giant-bicycles.com returned
+  HTTP 200 with a non-JSON response. Some allowed feeds were dropped after
+  review because weights were placeholders or shipping weights, or the
+  products were not outdoor gear: mont.com.au, preppersshop.co.uk,
+  v12outdoor.com, 3riversoutdoorco.com, eriksbikeshop.com, skiessentials.com,
+  skiisandbiikes.com, snowgum.com.au and kailasgear.com. Silca was dropped after
+  review because its variant weights were shipping increments, and Redfora and
+  Meindl USA were dropped for the same reason. Brunton returned HTTP 429 in an
+  earlier round; its feed worked later and is included. No source in
+  `sources.json` blocked the harvester this round.
 
 ## Weight modes
 
@@ -255,5 +266,52 @@ items can change the number on the product page. Every harvested item has a
 | Point6 | point6.com | variant | 86 | [Terms](https://point6.com/policies/terms-of-service) |
 | ThirtyTwo | thirtytwo.com | variant | 8 | [Terms](https://thirtytwo.com/policies/terms-of-service) |
 | Earth Runners | earthrunners.com | variant | 22 | [Terms](https://earthrunners.com/policies/terms-of-service) |
+| Alpkit | alpkit.com | variant | 947 | [Terms](https://alpkit.com/policies/terms-of-service) |
+| Finisterre | finisterre.com | variant | 328 | [Terms](https://finisterre.com/policies/terms-of-service) |
+| Mountain Equipment | mountainequipment.com | body | 923 | [Terms](https://mountainequipment.com/policies/terms-of-service) |
+| Outdoor Gear Essentials | outdoorgearessentials.co.uk | body | 201 | [Terms](https://outdoorgearessentials.co.uk/policies/terms-of-service) |
+| Keela | keelaoutdoors.com | variant | 132 | [Terms](https://keelaoutdoors.com/policies/terms-of-service) |
+| KETL Mtn | ketlmtn.com | variant | 65 | [Terms](https://ketlmtn.com/policies/terms-of-service) |
+| World of Camping | worldofcamping.co.uk | body | 349 | [Terms](https://worldofcamping.co.uk/policies/terms-of-service) |
+| Ascent Outdoors | ascentoutdoors.com | body | 211 | [Terms](https://ascentoutdoors.com/policies/terms-of-service) |
+| ThruDark | thrudark.com | variant | 306 | [Terms](https://thrudark.com/policies/terms-of-service) |
+| Oveja Negra | ovejanegrabikepacking.com | variant | 111 | [Terms](https://ovejanegrabikepacking.com/policies/terms-of-service) |
+| Jottnar | jottnar.com | variant | 46 | [Terms](https://jottnar.com/policies/terms-of-service) |
+| Naturehike | naturehike.com | body | 143 | [Terms](https://naturehike.com/policies/terms-of-service) |
+| Road ID | roadid.com | variant | 95 | [Terms](https://roadid.com/policies/terms-of-service) |
+| Attaquer | attaquercycling.com | variant | 388 | [Terms](https://attaquercycling.com/policies/terms-of-service) |
+| Cimalp | cimalp.com | variant | 803 | [Terms](https://cimalp.com/policies/terms-of-service) |
+| NearZero | nearzero.co | body | 49 | [Terms](https://nearzero.co/policies/terms-of-service) |
+| Endura | endurasport.com | variant | 436 | [Terms](https://endurasport.com/policies/terms-of-service) |
+| KingCamp | kingcampoutdoors.com | body | 354 | [Terms](https://kingcampoutdoors.com/policies/terms-of-service) |
+| Flextail | flextail.com | variant | 43 | [Terms](https://flextail.com/policies/terms-of-service) |
+| Rock+Run | rockrun.com | body | 1,621 | [Terms](https://rockrun.com/policies/terms-of-service) |
+| Counter Assault | counterassault.com | variant | 11 | [Terms](https://counterassault.com/policies/terms-of-service) |
+| UDAP | udap.com | variant | 26 | [Terms](https://udap.com/policies/terms-of-service) |
+| Nomadix | nomadix.co | variant | 290 | [Terms](https://nomadix.co/policies/terms-of-service) |
+| HybridLight | hybridlight.com | body | 10 | [Terms](https://hybridlight.com/policies/terms-of-service) |
+| GPS Training | gpstraining.co.uk | body | 81 | [Terms](https://gpstraining.co.uk/policies/terms-of-service) |
+| Fenix Lighting | fenixlighting.com | variant | 302 | [Terms](https://fenixlighting.com/policies/terms-of-service) |
+| Outdoor GPS Shop | outdoorgpsshop.co.uk | body | 71 | [Terms](https://outdoorgpsshop.co.uk/policies/terms-of-service) |
+| Knog | knog.com | variant | 84 | [Terms](https://knog.com/policies/terms-of-service) |
+| Rocky Talkie | rockytalkie.com | variant | 28 | [Terms](https://rockytalkie.com/policies/terms-of-service) |
+| Klean Kanteen | kleankanteen.com | variant | 85 | [Terms](https://kleankanteen.com/policies/terms-of-service) |
+| Outsiders Store | outsidersstore.com | body | 255 | [Terms](https://outsidersstore.com/policies/terms-of-service) |
+| Teravail | teravail.com | variant | 82 | [Terms](https://teravail.com/policies/terms-of-service) |
+| Swift Industries | builtbyswift.com | variant | 35 | [Terms](https://builtbyswift.com/policies/terms-of-service) |
+| WTB | wtb.com | body | 39 | [Terms](https://wtb.com/policies/terms-of-service) |
+| Portland Design Works | ridepdw.com | variant | 165 | [Terms](https://ridepdw.com/policies/terms-of-service) |
+| Arkel | arkel.ca | variant | 100 | [Terms](https://arkel.ca/policies/terms-of-service) |
+| Spurcycle | spurcycle.com | variant | 16 | [Terms](https://spurcycle.com/policies/terms-of-service) |
+| Outbound Lighting | outboundlighting.com | variant | 18 | [Terms](https://outboundlighting.com/policies/terms-of-service) |
+| Magicshine | magicshine.com | variant | 52 | [Terms](https://magicshine.com/policies/terms-of-service) |
+| Next Adventure | nextadventure.net | body | 266 | [Terms](https://nextadventure.net/policies/terms-of-service) |
+| Cripple Creek Backcountry | cripplecreekbc.com | body | 379 | [Terms](https://cripplecreekbc.com/policies/terms-of-service) |
+| LUNA Sandals | lunasandals.com | variant | 85 | [Terms](https://lunasandals.com/policies/terms-of-service) |
+| Flylow | flylowgear.com | variant | 236 | [Terms](https://flylowgear.com/policies/terms-of-service) |
+| Strafe Outerwear | strafeouterwear.com | variant | 135 | [Terms](https://strafeouterwear.com/policies/terms-of-service) |
+| tentree | tentree.com | variant | 535 | [Terms](https://tentree.com/policies/terms-of-service) |
+| EcoFlow | ecoflow.com | body | 18 | [Terms](https://ecoflow.com/policies/terms-of-service) |
+| Jackery | jackery.com | body | 18 | [Terms](https://jackery.com/policies/terms-of-service) |
 
-Totals: 153 sources, 21,953 items. The full feed, robots check date, and skip rules for each source are in `sources.json`. Exact run counts are in `report.json`.
+Totals: 200 sources, 33,014 items. The full feed, robots check date, and skip rules for each source are in `sources.json`. Exact run counts are in `report.json`.
