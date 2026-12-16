@@ -44,8 +44,9 @@ export function SystemsView({ library, onCreateSystem, onQuickAddConfig }: Syste
         <div className="page-title-block">
           <h1>Systems</h1>
           <p className="page-lede">
-            Build gear systems for the ways you head outside. Each system holds the configurations you
-            use in different conditions.
+            A system is a group of parts that work together for one job, like Sleep, Clothing, or
+            Climbing. Each system holds the configurations you use in different conditions. Single
+            products belong in My Gear.
           </p>
         </div>
         <div className="head-actions">
@@ -61,8 +62,9 @@ export function SystemsView({ library, onCreateSystem, onQuickAddConfig }: Syste
           <div>
             <h2>Build your first gear system.</h2>
             <p>
-              Start with a template, or add a configuration to any system below. Your products stay
-              in one shared inventory.
+              Start with a template, or add a configuration to any system below. A system is not one
+              item; it is a group of parts that work together. Your products stay in one shared
+              inventory.
             </p>
           </div>
           <div className="welcome-actions">
@@ -183,7 +185,7 @@ export function SystemsView({ library, onCreateSystem, onQuickAddConfig }: Syste
       {creating && (
         <NameDialog
           title="New system"
-          subtitle="Group configurations that share a purpose, like Sleep or Climbing."
+          subtitle="Group parts that work together for one job, like Sleep or Climbing. A single product or gear type is not a system."
           label="System name"
           placeholder="e.g. Caving"
           submitLabel="Create system"

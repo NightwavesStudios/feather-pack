@@ -1,90 +1,414 @@
 # Kitnest
 
-A local-first workspace for building outdoor gear systems. Kitnest separates **requirements** (what a configuration needs, like Pillow or Shelter) from **products** (the real gear that fills them, like NEMO Fillo Elite), then connects the two.
+Kitnest is a local-first web app for building outdoor gear systems. It separates **components** (what a configuration needs, such as Sleeping bag or Shelter) from **products** (the real gear that fills them, such as a specific sleeping bag), then connects the two.
 
-Everything stays in your browser. No account, no server, no tracking. Download a JSON backup whenever you want a copy.
+Everything stays in your browser. There is no account, server, or tracking. You can download a JSON backup at any time.
 
-## Features
+## What a system is
 
-- **Systems** for Sleep, Shelter, Clothing, Footwear, Cooking, Hydration, Navigation & Electronics, Packs & Carry, Climbing, Safety & Repair, and Personal & Comfort, plus custom systems
-- **Configurations** inside each system, with rename, duplicate, and delete
-- **Components (requirements)**: generic functional roles with a name, category, description, required/optional setting, quantity, note, and suggested criteria. A component can stay unassigned.
-- **Products (My Gear)**: one shared inventory of real products with brand, model, category, weight, quantity, ownership status, notes, specifications, source link, and an optional image
-- **Simple assignment**: assign products to a component from My Gear, search the catalogue, or create a new product in the same step. A component can reference more than one product.
-- **Shared product records**: edit a product once and every configuration that uses it updates. Deleting a product unassigns it; the components stay.
-- **Readiness at a glance**: required units owned, to get, to replace, unassigned, optional items, and estimated weight from assigned products
-- **My Gear**: search, category and status filters, shared usage links, and a source-backed catalogue of 3,400 presets
-- **Templates**: 43 starting configurations across all eleven systems. Templates define components only. Nothing is added to My Gear.
-- **Source vs your entry**: catalogue presets fill what they have and mark those specs and weights as from the source. Anything you edit or add is marked as yours. Manual products leave missing specs blank.
-- **Fast weight entry**: `450`, `1.2 kg`, `1,000 g`, `2,4 kg`, `12 oz`, or `1 lb 2 oz`, with gram, ounce, or pound display
-- **Local autosave**, JSON export and import, and light, dark, or system appearance
+A **system** is a broad job made of several parts that work together. Good examples are Sleep, Clothing, and Climbing. Each system holds **configurations**: versions of that system for a season, trip, or style.
 
-## Run locally
+A system is **not** a single product or gear type. Trekking poles are one piece of gear, so "Trekking Pole System" is not a system. Keep trekking poles as a product in My Gear, and add them as a component inside a kit template where needed (for example, Ultralight shelter or Tarp shelter).
+
+The app starts with 11 standard systems. Each one covers a multi-part job and has several configurations:
+
+| System | Id | What it covers | Templates |
+| --- | --- | --- | ---: |
+| Sleep | `sleep` | Sleeping bags, quilts, pads, liners, pillows, pad repair | 4 |
+| Shelter | `shelter` | Tents, hammocks, tarps, stakes, guylines, ground sheets, bug nets | 5 |
+| Clothing | `clothing` | Base layers, midlayers, insulation, shells, trousers, gloves, hats, socks, boots | 4 |
+| Cooking | `cooking` | Stoves, pots, fuel, sporks, windscreens, no-cook options | 3 |
+| Hydration | `hydration` | Bottles, bladders, filters, treatment, cleaning, winter options | 3 |
+| Navigation & Electronics | `navigation` | Maps, compass, phone, power banks, charging, headlamps, lanterns | 3 |
+| Climbing | `climbing` | Bouldering, sport, top rope, trad, via ferrata, glacier travel | 6 |
+| Safety & Repair | `safety` | First aid, repair kits, avalanche rescue, day safety | 4 |
+| Personal & Comfort | `comfort` | Camp comfort, personal care, hygiene, ultralight comfort | 3 |
+| Packs & Carry | `packs` | Daypacks, backpacking packs, crag packs, covers, liners, pockets | 4 |
+| Footwear | `footwear` | Trail shoes, hiking boots, mountaineering boots, camp shoes, socks, gaiters, insoles | 4 |
+
+Users can add custom systems. Use the same rule: create a system for a multi-part job, not for one item.
+
+## Application structure
+
+Kitnest has four record types:
+
+```text
+System (Sleep)
+└── Configuration (Winter sleep system)
+    └── Component (Sleeping bag)
+        └── Product in My Gear (a real sleeping bag)
+```
+
+### Systems
+
+- Top-level groups such as Sleep and Climbing.
+- Each system holds zero or more configurations.
+- Systems can be renamed and deleted. Deleting a system removes its configurations and components. Products stay in My Gear.
+- The 11 standard systems use fixed ids such as `sys_sleep`. Custom systems use generated ids.
+- The New system dialog suggests Caving, Packrafting, and Winter travel as examples of multi-part systems.
+
+### Configurations
+
+- Editable versions inside one system, such as Bouldering kit or 3-season layering system.
+- Can be renamed, duplicated, and deleted.
+- New, duplicate, and template configurations get a unique name inside a system with a numeric suffix when needed, such as `2`.
+- Duplicating copies the configuration and its components, including product links. Products themselves are not copied.
+- Creating a configuration from scratch starts with no components.
+
+### Components
+
+Components are the functional roles a configuration needs. They appear as `requirements` in saved data.
+
+Each component has:
+
+- **Name**: the functional role, such as Sleeping pad. It is never replaced by a product name.
+- **Category**: a text label used to group rows inside the configuration. The form suggests standard system names and existing categories, and accepts custom text.
+- **Description**: what the role does in the configuration.
+- **Required or Optional**: optional components never lower readiness.
+- **Quantity**: whole number from 1 to 999.
+- **Note**: advice for this configuration.
+- **Suggested criteria**: labelled values such as `R-value: 3 to 4`. These are guidance, not product specifications.
+- **Assigned products**: zero or more product ids. The same product can fill several components and configurations.
+
+Components can be added, edited, and removed directly in a configuration. Removing a component never removes products from My Gear.
+
+### Products (My Gear)
+
+Products are real gear records shared by every configuration. Each product has:
+
+- **Name**, and optional **brand** and **model**.
+- **Category**: free text. Catalogue items use their own product categories, such as `Packs`, `Water`, or `Kitchen`; these are separate from component categories.
+- **Weight per unit** in grams. Display uses the chosen unit.
+- **Quantity** from 1 to 999. This is the number of units owned or planned.
+- **Ownership status**: Owned, Need, Want, or Replace.
+- **Notes**.
+- Optional **source name**, **source URL**, and **image URL**.
+- **Specifications**: labelled values with an origin tag (`source` or `user`).
+- **Weight origin**: `source` when filled from a catalogue preset, `user` when typed or edited.
+
+My Gear supports search across name, brand, model, category, notes, and specifications. It has category and status filters and shows products grouped by category. Each product shows which configurations use it and links back to them.
+
+Deleting a product unassigns it from every component. Components stay and become unfulfilled. Editing a product updates every component and configuration that references it.
+
+## Systems, configurations, and templates
+
+### System rules
+
+- A system is a multi-part job, such as Sleep, Clothing, or Climbing.
+- A single product or gear type is not a system. Use a product in My Gear instead.
+- A **configuration** is one kit or version inside a system.
+- A **component** is one role inside a configuration. A component's category only groups rows in the configuration view. It does not move the configuration to another system.
+- A **template** belongs to one system through `systemId`. Applying it creates a configuration in that system plus its components. It never adds or changes products in My Gear.
+- If the template's system does not exist, applying the template creates it from the matching standard system seed. Existing configurations with the same name get a numeric suffix.
+
+### Cross-system component categories
+
+Templates can use another system's name as a component category. For example, Bouldering kit sits in Climbing and has an optional **Pack or bouldering bag** component in the **Packs & Carry** category.
+
+- The category is only a grouping label inside the configuration.
+- Product categories in My Gear and the catalogue are separate labels.
+- Any product can fill any component; assignment is not limited by category.
+- One product can fill components in several configurations at the same time.
+- Readiness and weight estimates stay per configuration.
+
+In configuration and template views, the kit's own system group appears first. Other groups follow the standard system order: Sleep, Shelter, Clothing, Cooking, Hydration, Navigation & Electronics, Climbing, Safety & Repair, Personal & Comfort, Packs & Carry, Footwear. Unknown categories follow in alphabetical order.
+
+### Templates
+
+There are 43 templates across the 11 standard systems. Every template has 4 to 13 components. Applying a template adds a configuration and its components only.
+
+**Sleep (4)**
+
+- 3-season backpacking sleep system
+- Winter sleep system
+- Summer sleep system
+- Ultralight sleep system
+
+**Shelter (5)**
+
+- Backpacking tent shelter
+- Hammock shelter
+- Ultralight shelter
+- Tarp shelter
+- Winter shelter
+
+**Clothing (4)**
+
+- Summer clothing system
+- Cold-weather clothing system
+- Mountaineering clothing system
+- 3-season layering system
+
+**Cooking (3)**
+
+- Solo cooking system
+- Two-person cooking system
+- No-cook system
+
+**Hydration (3)**
+
+- Filter and bottles
+- Water bladder setup
+- Winter hydration
+
+**Navigation & Electronics (3)**
+
+- Day hike navigation kit
+- Offline navigation kit
+- Headlamp and power kit
+
+**Climbing (6)**
+
+- Sport climbing kit
+- Bouldering kit
+- Top rope climbing kit
+- Multipitch trad climbing kit
+- Via ferrata kit
+- Glacier travel kit
+
+**Safety & Repair (4)**
+
+- Day kit
+- Backcountry repair kit
+- First aid kit
+- Avalanche safety kit
+
+**Personal & Comfort (3)**
+
+- Camp comfort kit
+- Personal care kit
+- Ultralight comfort kit
+
+**Packs & Carry (4)**
+
+- Day hike pack system
+- Multi-day backpacking pack system
+- Ultralight backpacking pack system
+- Crag pack
+
+**Footwear (4)**
+
+- Trail running footwear
+- Hiking boot system
+- Mountaineering boots system
+- Camp shoes
+
+Templates contain generic component names, descriptions, suggested criteria, and notes. They contain no brands, product records, or weights. Template components also carry legacy names used only when migrating old libraries and backups.
+
+## Assignment and readiness
+
+### Assigning products
+
+A component can be fulfilled from three places:
+
+1. **My Gear**: choose an existing product.
+2. **Catalogue**: search the built-in catalogue, fill a new product form from a preset, then add it to My Gear and assign it.
+3. **New product**: create a product from scratch, add it to My Gear, and assign it.
+
+A component can reference more than one product. Products remain in My Gear and can be reassigned or removed from a component at any time. Removing an assignment does not delete the product.
+
+### Readiness calculation
+
+Readiness is calculated per configuration from its required components:
+
+- Only components marked Required count toward required units.
+- Each required component needs its full quantity.
+- Assigned products fill a component's quantity in this order: **Owned**, **Replace**, **Need**, **Want**.
+- Each product can contribute up to its own quantity in units.
+- Owned units count as owned and covered.
+- Replace units count as not owned and are reported as "to replace" and still needed.
+- Need and Want units count as not owned and "to get".
+- Required units with no product assigned count as "unassigned" and still needed.
+- A configuration is **Ready** when it has at least one required unit and no required units are still needed.
+- A configuration with no required components shows "No required components yet" and is not marked Ready.
+- Optional components never lower completion and never count as still needed. The readiness bar shows why a kit is or is not ready.
+- Assigning products or checking readiness never changes a product's ownership status.
+
+### Weight calculation
+
+- Product weight is stored in grams per unit.
+- A component's weight is the sum of allocated assigned units times each product's weight per unit. Unassigned units have no weight.
+- The configuration's **Estimated weight** includes assigned products from both required and optional components. Units assigned beyond a component's quantity are ignored.
+- The **Weight to get** amount includes assigned products that are not owned: Replace, Need, and Want units, including those on optional components. Unassigned units have no weight.
+- Optional components count toward the optional quantity shown, even when unfilled.
+- Weight estimates stay per configuration. A shared product contributes to each configuration that uses it; totals are not summed across configurations.
+- My Gear shows total owned weight per category as weight times quantity for Owned products.
+
+### Weight input and display
+
+The weight field accepts values such as:
+
+- `450`
+- `450 g`
+- `1.2 kg`
+- `1,000 g`
+- `2,4 kg`
+- `12 oz`
+- `1 lb 2 oz`
+
+A bare number uses the current display unit. A blank weight is stored as 0 g. The maximum accepted weight is 10,000,000 g.
+
+Display formats:
+
+- **Grams (`g`)**: grams below 1,000, otherwise kilograms.
+- **Ounces (`oz`)**: ounces below 16, otherwise pounds.
+- **Pounds (`lb`)**: pounds.
+
+The selected weight unit is saved in the library. Weights are always stored in grams.
+
+## Gear catalogue
+
+The catalogue contains 3,400 source-linked presets:
+
+- 1,196 from [HikeLoad's public gear weight database](https://hikeload.com/gear/database).
+- 2,007 from [HikeLab's public gear database](https://hikelab.io/en/categories).
+- 197 curated items from brand catalogues covering water carry, pack covers, camp comfort, radios, hygiene, climbing, avalanche safety, mountaineering, caving, and water treatment.
+
+Each preset has a name, brand, model, category, weight, activity tags, searchable specifications, and a direct source link. The catalogue search index includes name, brand, model, category, activity labels, and specifications.
+
+Behaviour:
+
+- Search starts at two characters and returns the 10 best matches, with a total match count.
+- Presets are sorted by relevance, then name, then weight.
+- Selecting a preset opens the product form with its name, brand, model, category, weight, source, and specifications filled in. Those values are marked as from the source.
+- A new product created from the catalogue defaults to Owned status.
+- The catalogue is loaded lazily, so it stays out of the first page load.
+- Weights are listed specifications, not measured values. Check the linked source before buying or relying on a number for a real trip.
+
+## Settings and backups
+
+### Settings
+
+- **Weight units**: Grams, Ounces, or Pounds.
+- **Appearance**: System follows the device setting, or force Light or Dark.
+- **Backup & restore**: shows counts of products, components, systems, and configurations; download or import a backup.
+
+### Local storage and autosave
+
+- The current library is saved under the browser's `localStorage` key `feather.library.v3`. The key keeps the older `feather` prefix on purpose; it now stores version 4 data.
+- The older `feather.library.v1` key is still read on first load when no current library exists.
+- If saving fails because storage is full or blocked, the app shows "Not saved" and keeps working in memory for the session.
+- If the saved library cannot be read, Kitnest starts fresh and keeps the original raw copy under `feather.library.v3.recovery` when possible.
+
+The version 4 library shape is:
+
+```ts
+{
+  version: 4,
+  unit: "metric" | "imperial" | "pounds",
+  theme: "system" | "light" | "dark",
+  gear: Product[],
+  systems: System[],
+  configurations: Configuration[],
+  requirements: Component[]
+}
+```
+
+### Download backup
+
+Download backup creates `kitnest-backup-YYYY-MM-DD.json` with `app`, `version: 4`, `exportedAt`, `unit`, `theme`, `gear`, `systems`, `configurations`, and `requirements`.
+
+### Import backup
+
+- Import reads version 4, version 3, version 1, and version 2 backups.
+- Import merges records and never deletes local records.
+- Version 4 backups match products by id, then by name, brand, and model; systems by id or name; configurations by id or system and name; components by id or configuration and name.
+- The current unit and appearance settings stay as they are after import.
+- Version 3 backups upgrade on import. Real products stay in My Gear once each. Generic placeholder records from version 3 templates become components with suggested criteria, and links to real products become component product links.
+- Version 1 and 2 backups bring in their products only. Old packs are not turned into systems or configurations, and old pack data is skipped.
+- Import reports added and updated counts.
+
+## Routes and layout
+
+Kitnest uses hash routes, so it works as a static site without server rewrites:
+
+- `#/systems`: all systems and their configurations
+- `#/systems/:systemId`: one system and its configurations
+- `#/systems/:systemId/configs/:configId`: one configuration
+- `#/gear`: My Gear
+- `#/templates`: template library
+- `#/settings`: settings and backups
+
+Desktop uses a left sidebar. Small screens use a top brand bar and bottom tab bar. Dialogs use accessible sheets and confirmation prompts. The My Gear tab shows the product count.
+
+## Project structure
+
+```text
+index.html                 HTML entry and Google Fonts links
+public/favicon.svg         App icon
+src/
+  App.tsx                  Routes, library state, local autosave, and actions
+  main.tsx                 React entry
+  types.ts                 Shared TypeScript types
+  styles.css               Main layout, components, and theme styles
+  requirements.css         Configuration and requirement styles
+  components/
+    SystemsView.tsx         System list, totals, quick configuration chips
+    SystemView.tsx          One system and its configurations
+    ConfigurationView.tsx   One configuration, readiness, groups, components
+    RequirementSheet.tsx    Add/edit a component and assign products
+    GearForm.tsx            Add/edit a product form
+    GearDialog.tsx          Product dialog wrapper
+    CatalogPicker.tsx       Lazy-loads catalogue search
+    CatalogSearch.tsx       Catalogue search UI and selected preset
+    MyGearView.tsx          Product inventory, filters, usage links
+    TemplatesView.tsx       Templates grouped by system
+    TemplatePreview.tsx     Template component preview and apply action
+    SettingsView.tsx        Units, appearance, backup and import
+    StatusBadge.tsx         Status labels
+    QuantityStepper.tsx     Quantity control
+    NameDialog.tsx          Name prompt dialog
+    ConfirmDialog.tsx       Confirmation dialog
+    Sheet.tsx               Modal sheet wrapper
+    icons.tsx               Inline SVG icons
+  data/
+    systems.ts              Standard systems and suggested configuration names
+    templates.ts            Templates, component library, legacy names
+    catalog/
+      types.ts              Catalogue item type
+      index.ts              Catalogue data merge, count, search index
+      hikeload.ts           HikeLoad presets
+      hikelab-*.ts          HikeLab presets
+      curated-*.ts          Curated presets
+      specialty.ts          Curated specialty presets
+  lib/
+    activities.ts           Activity ids and labels for catalogue search
+    factories.ts            Validated record creation helpers
+    ids.ts                  Id generator
+    library.ts              Storage, normalization, migration, import/export
+    systems.ts              Readiness, weight, usage, template actions
+    weight.ts               Weight parsing and formatting
+```
+
+## Development
+
+Requirements: Node.js and npm.
 
 ```bash
 npm install
 npm run dev
 ```
 
-The dev server runs at `http://localhost:3000`.
-
-## Build
+The dev server runs at `http://localhost:3000` on `0.0.0.0`.
 
 ```bash
 npm run build
 npm run preview
 ```
 
-The production bundle is written to `dist/`.
+- `npm run build` runs `tsc --noEmit` and `vite build`.
+- The production bundle is written to `dist/`.
+- `npm run preview` serves the built bundle on port 3000.
 
-## Data model
-
-Kitnest stores a version 4 library under the `localStorage` key `feather.library.v3` (the old key is kept so existing saved data still loads). It has four record types:
-
-- **Products** (`gear`): shared inventory records with name, brand, model, category, weight per unit, quantity, ownership status, notes, source name and URL, specs, optional image URL, and provenance for the weight and each spec (`source` or `user`)
-- **Systems**: top-level groups such as Sleep and Shelter
-- **Configurations**: editable versions inside a system
-- **Components** (`requirements`): a configuration's functional roles with name, description, category, required/optional flag, quantity, note, suggested criteria, and `productIds` that point at zero or more products
-
-Templates live in `src/data/templates.ts` as a static list of generic components with no brands, fake products, or weights. Applying a template adds a configuration and its components only.
-
-Templates belong to one system, but a component inside a template can use another system's category. For example, the Bouldering kit template sits in Climbing and has an optional Pack or bouldering bag in the Packs & Carry category. The category groups components inside a configuration; it does not move the configuration to another system. Product categories in My Gear and the catalogue are separate labels, so any product can fill any component. One product in My Gear can fill this component and a component in a Packs & Carry configuration at the same time. Weight estimates stay per configuration.
-
-### Readiness
-
-Readiness comes from the products assigned to required components:
-
-- Optional components never lower completion. Their assigned products count toward the configuration's estimated weight.
-- Each required component fills its quantity from its assigned products in this order: Owned, Replace, Need, Want.
-- Owned units count as covered. Replace units count as still needed and "to replace". Need and Want units count as "to get". Required units with no product assigned count as "unassigned" and still needed.
-- Product ownership status belongs to the product in My Gear. Assigning it or checking readiness never changes it.
-- Estimated weight uses only assigned products. Units with no product have no weight. Editing a product updates every component that references it.
-
-Deleting a product unassigns it from every component (`productIds` is updated). Components are never deleted with a product; they simply become unfulfilled.
-
-## Migration and backups
-
-The saved key `feather.library.v3` now holds version 4 data. On load, a version 3 library upgrades automatically:
-
-- Real products stay in My Gear once each. Brands, models, weights, specs, sources, notes, and ownership statuses are kept.
-- Generic placeholder records created by version 3 templates (old template item names with no brand, model, source, specs, or image) leave My Gear and become generic components with their suggested criteria. This includes placeholders that were marked Owned.
-- Links to real products become component `productIds`, so one product stays shared across configurations. Quantities, notes, and required/optional flags carry over.
-
-On first load, Kitnest also still reads older `feather.library.v1` data and moves its gear records into the shared inventory. Item names, brands, categories, weights, specifications, sources, and notes are kept. Not-owned items become Need. Quantity uses the highest quantity shown for that item in an old pack, or 1. The eleven standard systems are added. Old packs are not turned into systems or configurations, and the old saved copy is left untouched.
-
-**Download backup** exports version 4 JSON with products, systems, configurations, components, unit, and theme. **Import backup** merges by ID and never deletes local records. Version 3 backups upgrade on import. Version 1 and 2 backups bring in their products; old packs are skipped.
-
-The storage keys keep the original `feather` prefix on purpose, so saved libraries and recovery copies made before the rename still load.
-
-If the browser storage is full or blocked, Kitnest shows a warning instead of claiming the change was saved. If the saved library cannot be read, Kitnest starts fresh and keeps the original raw copy under `feather.library.v3.recovery`.
-
-## Gear catalogue
-
-The catalogue contains 3,400 presets. 1,196 come from [HikeLoad's public gear weight database](https://hikeload.com/gear/database) and 2,007 from [HikeLab's public gear database](https://hikelab.io/en/categories): brand, model, category, listed weight, and a direct item link. Kitnest adds activity tags and searchable specs. The other 197 cover water carry, pack covers, camp comfort, radios, hygiene, climbing, avalanche safety, mountaineering, caving, and water treatment, curated from brand catalogues. Weights are listed specifications, not measured values. Check the linked source before buying or relying on a number for a real trip.
+There is no automated test script in `package.json`. The catalogue has a manual validation script outside the tracked repository if present in a local workspace.
 
 ## Deployment
 
-Ready to deploy on Vercel from the `main` branch using the Vite preset:
+Kitnest is a static Vite app and can deploy to Vercel from the `main` branch:
 
 - Build command: `npm run build`
 - Output directory: `dist`
+- Environment variables: none
+- Routing: hash routes only, so no rewrite rules are needed
+
+The app stores all user data in the browser. Clearing site storage deletes the local library unless you downloaded a backup.

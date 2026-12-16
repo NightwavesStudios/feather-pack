@@ -26,8 +26,9 @@ export function TemplatesView({ onApplyTemplate }: TemplatesViewProps) {
         <div className="page-title-block">
           <h1>Templates</h1>
           <p className="page-lede">
-            Templates define the components a system needs. Nothing is added to My Gear. Every
-            template becomes an editable configuration.
+            Templates define the components of a starting configuration. Each template belongs to one
+            system. Nothing is added to My Gear; applying a template creates an editable
+            configuration only.
           </p>
         </div>
       </header>

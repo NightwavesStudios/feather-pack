@@ -66,6 +66,10 @@ export interface GearDraft {
   weightSource?: SourceOrigin;
 }
 
+/**
+ * A top-level job made of several parts that work together, such as Sleep,
+ * Clothing, or Climbing. A single product or gear type is not a system.
+ */
 export interface GearSystem {
   id: string;
   name: string;

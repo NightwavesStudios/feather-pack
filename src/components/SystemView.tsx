@@ -108,8 +108,9 @@ export function SystemView({
         <div className="empty-panel">
           <h2>No configurations yet</h2>
           <p>
-            Configurations are versions of this system for different trips or conditions. Add one from
-            scratch, or start with a template.
+            Configurations are versions of this system for different trips or conditions. A system
+            holds parts that work together, not one product. Add a configuration from scratch, or
+            start with a template.
           </p>
           {suggestions.length > 0 && (
             <div className="quick-chips">

@@ -247,8 +247,8 @@ export function ConfigurationView({
         <div className="empty-panel">
           <h2>No components yet</h2>
           <p>
-            Add what this system needs, like Shelter or Pillow. Leave components unassigned, or
-            assign products from My Gear or the catalogue.
+            Add what this configuration needs, like Sleeping bag or Pillow. Leave components
+            unassigned, or assign products from My Gear or the catalogue.
           </p>
           <div className="empty-actions">
             <button type="button" className="btn primary" onClick={() => setEditor({ id: null })}>

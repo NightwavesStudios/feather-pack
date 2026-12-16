@@ -1,3 +1,12 @@
+/**
+ * A system is a broad job made of several parts that work together, such as
+ * Sleep, Clothing, or Climbing. Do not add a system for one product or gear
+ * type, such as trekking poles. Those belong in My Gear and can be components
+ * inside a system template where needed.
+ *
+ * Each seed is a standard system. suggestedConfigurations are editable
+ * configuration names inside that system.
+ */
 interface SystemSeed {
   id: string;
   name: string;

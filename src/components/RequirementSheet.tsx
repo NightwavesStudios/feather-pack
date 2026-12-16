@@ -157,7 +157,7 @@ export function RequirementSheet({
     ? `For ${componentLabel}.`
     : mode === "edit"
       ? "Edit the component. Assigned products stay in My Gear."
-      : "Describe what the system needs. Assign a product now or later.";
+      : "Describe what this configuration needs. Assign a product now or later.";
 
   return (
     <Sheet title={sheetTitle} subtitle={sheetSubtitle} wide onClose={onClose}>
@@ -504,7 +504,7 @@ export function RequirementSheet({
                 className="textarea"
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
-                placeholder="What this component does in the system."
+                placeholder="What this component does in the configuration."
                 rows={2}
               />
             </div>
