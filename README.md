@@ -249,12 +249,11 @@ The selected weight unit is saved in the library. Weights are always stored in g
 
 ## Gear catalogue
 
-The catalogue contains 3,612 source-linked presets:
+The catalogue contains 3,613 source-linked presets:
 
 - 1,196 from [HikeLoad's public gear weight database](https://hikeload.com/gear/database).
 - 2,007 from [HikeLab's public gear database](https://hikelab.io/en/categories).
-- 197 curated items from brand catalogues covering water carry, pack covers, camp comfort, radios, hygiene, climbing, avalanche safety, mountaineering, caving, and water treatment.
-- 72 everyday gear presets sourced from REI and brand product pages. They cover daypacks, pack covers, packing cubes, clear pouches, ditty sacks and stuff sacks; self-inflating and closed-cell pads, sit pads, hammocks with straps; tent stakes; crag packs, harnesses, locking carabiners, brushes and chalk bags; climbing shoes, down jackets, rain pants and neck gaiters; long sporks, cook sets, bottles, headlamps, camp chairs, towels and blankets; compasses, pocket knives, emergency lanterns; and one mountain bike and one city bike. Chalk, fuel, food and sunscreen are not included.
+- 270 curated items from brand catalogues covering water carry, pack covers, camp comfort, radios, hygiene, climbing, avalanche safety, mountaineering, caving, and water treatment.
 - 140 climbing presets sourced from REI product pages. This is a starter set for REI's climbing assortment, not every product REI sells. It covers harnesses, helmets, chalk and chalk bags, crash pads, carabiners, quickdraws, belay and rappel devices, pulleys, ascenders, ropes, cams, nuts, slings, ice and snow anchors, climbing and approach shoes, crag and alpine packs, ice axes, crampons, and avalanche rescue gear. Brands include Black Diamond, Petzl, La Sportiva, Edelrid, Mammut, Metolius, CAMP, Scarpa, Evolv, Tenaya, Butora, Ocun, Five Ten, Wild Country, DMM, Trango, Sterling, Beal, BlueWater, Blue Ice, Grivel, Ortovox, and Backcountry Access. Weights come from REI Technical Specs (or grams per meter for ropes) and can vary by size or package.
 
 Each preset has a name, brand, model, category, weight, activity tags, searchable specifications, and a direct source link. The catalogue search index includes name, brand, model, category, activity labels, and specifications.
