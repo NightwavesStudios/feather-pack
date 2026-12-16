@@ -65,7 +65,7 @@ function canonicalUnit(unit) {
 /** Parse one weight expression at the start of the string. */
 function parseExpr(text) {
   // Compound: "1 lb 5 oz", "2 pounds 4 ounces", "1 lb 5 oz (595 g)"
-  let match = text.match(/^(\d+(?:\.\d+)?)\s*(lbs?|pounds?|kg|kilograms?)\s*(?:[,.]?\s*(?:and\s+)?)?(\d+(?:\.\d+)?)\s*(oz|ounces?|g|grams?)\b/i);
+  let match = text.match(/^((?:\d+(?:\.\d+)?|\.\d+))\s*(lbs?|pounds?|kg|kilograms?)\s*(?:[,.]?\s*(?:and\s+)?)?((?:\d+(?:\.\d+)?|\.\d+))\s*(oz|ounces?|g|grams?)\b/i);
   if (match) {
     const first = match[2].toLowerCase();
     if (first.startsWith("lb") || first.startsWith("pound")) {
@@ -77,7 +77,7 @@ function parseExpr(text) {
     }
   }
   // Range: "2-3 oz", "12 to 14 oz"
-  match = text.match(/^(\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)\s*(kg|kilograms?|g|grams?|oz|ounces?|lbs?|pounds?)\b/i);
+  match = text.match(/^((?:\d+(?:\.\d+)?|\.\d+))\s*(?:-|–|to)\s*((?:\d+(?:\.\d+)?|\.\d+))\s*(kg|kilograms?|g|grams?|oz|ounces?|lbs?|pounds?)\b/i);
   if (match) {
     const unit = canonicalUnit(match[3]);
     return {
@@ -87,7 +87,7 @@ function parseExpr(text) {
     };
   }
   // Single value
-  match = text.match(/^(\d+(?:\.\d+)?)\s*(kg|kilograms?|g|grams?|oz|ounces?|lbs?|pounds?)\b/i);
+  match = text.match(/^((?:\d+(?:\.\d+)?|\.\d+))\s*(kg|kilograms?|g|grams?|oz|ounces?|lbs?|pounds?)\b/i);
   if (match) {
     const unit = canonicalUnit(match[2]);
     return { grams: Number(match[1]) * UNIT_GRAMS[unit], text: match[0], unit };
@@ -100,7 +100,7 @@ function normalizeExpr(text) {
   const first = parseExpr(text);
   if (!first) return null;
   const rest = text.slice(first.text.length);
-  const alternate = rest.match(/^[\s(\[/|,–-]{0,4}(?:about\s+|approx\.?\s+)?(\d+(?:\.\d+)?)\s*(kg|kilograms?|g|grams?|oz|ounces?|lbs?|pounds?)\b/i);
+  const alternate = rest.match(/^[\s(\[/|,–-]{0,4}(?:about\s+|approx\.?\s+)?((?:\d+(?:\.\d+)?|\.\d+))\s*(kg|kilograms?|g|grams?|oz|ounces?|lbs?|pounds?)\b/i);
   if (!alternate) return first;
   const unit = canonicalUnit(alternate[2]);
   const grams = Number(alternate[1]) * UNIT_GRAMS[unit];
@@ -146,9 +146,11 @@ export function extractWeights(rawText) {
       continue;
     }
     const window = after.slice(0, 55);
-    const numberIndex = window.search(/\d/);
+    let numberIndex = window.search(/\d/);
     if (numberIndex < 0 || numberIndex > 34) continue;
-    const prefix = window.slice(0, numberIndex);
+    let prefix = window.slice(0, numberIndex);
+    if (/(?:^|[\s:(\[|])\.$/.test(prefix)) numberIndex -= 1;
+    prefix = window.slice(0, numberIndex);
     if (/[^a-z0-9\s:().,\-–~\/|]/i.test(prefix)) continue;
     if (PREFIX_DISQUALIFIER.test(prefix)) continue;
     const expr = normalizeExpr(window.slice(numberIndex));

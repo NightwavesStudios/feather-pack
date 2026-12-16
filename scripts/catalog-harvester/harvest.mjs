@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { decodeEntities, htmlToText, bestBodyWeight } from "./weights.mjs";
 import { CATEGORY_LIMITS, classifyByKeyword, activitiesFor } from "./classify.mjs";
+import { parseColourways, candidateColourBase, optionColours, colourKey } from "./colorways.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "../..");
@@ -230,7 +231,7 @@ function loadExistingCatalogue() {
 
 // --- Product selection ------------------------------------------------------
 
-const GLOBAL_SKIP_TITLE = /\b(sunscreen|sunblock|sun screen|lip balm|lip care|after bite|afterbite|insect repellent|insect repellant|mosquito repellent|permethrin|picaridin|hand sanitizer|sanitizer|toothpaste|mouthwash|dental floss|deodorant|body wipes|bathroom wipes|cleansing wipes|wilderness wipes|chalk(?!\s*bag)|fuel canister|fuel bottle|isobutane|butane canister|propane canister|white gas|alcohol fuel|fire starter|windproof matches|all-weather matches|refillable lighter|pocket torch)\b/i;
+const GLOBAL_SKIP_TITLE = /\b(sunscreen|sunblock|sun screen|lip balm|lip care|after bite|afterbite|after ivy|poison ivy|insect repellent|insect repellant|mosquito repellent|mosquito repeller|bug spray|tick spray|insect spray|mosquito spray|tick & insect|tick and insect|permethrin|picaridin|deet|natrapel|ben's|hand sanitizer|sanitizer|toothpaste|mouthwash|dental floss|deodorant|body wipes|bathroom wipes|cleansing wipes|wilderness wipes|wipes?|dishwashing|chalk(?!\s*(?:bag|pot|bucket))|fuel canister|fuel bottle|fuel cylinder|fuel tablets?|solid fuel|isobutane|butane canister|propane canister|white gas|alcohol fuel|fire starter|windproof matches|all-weather matches|refillable lighter|pocket torch|camping food|emergency food|food ration|herbs & spices|seasoning|gift ?cards?|e-?gift|skin wax|repair service|decal|matches|match kit|typhoon match|gauze)\b/i;
 
 function compileRegexList(list, sourceId, field) {
   return (list ?? []).map((pattern) => {
@@ -246,7 +247,12 @@ function normalizeTypeKey(type) {
   return cleanText(type).toLowerCase();
 }
 
-function categoryForProduct(source, type, title) {
+function categoryForProduct(source, type, title, titleRules = []) {
+  for (const rule of titleRules) {
+    if (!rule.pattern.test(title)) continue;
+    if (rule.category === "@skip") return { skip: "type" };
+    return { category: rule.category };
+  }
   const typeKey = normalizeTypeKey(type);
   const typeMap = source.typeCategories ?? null;
   let category = null;
@@ -292,8 +298,11 @@ function processProduct(product, source, ctx) {
   for (const pattern of ctx.skipTitle) {
     if (pattern.test(title)) return { skip: "titleRule" };
   }
+  if (ctx.requireTitle.length > 0 && !ctx.requireTitle.some((pattern) => pattern.test(title))) {
+    return { skip: "titleRule" };
+  }
 
-  const classified = categoryForProduct(source, type, title);
+  const classified = categoryForProduct(source, type, title, ctx.titleCategories);
   if (classified.skip) return { skip: classified.skip };
   const category = classified.category;
 
@@ -315,6 +324,16 @@ function processProduct(product, source, ctx) {
     grams = bodyWeight.grams;
     const quoted = bodyWeight.raw.length > 78 ? `${bodyWeight.raw.slice(0, 75)}...` : bodyWeight.raw;
     weightNote = `Product description states "${quoted}". Check the linked page for the exact size or set.`;
+    if (
+      /\b(?:weight|weighs?)\s*(?:per|each)\s+(?:stake|piece|item|peg|unit|pouch|bag|bar|towel|bottle|can)\b/i.test(bodyWeight.raw) &&
+      /\b(?:pack of|set of|\d+\s*(?:pack|pk))\b/i.test(title)
+    ) {
+      return { skip: "ambiguousWeight" };
+    }
+  }
+
+  if (Array.isArray(source.skipWeightValues) && source.skipWeightValues.includes(grams)) {
+    return { skip: "placeholderWeight", detail: `${category}:${grams}` };
   }
 
   const [minGrams, maxGrams] = CATEGORY_LIMITS[category];
@@ -346,10 +365,15 @@ function processProduct(product, source, ctx) {
   model = model.replace(new RegExp(`\\s+by\\s+${brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i"), "").trim();
   for (const pattern of ctx.stripModel) model = model.replace(pattern, "").trim();
   model = stripBrandPrefix(model, brand);
+  const brandSuffix = new RegExp(`\\s*[-–|]\\s*${brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "i");
+  const withoutBrandSuffix = model.replace(brandSuffix, "").trim();
+  if (withoutBrandSuffix.length >= 2) model = withoutBrandSuffix;
   if (model.length < 2) model = title;
 
   const name = `${brand} ${model}`;
   const key = `${normKey(brand)}|${normKey(model)}`;
+  const colourInfo = parseColourways(model);
+  const variantColours = optionColours(product);
 
   const idBase = `hv-${source.id}-${slugify(product.handle)}`;
   const id = ctx.nextId(idBase);
@@ -376,7 +400,129 @@ function processProduct(product, source, ctx) {
       },
     },
     key,
+    colourInfo,
+    titleColours: colourInfo.colors,
+    variantColours,
   };
+}
+
+// --- Colourway merge --------------------------------------------------------
+
+function appendColourNote(item, values) {
+  const labels = [];
+  const seen = new Set();
+  for (const value of values ?? []) {
+    const clean = cleanText(value);
+    if (!clean) continue;
+    const key = colourKey(clean);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    labels.push(clean);
+  }
+  if (labels.length === 0) return;
+  const label = labels.join(", ");
+  if (!/Colours:/i.test(item.weightNote)) item.weightNote = `${item.weightNote} Colours: ${label}.`;
+  item.specs = (item.specs ?? []).filter((spec) => spec.label !== "Colours");
+  item.specs.push({ label: "Colours", value: label });
+}
+
+/**
+ * Merge colourways of one base model into one item. Equal-weight groups are
+ * merged for all sources (existing catalogue rule). New sources also merge
+ * colourways with different listed weights and keep the trusted source entry.
+ */
+function mergeColourways(entries) {
+  const definiteBases = new Map();
+  for (const entry of entries) {
+    if (entry.titleColours.length === 0) continue;
+    const baseKey = `${normKey(entry.item.brand)}|${normKey(entry.colourInfo.base)}`;
+    if (!definiteBases.has(baseKey)) definiteBases.set(baseKey, entry.colourInfo.base);
+  }
+
+  const groups = new Map();
+  const grouped = new Set();
+  for (const entry of entries) {
+    let groupKey = null;
+    let base = null;
+    let colours = entry.titleColours.slice();
+    if (colours.length > 0) {
+      base = entry.colourInfo.base;
+      groupKey = `${normKey(entry.item.brand)}|${normKey(base)}`;
+    } else {
+      const exactKey = `${normKey(entry.item.brand)}|${normKey(entry.item.model)}`;
+      if (definiteBases.has(exactKey)) {
+        base = definiteBases.get(exactKey);
+        groupKey = exactKey;
+      } else {
+        const candidate = candidateColourBase(entry.item.model);
+        if (candidate) {
+          const candidateKey = `${normKey(entry.item.brand)}|${normKey(candidate.base)}`;
+          if (definiteBases.has(candidateKey)) {
+            base = definiteBases.get(candidateKey);
+            groupKey = candidateKey;
+            colours = candidate.colors;
+          }
+        }
+      }
+    }
+    if (!groupKey) continue;
+    grouped.add(entry);
+    if (!groups.has(groupKey)) groups.set(groupKey, { base, members: [] });
+    groups.get(groupKey).members.push({ entry, colours });
+  }
+
+  const mergedAway = new Set();
+  let mergedCount = 0;
+  for (const [, group] of groups) {
+    const { members } = group;
+    if (members.length < 2) {
+      const only = members[0].entry;
+      appendColourNote(only.item, only.variantColours);
+      continue;
+    }
+    const weights = new Set(members.map((member) => member.entry.item.grams));
+    const allEqualWeight = weights.size === 1;
+    const hasNewItem = members.some((member) => member.entry.newThisRound);
+    if (!allEqualWeight && !hasNewItem) {
+      for (const member of members) appendColourNote(member.entry.item, member.entry.variantColours);
+      continue;
+    }
+    const weightFrequency = new Map();
+    for (const member of members) {
+      const grams = member.entry.item.grams;
+      weightFrequency.set(grams, (weightFrequency.get(grams) ?? 0) + 1);
+    }
+    const ordered = [...members].sort((a, b) => {
+      const ea = a.entry;
+      const eb = b.entry;
+      if (ea.sourceOrder !== eb.sourceOrder) return ea.sourceOrder - eb.sourceOrder;
+      if (ea.weightMode !== eb.weightMode) return ea.weightMode === "body" ? -1 : 1;
+      const fa = weightFrequency.get(ea.item.grams) ?? 0;
+      const fb = weightFrequency.get(eb.item.grams) ?? 0;
+      if (fa !== fb) return fb - fa;
+      return ea.order - eb.order;
+    });
+    const rep = ordered[0].entry;
+    const colourLabels = [];
+    for (const member of ordered) {
+      if (member.colours.length > 0) colourLabels.push(member.colours.join(" / "));
+    }
+    if (colourLabels.length === 0) colourLabels.push(...rep.variantColours);
+    const baseModel = group.base || rep.colourInfo.base || rep.item.model;
+    rep.item.model = baseModel;
+    rep.item.name = `${rep.item.brand} ${baseModel}`;
+    appendColourNote(rep.item, colourLabels);
+    mergedCount += members.length - 1;
+    for (const member of members) if (member.entry !== rep) mergedAway.add(member.entry);
+  }
+
+  const results = [];
+  for (const entry of entries) {
+    if (mergedAway.has(entry)) continue;
+    if (!grouped.has(entry)) appendColourNote(entry.item, entry.variantColours);
+    results.push(entry);
+  }
+  return { results, mergedCount };
 }
 
 // --- Writers ----------------------------------------------------------------
@@ -431,10 +577,11 @@ async function main() {
   }
 
   const existing = loadExistingCatalogue();
-  const usedKeys = new Set(existing.map((item) => `${normKey(item.brand)}|${normKey(item.model)}`));
+  const existingKeySet = new Set(existing.map((item) => `${normKey(item.brand)}|${normKey(item.model)}`));
+  const usedKeys = new Set(existingKeySet);
   const usedIds = new Set(existing.map((item) => item.id));
   const existingCount = existing.length;
-  const existingKeys = usedKeys.size;
+  const existingKeys = existingKeySet.size;
 
   const ctx = {
     nextId(base) {
@@ -455,13 +602,17 @@ async function main() {
     sources: [],
     harvestedItems: 0,
     newCatalogueTotal: 0,
+    colourwaysMerged: 0,
     byCategory: {},
     skippedByReason: {},
   };
-  const outputEntries = [];
-  let totalHarvested = 0;
+  const allEntries = [];
+  const sourceReports = [];
+  const sourceReportById = new Map();
+  let orderCounter = 0;
 
-  for (const source of SOURCES) {
+  for (let sourceOrder = 0; sourceOrder < SOURCES.length; sourceOrder += 1) {
+    const source = SOURCES[sourceOrder];
     if (source.enabled === false) continue;
     const sourceReport = {
       id: source.id,
@@ -476,13 +627,14 @@ async function main() {
       robotsStatus: null,
       robotsAllowed: false,
     };
+    sourceReports.push(sourceReport);
+    sourceReportById.set(source.id, sourceReport);
 
     // Check robots.txt before fetching any product data.
     const robotsResult = await fetchWithRetry(`https://${source.domain}/robots.txt`, false);
     sourceReport.robotsStatus = robotsResult.status;
     if (!robotsResult.ok) {
       sourceReport.error = `robots.txt unavailable (${robotsResult.error ?? robotsResult.status})`;
-      report.sources.push(sourceReport);
       console.log(`SKIP ${source.id}: robots.txt not readable`);
       continue;
     }
@@ -490,7 +642,6 @@ async function main() {
     sourceReport.robotsAllowed = allowed;
     if (!allowed) {
       sourceReport.error = "robots.txt disallows /products.json";
-      report.sources.push(sourceReport);
       console.log(`SKIP ${source.id}: robots.txt disallows /products.json`);
       continue;
     }
@@ -502,7 +653,6 @@ async function main() {
       sourceReport.fromCache = feed.cached;
     } catch (error) {
       sourceReport.error = String(error);
-      report.sources.push(sourceReport);
       console.log(`ERROR ${source.id}: ${error}`);
       continue;
     }
@@ -510,8 +660,15 @@ async function main() {
 
     const skipTitle = compileRegexList(source.skipTitle, source.id, "skipTitle");
     const stripModel = compileRegexList(source.stripModel, source.id, "stripModel");
-    const localCtx = { ...ctx, skipTitle, stripModel };
-    const kept = [];
+    const requireTitle = compileRegexList(source.requireTitle, source.id, "requireTitle");
+    const titleCategories = (source.titleCategories ?? []).map((rule) => {
+      try {
+        return { pattern: new RegExp(rule.pattern, "i"), category: rule.category };
+      } catch (error) {
+        throw new Error(`Bad regex in titleCategories for source ${source.id}: ${rule.pattern}`);
+      }
+    });
+    const localCtx = { ...ctx, skipTitle, stripModel, requireTitle, titleCategories };
     for (const product of products) {
       let result;
       try {
@@ -524,32 +681,61 @@ async function main() {
         report.skippedByReason[result.skip] = (report.skippedByReason[result.skip] ?? 0) + 1;
         continue;
       }
+      if (result.colourInfo.colors.length > 0) {
+        const baseKey = `${normKey(result.item.brand)}|${normKey(result.colourInfo.base)}`;
+        if (existingKeySet.has(baseKey)) {
+          sourceReport.skipped.duplicate = (sourceReport.skipped.duplicate ?? 0) + 1;
+          report.skippedByReason.duplicate = (report.skippedByReason.duplicate ?? 0) + 1;
+          continue;
+        }
+      }
       if (usedKeys.has(result.key)) {
         sourceReport.skipped.duplicate = (sourceReport.skipped.duplicate ?? 0) + 1;
         report.skippedByReason.duplicate = (report.skippedByReason.duplicate ?? 0) + 1;
         continue;
       }
       usedKeys.add(result.key);
-      kept.push(result.item);
+      result.sourceId = source.id;
+      result.sourceOrder = sourceOrder;
+      result.newThisRound = source.newThisRound === true;
+      result.weightMode = source.weightMode;
+      result.order = orderCounter++;
+      allEntries.push(result);
     }
+    await sleep(REQUEST_DELAY_MS);
+  }
 
+  const { results: finalEntries, mergedCount } = mergeColourways(allEntries);
+  report.colourwaysMerged = mergedCount;
+
+  const finalBySource = new Map();
+  for (const entry of finalEntries) {
+    if (!finalBySource.has(entry.sourceId)) finalBySource.set(entry.sourceId, []);
+    finalBySource.get(entry.sourceId).push(entry.item);
+  }
+
+  const outputEntries = [];
+  let totalHarvested = 0;
+  for (const source of SOURCES) {
+    if (source.enabled === false) continue;
+    const sourceReport = sourceReportById.get(source.id);
+    if (!sourceReport) continue;
+    const kept = finalBySource.get(source.id) ?? [];
     kept.sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name) || a.grams - b.grams);
-    kept.forEach((item) => {
+    for (const item of kept) {
       report.byCategory[item.category] = (report.byCategory[item.category] ?? 0) + 1;
-    });
+    }
     sourceReport.kept = kept.length;
-    report.sources.push(sourceReport);
     totalHarvested += kept.length;
-
     if (kept.length > 0) {
-      const entry = writeSourceFile(source, kept, allowed, checkedAt);
+      const entry = writeSourceFile(source, kept, sourceReport.robotsAllowed, checkedAt);
       outputEntries.push(entry);
     }
     console.log(
-      `${source.id.padEnd(22)} seen=${String(products.length).padStart(4)} kept=${String(kept.length).padStart(4)} skipped=${JSON.stringify(sourceReport.skipped)}`,
+      `${source.id.padEnd(22)} seen=${String(sourceReport.productsSeen).padStart(4)} kept=${String(kept.length).padStart(4)} skipped=${JSON.stringify(sourceReport.skipped)}`,
     );
-    await sleep(REQUEST_DELAY_MS);
   }
+  report.sources = sourceReports;
 
   writeIndexFile(outputEntries);
   report.harvestedItems = totalHarvested;

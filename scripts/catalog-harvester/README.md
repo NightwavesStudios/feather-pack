@@ -27,18 +27,18 @@ records the result of each run in `report.json`.
   (`termsUrl`), a `termsNote` with the `robots.txt` check date, the weight mode,
   category mapping, and skip rules.
 - A source is used only when its `robots.txt` allows `/products.json` for
-  `User-agent: *`. All 41 enabled sources returned `HTTP 200` and allowed the
-  feed when checked on 2026-12-16. The run report stores `robotsStatus` and
-  `robotsAllowed` for each source.
+  `User-agent: *`. All 73 enabled sources allowed the feed when checked on
+  2026-12-16. The run report stores `robotsStatus` and `robotsAllowed` for each
+  source.
 - Product data stays on the linked product page and store terms apply. The
   catalogue stores only name, brand, model, category, activity tags, listed
   weight, a short weight note, a type label, and the product URL.
 - Sources checked but not added were rejected because weights looked like
-  shipping weights or were missing (for example Trango, Alpkit, Keen, Xero,
-  Bedrock, Metolius, Fenix, Grayl, LifeStraw, Casstrom, Cedaero, Klean Kanteen,
-  Silva, Outdoor Research, Montane, Kammok, Luna, Cascade Designs, Eagle Creek,
-  Peak Design, Duckworth, Smartwool) or because the feed was rate limited
-  (Brunton returned HTTP 429).
+  shipping weights or were missing (for example Trango, Alpkit, Keen, Grayl,
+  Casstrom, Cedaero, Klean Kanteen, Kammok, Luna, Cascade Designs, Eagle Creek,
+  Peak Design, Duckworth, Smartwool, SolGear, and Fenix Lighting). Brunton
+  returned HTTP 429 in the previous round; its feed worked this round and is
+  included. No source in `sources.json` blocked the harvester this round.
 
 ## Weight modes
 
@@ -55,11 +55,20 @@ items can change the number on the product page. Every harvested item has a
 ## Filters and category rules
 
 - Skips consumables by title: sunscreen, lip care, insect repellent, sanitizer,
-  toothpaste, wipes, chalk (but not chalk bags), fuel canisters, gas, lighters,
-  and similar. Bundles are skipped. Each source can add its own `skipTitle`
-  regexes and `stripModel` rules.
-- Products must map through `sources.json` `typeCategories` or the keyword rules
-  in `classify.mjs`, and the weight must fit `CATEGORY_LIMITS`.
+  toothpaste, wipes, chalk (but not chalk bags, pots, or buckets), fuel, gas,
+  lighters, matches, gauze, and similar. Bundles are skipped. Each source can add
+  its own `skipTitle` regexes, `requireTitle` regexes, `titleCategories` rules,
+  `stripModel` rules, `skipWeightValues` placeholder values, and `minGrams`
+  floor.
+- Products must map through `sources.json` `titleCategories` or
+  `typeCategories`, or through the keyword rules in `classify.mjs`, and the
+  weight must fit `CATEGORY_LIMITS`. Listings whose weight is stated per piece
+  while the title sells a pack are skipped as ambiguous weights.
+- Colourways of one model merge into one base model. The entry from the trusted
+  source wins the weight, and all known colours go in the `Colours`
+  specification and weight note. Sources marked `newThisRound` merge colourways
+  even when listed weights differ; earlier sources merge colourways only when
+  the listed weights are equal.
 - Dedupe key is normalised `brand|model` (lowercase, accents and punctuation
   removed, `&` becomes `and`). Existing catalogue items win. Sources run in the
   order listed in `sources.json`, with brand-direct stores before the Garage
@@ -82,22 +91,22 @@ items can change the number on the product page. Every harvested item has a
 
 | Source | Domain | Weight mode | Items kept | Terms |
 | --- | --- | --- | ---: | --- |
-| Zpacks | zpacks.com | variant | 241 | [Terms](https://zpacks.com/policies/terms-of-service) |
+| Zpacks | zpacks.com | variant | 244 | [Terms](https://zpacks.com/policies/terms-of-service) |
 | Hyperlite Mountain Gear | hyperlitemountaingear.com | variant | 84 | [Terms](https://hyperlitemountaingear.com/policies/terms-of-service) |
-| Big Agnes | bigagnes.com | variant | 136 | [Terms](https://bigagnes.com/policies/terms-of-service) |
+| Big Agnes | bigagnes.com | variant | 125 | [Terms](https://bigagnes.com/policies/terms-of-service) |
 | Sea to Summit | seatosummit.com | body | 29 | [Terms](https://seatosummit.com/policies/terms-of-service) |
 | Durston | durstongear.com | body | 7 | [Terms](https://durstongear.com/policies/terms-of-service) |
-| Gossamer Gear | gossamergear.com | body | 11 | [Terms](https://gossamergear.com/policies/terms-of-service) |
+| Gossamer Gear | gossamergear.com | body | 10 | [Terms](https://gossamergear.com/policies/terms-of-service) |
 | Katabatic Gear | katabaticgear.com | variant | 29 | [Terms](https://katabaticgear.com/policies/terms-of-service) |
-| TOAKS | toaksoutdoor.com | body | 85 | [Terms](https://toaksoutdoor.com/policies/terms-of-service) |
-| Six Moon Designs | sixmoondesigns.com | body | 31 | [Terms](https://sixmoondesigns.com/policies/terms-of-service) |
+| TOAKS | toaksoutdoor.com | body | 84 | [Terms](https://toaksoutdoor.com/policies/terms-of-service) |
+| Six Moon Designs | sixmoondesigns.com | body | 33 | [Terms](https://sixmoondesigns.com/policies/terms-of-service) |
 | Outdoor Vitals | outdoorvitals.com | body | 91 | [Terms](https://outdoorvitals.com/policies/terms-of-service) |
 | HydraPak | hydrapak.com | variant | 65 | [Terms](https://hydrapak.com/policies/terms-of-service) |
-| DMM | dmmwales.com | variant | 173 | [Terms](https://dmmwales.com/policies/terms-of-service) |
-| Benchmade | benchmade.com | variant | 243 | [Terms](https://benchmade.com/policies/terms-of-service) |
+| DMM | dmmwales.com | variant | 174 | [Terms](https://dmmwales.com/policies/terms-of-service) |
+| Benchmade | benchmade.com | variant | 227 | [Terms](https://benchmade.com/policies/terms-of-service) |
 | Leatherman | leatherman.com | variant | 46 | [Terms](https://leatherman.com/policies/terms-of-service) |
 | Morakniv | morakniv.se | variant | 133 | [Terms](https://morakniv.se/policies/terms-of-service) |
-| GSI Outdoors | gsioutdoors.com | variant | 283 | [Terms](https://gsioutdoors.com/policies/terms-of-service) |
+| GSI Outdoors | gsioutdoors.com | variant | 282 | [Terms](https://gsioutdoors.com/policies/terms-of-service) |
 | Decathlon | decathlon.com | variant | 493 | [Terms](https://decathlon.com/policies/terms-of-service) |
 | Cotopaxi | cotopaxi.com | body | 62 | [Terms](https://cotopaxi.com/policies/terms-of-service) |
 | Darn Tough | darntough.com | variant | 290 | [Terms](https://darntough.com/policies/terms-of-service) |
@@ -113,15 +122,47 @@ items can change the number on the product page. Every harvested item has a
 | Rumpl | rumpl.com | variant | 23 | [Terms](https://rumpl.com/policies/terms-of-service) |
 | Shamma Sandals | shammasandals.com | variant | 13 | [Terms](https://shammasandals.com/policies/terms-of-service) |
 | Vapur | vapur.us | variant | 9 | [Terms](https://vapur.us/policies/terms-of-service) |
-| Atom Packs | atompacks.co.uk | body | 19 | [Terms](https://atompacks.co.uk/policies/terms-of-service) |
+| Atom Packs | atompacks.co.uk | body | 15 | [Terms](https://atompacks.co.uk/policies/terms-of-service) |
 | Pa'lante Packs | palantepacks.com | body | 17 | [Terms](https://palantepacks.com/policies/terms-of-service) |
-| Nashville Pack | nashvillepack.com | body | 12 | [Terms](https://nashvillepack.com/policies/terms-of-service) |
+| Nashville Pack | nashvillepack.com | body | 13 | [Terms](https://nashvillepack.com/policies/terms-of-service) |
 | Restrap | restrap.com | body | 58 | [Terms](https://restrap.com/policies/terms-of-service) |
-| Wolf Tooth | wolftoothcomponents.com | body | 109 | [Terms](https://wolftoothcomponents.com/policies/terms-of-service) |
+| Wolf Tooth | wolftoothcomponents.com | body | 108 | [Terms](https://wolftoothcomponents.com/policies/terms-of-service) |
 | OneUp Components | oneupcomponents.com | body | 8 | [Terms](https://oneupcomponents.com/policies/terms-of-service) |
 | Rogue Panda | roguepanda.com | variant | 44 | [Terms](https://roguepanda.com/policies/terms-of-service) |
-| Hilltop Packs | hilltoppacks.com | body | 109 | [Terms](https://hilltoppacks.com/policies/terms-of-service) |
+| Hilltop Packs | hilltoppacks.com | body | 91 | [Terms](https://hilltoppacks.com/policies/terms-of-service) |
 | Chicken Tramper Gear | chickentrampergear.com | body | 9 | [Terms](https://chickentrampergear.com/policies/terms-of-service) |
-| Garage Grown Gear | garagegrowngear.com | body | 708 | [Terms](https://garagegrowngear.com/policies/terms-of-service) |
+| Garage Grown Gear | garagegrowngear.com | body | 710 | [Terms](https://garagegrowngear.com/policies/terms-of-service) |
+| Brunton | brunton.com | variant | 64 | [Terms](https://brunton.com/policies/terms-of-service) |
+| Sun Company | suncompany.com | variant | 58 | [Terms](https://suncompany.com/policies/terms-of-service) |
+| Cammenga | cammenga.com | variant | 4 | [Terms](https://cammenga.com/policies/terms-of-service) |
+| Adventure Medical Kits | adventuremedicalkits.com | variant | 48 | [Terms](https://adventuremedicalkits.com/policies/terms-of-service) |
+| MyMedic | mymedic.com | variant | 38 | [Terms](https://mymedic.com/policies/terms-of-service) |
+| Coghlan's | coghlans.com | variant | 216 | [Terms](https://coghlans.com/policies/terms-of-service) |
+| Nitecore Store | nitecorestore.com | body | 107 | [Terms](https://nitecorestore.com/policies/terms-of-service) |
+| LifeStraw | lifestraw.com | variant | 52 | [Terms](https://lifestraw.com/policies/terms-of-service) |
+| Hiplok | hiplok.com | variant | 61 | [Terms](https://hiplok.com/policies/terms-of-service) |
+| Outdoor Research | outdoorresearch.com | variant | 223 | [Terms](https://outdoorresearch.com/policies/terms-of-service) |
+| Montane | montane.com | variant | 374 | [Terms](https://montane.com/policies/terms-of-service) |
+| Xero Shoes | xeroshoes.com | variant | 113 | [Terms](https://xeroshoes.com/policies/terms-of-service) |
+| Bedrock Sandals | bedrocksandals.com | variant | 11 | [Terms](https://bedrocksandals.com/policies/terms-of-service) |
+| Metolius | metoliusclimbing.com | variant | 155 | [Terms](https://metoliusclimbing.com/policies/terms-of-service) |
+| Grivel | grivel.com | variant | 155 | [Terms](https://grivel.com/policies/terms-of-service) |
+| Blue Ice | blueice.com | variant | 131 | [Terms](https://blueice.com/policies/terms-of-service) |
+| Klymit | klymit.com | variant | 28 | [Terms](https://klymit.com/policies/terms-of-service) |
+| Grand Trunk | grandtrunk.com | body | 38 | [Terms](https://grandtrunk.com/policies/terms-of-service) |
+| ENO | eaglesnestoutfittersinc.com | variant | 52 | [Terms](https://eaglesnestoutfittersinc.com/policies/terms-of-service) |
+| Campingmoon | campingmoon.com | variant | 264 | [Terms](https://campingmoon.com/policies/terms-of-service) |
+| GORUCK | goruck.com | variant | 168 | [Terms](https://goruck.com/policies/terms-of-service) |
+| Hazard 4 | hazard4.com | variant | 112 | [Terms](https://hazard4.com/policies/terms-of-service) |
+| BioLite | bioliteenergy.com | variant | 35 | [Terms](https://bioliteenergy.com/policies/terms-of-service) |
+| LuminAID | luminaid.com | variant | 27 | [Terms](https://luminaid.com/policies/terms-of-service) |
+| Silva | silva.se | variant | 179 | [Terms](https://silva.se/policies/terms-of-service) |
+| Black Diamond | blackdiamondequipment.com | variant | 872 | [Terms](https://blackdiamondequipment.com/policies/terms-of-service) |
+| LightHeart Gear | lightheartgear.com | variant | 43 | [Terms](https://lightheartgear.com/policies/terms-of-service) |
+| Gear Aid | gearaid.com | variant | 17 | [Terms](https://gearaid.com/policies/terms-of-service) |
+| First Aid Only | firstaidonly.com | variant | 276 | [Terms](https://firstaidonly.com/policies/terms-of-service) |
+| Wildbounds | wildbounds.com | body | 1126 | [Terms](https://wildbounds.com/policies/terms-of-service) |
+| Campmor | campmor.com | body | 1301 | [Terms](https://www.campmor.com/policies/terms-of-service) |
+| Stanley | stanley1913.com | variant | 166 | [Terms](https://stanley1913.com/policies/terms-of-service) |
 
-Totals: 41 sources, 4,664 items. The full feed, robots check date, and skip rules for each source are in `sources.json`. Exact run counts are in `report.json`.
+Totals: 73 sources, 11,134 items. The full feed, robots check date, and skip rules for each source are in `sources.json`. Exact run counts are in `report.json`.

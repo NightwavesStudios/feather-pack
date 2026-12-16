@@ -249,13 +249,13 @@ The selected weight unit is saved in the library. Weights are always stored in g
 
 ## Gear catalogue
 
-The catalogue contains 8,270 source-linked presets:
+The catalogue contains 14,740 source-linked presets:
 
 - 1,189 from [HikeLoad's public gear weight database](https://hikeload.com/gear/database).
 - 2,007 from [HikeLab's public gear database](https://hikelab.io/en/categories).
 - 270 curated items from brand catalogues covering water carry, pack covers, camp comfort, radios, hygiene, climbing, avalanche safety, mountaineering, caving, and water treatment.
 - 140 climbing presets sourced from REI product pages. This is a starter set for REI's climbing assortment, not every product REI sells. It covers harnesses, helmets, chalk and chalk bags, crash pads, carabiners, quickdraws, belay and rappel devices, pulleys, ascenders, ropes, cams, nuts, slings, ice and snow anchors, climbing and approach shoes, crag and alpine packs, ice axes, crampons, and avalanche rescue gear. Brands include Black Diamond, Petzl, La Sportiva, Edelrid, Mammut, Metolius, CAMP, Scarpa, Evolv, Tenaya, Butora, Ocun, Five Ten, Wild Country, DMM, Trango, Sterling, Beal, BlueWater, Blue Ice, Grivel, Ortovox, and Backcountry Access. Weights come from REI Technical Specs (or grams per meter for ropes) and can vary by size or package.
-- 4,664 harvested presets from 41 public brand and shop product feeds (Shopify `/products.json`), collected by `scripts/catalog-harvester/harvest.mjs` on 2026-12-16. Each source, its terms page, `robots.txt` check, and weight policy is recorded in `scripts/catalog-harvester/sources.json`. The harvest added Clothing 1,453, Kitchen 566, Tools 475, Accessories 417, Packs 372, Shelter 229, Sleep 184, Bike Gear 181, Climbing 174, Electronics 163, Water 147, Footwear 108, Lighting 48, Repair 41, Hygiene 38, Trekking 22, Bikes 14, Mountaineering 12, First Aid 11, Safety 6, and Navigation 3. Every harvested item has a real source link and a listed weight in grams; perishables such as chalk, fuel, gas, food, and sunscreen are skipped, and brand + model duplicates are removed against the whole catalogue.
+- 11,134 harvested presets from 73 public brand and shop product feeds (Shopify `/products.json`), collected by `scripts/catalog-harvester/harvest.mjs` on 2026-12-16. Each source, its terms page, `robots.txt` check, and weight policy is recorded in `scripts/catalog-harvester/sources.json`. This round added 32 feeds and 6,514 items: Clothing 1,484, Packs 788, Accessories 671, Kitchen 522, Footwear 439, Climbing 358, First Aid 350, Shelter 304, Lighting 291, Mountaineering 235, Sleep 222, Water 198, Navigation 143, Trekking 125, Repair 104, Tools 84, Bike Gear 68, Electronics 59, Safety 41, and Hygiene 28. The full harvested catalogue by category is Clothing 2,941, Packs 1,156, Kitchen 1,087, Accessories 1,072, Footwear 547, Tools 544, Climbing 530, Shelter 528, Sleep 401, First Aid 361, Water 345, Lighting 339, Bike Gear 248, Mountaineering 247, Electronics 222, Trekking 147, Navigation 146, Repair 145, Hygiene 66, Safety 48, and Bikes 14. Every harvested item has a real source link and a listed weight in grams; perishables such as chalk, fuel, gas, food, and sunscreen are skipped, and brand + model duplicates are removed against the whole catalogue. Colourways of one model merge into one base model, with the trusted weight kept and the colours listed in the weight note and `Colours` specification.
 
 Each preset has a name, brand, model, category, weight, activity tags, searchable specifications, and a direct source link. The catalogue search index includes name, brand, model, category, activity labels, and specifications.
 
@@ -380,6 +380,7 @@ scripts/
     harvest.mjs            Rebuild harvested presets from sources.json
     weights.mjs            Weight parsing helpers
     classify.mjs           Keyword category rules and limits
+    colorways.mjs          Colourway parsing and merge helpers
     sources.json           Source registry: feeds, terms, robots checks, weight policy
     validate.mjs           Catalogue, dedupe, source, template, and README checks
     README.md              How the harvester works and how to add a source
