@@ -4,6 +4,9 @@ import { HIKELAB_PACKS_KITCHEN_WATER_ITEMS } from "./hikelab-packs-kitchen-water
 import { HIKELAB_SHELTER_ITEMS } from "./hikelab-shelter";
 import { HIKELAB_SLEEP_ITEMS } from "./hikelab-sleep";
 import { CURATED_CLIMBING_MOUNTAINEERING_ITEMS } from "./curated-climbing-mountaineering";
+import { CURATED_EVERYDAY_CARRY_SLEEP_SHELTER_ITEMS } from "./curated-everyday-carry-sleep-shelter";
+import { CURATED_EVERYDAY_CLIMBING_CLOTHING_ITEMS } from "./curated-everyday-climbing-clothing";
+import { CURATED_EVERYDAY_KITCHEN_COMFORT_ESSENTIALS_ITEMS } from "./curated-everyday-kitchen-comfort-essentials";
 import { CURATED_WATER_PACKS_COMFORT_ITEMS } from "./curated-water-packs-comfort";
 import { HIKELOAD_ITEMS } from "./hikeload";
 import { REI_CLIMBING_ALPINE_PACKS_ITEMS } from "./rei-climbing-alpine-packs";
@@ -24,6 +27,9 @@ const CATALOG: CatalogItem[] = [
   ...HIKELAB_CARE_TOOLS_STORAGE_ITEMS,
   ...CURATED_WATER_PACKS_COMFORT_ITEMS,
   ...CURATED_CLIMBING_MOUNTAINEERING_ITEMS,
+  ...CURATED_EVERYDAY_CARRY_SLEEP_SHELTER_ITEMS,
+  ...CURATED_EVERYDAY_CLIMBING_CLOTHING_ITEMS,
+  ...CURATED_EVERYDAY_KITCHEN_COMFORT_ESSENTIALS_ITEMS,
   ...REI_CLIMBING_SOFTGOODS_ITEMS,
   ...REI_CLIMBING_HARDWARE_ITEMS,
   ...REI_CLIMBING_ROPES_PROTECTION_ITEMS,
