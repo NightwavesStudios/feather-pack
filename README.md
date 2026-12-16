@@ -54,7 +54,7 @@ Templates belong to one system, but a component inside a template can use anothe
 
 Readiness comes from the products assigned to required components:
 
-- Optional components never lower completion and do not count toward estimated required weight.
+- Optional components never lower completion. Their assigned products count toward the configuration's estimated weight.
 - Each required component fills its quantity from its assigned products in this order: Owned, Replace, Need, Want.
 - Owned units count as covered. Replace units count as still needed and "to replace". Need and Want units count as "to get". Required units with no product assigned count as "unassigned" and still needed.
 - Product ownership status belongs to the product in My Gear. Assigning it or checking readiness never changes it.

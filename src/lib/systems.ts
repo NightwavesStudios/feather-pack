@@ -193,6 +193,9 @@ export function readinessFor(
     const summary = requirementSummary(requirement, gearById);
     if (requirement.optional) {
       optionalUnits += summary.qty;
+      ownedWeight += summary.ownedWeight;
+      missingWeight += summary.missingWeight;
+      estimatedWeight += summary.estimatedWeight;
       continue;
     }
     requiredUnits += summary.qty;
