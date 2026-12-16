@@ -81,6 +81,8 @@ export interface Configuration {
   systemId: string;
   name: string;
   createdAt: number;
+  /** Set when the configuration came from a template; used to show Used and Update. */
+  templateId?: string;
 }
 
 /**

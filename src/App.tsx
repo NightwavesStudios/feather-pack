@@ -25,6 +25,7 @@ import {
   deleteSystemFromLibrary,
   duplicateConfigurationInLibrary,
   gearUsageMap,
+  updateConfigurationFromTemplate,
   updateGearInLibrary,
   updateRequirementInLibrary,
   uniqueConfigurationName,
@@ -317,6 +318,22 @@ export default function App() {
     );
   };
 
+  const handleUpdateTemplate = (template: SystemTemplate) => {
+    const result = updateConfigurationFromTemplate(library, template);
+    if (!result) return;
+    const configuration = library.configurations.find((entry) => entry.id === result.configurationId);
+    setLibrary(result.library);
+    if (result.addedRequirements === 0) {
+      notify(`${template.name} is already up to date`);
+      return;
+    }
+    notify(
+      `Added ${result.addedRequirements} new ${
+        result.addedRequirements === 1 ? "component" : "components"
+      } to ${configuration?.name ?? template.name}`,
+    );
+  };
+
   const setUnit = (unit: Unit) => setLibrary((current) => ({ ...current, unit }));
 
   const setTheme = (theme: ThemePreference) =>
@@ -339,7 +356,7 @@ export default function App() {
   let content;
   if (route.view === "systems") {
     content = (
-      <SystemsView library={library} onCreateSystem={createSystem} onQuickAddConfig={addConfiguration} />
+      <SystemsView library={library} onCreateSystem={createSystem} onApplyTemplate={handleApplyTemplate} />
     );
   } else if (route.view === "system") {
     const system = library.systems.find((entry) => entry.id === route.systemId);
@@ -352,6 +369,7 @@ export default function App() {
         onRenameSystem={(name) => renameSystem(system.id, name)}
         onRequestDeleteSystem={() => requestDeleteSystem(system)}
         onCreateConfig={(name) => addConfiguration(system.id, name)}
+        onApplyTemplate={handleApplyTemplate}
       />
     ) : (
       <NotFound />
@@ -391,7 +409,13 @@ export default function App() {
       />
     );
   } else if (route.view === "templates") {
-    content = <TemplatesView onApplyTemplate={handleApplyTemplate} />;
+    content = (
+      <TemplatesView
+        library={library}
+        onApplyTemplate={handleApplyTemplate}
+        onUpdateTemplate={handleUpdateTemplate}
+      />
+    );
   } else {
     content = (
       <SettingsView

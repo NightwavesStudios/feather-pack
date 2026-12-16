@@ -1,4 +1,5 @@
 import type { GearSpec } from "../types";
+import { SYSTEM_SEEDS, seedForSystemId, seedSystemId } from "./systems";
 
 export interface TemplateComponent {
   /** Generic functional role, such as "Pillow" or "Shelter". */
@@ -29,7 +30,7 @@ export interface SystemTemplate {
   components: TemplateComponent[];
 }
 
-export const TEMPLATES: SystemTemplate[] = [
+const ALL_TEMPLATES: SystemTemplate[] = [
   {
     id: "sleep-3-season",
     name: "3-season backpacking sleep system",
@@ -1188,15 +1189,57 @@ export const TEMPLATES: SystemTemplate[] = [
       { name: "Crevasse rescue kit", category: "Climbing", qty: 1, description: "Pulley, carabiners, ice screw and slings for hauling systems." },
       { name: "Ice screws", category: "Climbing", qty: 1, description: "Anchors for snow, ice and crevasse rescue." },
       { name: "Climbing helmet", category: "Climbing", qty: 1, description: "Protects your head from ice and rock." },
-      { name: "Avalanche beacon, probe and shovel", category: "Safety & Repair", qty: 1, description: "Rescue gear for avalanche terrain.", note: "Carry it on your body and practice with it." },
+      { name: "Avalanche beacon", category: "Safety & Repair", qty: 1, description: "Transceiver for finding buried partners.", specs: [{ label: "Frequency", value: "457 kHz" }], note: "Wear it on your body and practice with it." },
+      { name: "Avalanche probe", category: "Safety & Repair", qty: 1, description: "Finds the buried person after the beacon search." },
+      { name: "Avalanche shovel", category: "Safety & Repair", qty: 1, description: "Metal shovel for digging and snowpack tests." },
     ],
   },
 ];
 
+/**
+ * Templates that were retired to keep systems focused on multi-part jobs.
+ * Keep their definitions in ALL_TEMPLATES so old version 3 backups still map
+ * their placeholder products to real components during migration.
+ */
+const RETIRED_TEMPLATE_IDS = new Set([
+  "sleep-summer",
+  "shelter-ultralight",
+  "hydration-bladder",
+  "comfort-camp",
+  "comfort-personal-care",
+  "comfort-ultralight",
+  "packs-daypack",
+  "packs-multiday",
+  "packs-ultralight",
+  "packs-crag",
+  "footwear-trail-runners",
+  "footwear-hiking-boots",
+  "footwear-mountaineering",
+  "footwear-camp-shoes",
+]);
+
+/** Active templates shown in the app. */
+export const TEMPLATES: SystemTemplate[] = ALL_TEMPLATES.filter(
+  (template) => !RETIRED_TEMPLATE_IDS.has(template.id),
+);
+
+/** Active templates that belong to a system (standard id or system name). */
+export function templatesForSystem(systemId: string, systemName?: string): SystemTemplate[] {
+  const seed =
+    seedForSystemId(systemId) ??
+    SYSTEM_SEEDS.find(
+      (entry) =>
+        seedSystemId(entry.id) === systemId ||
+        (systemName !== undefined && entry.name.toLowerCase() === systemName.trim().toLowerCase()),
+    );
+  if (!seed) return [];
+  return TEMPLATES.filter((template) => template.systemId === seed.id);
+}
+
 const LEGACY_COMPONENTS = new Map<string, TemplateComponent>();
 const LEGACY_NAMES = new Set<string>();
 
-for (const template of TEMPLATES) {
+for (const template of ALL_TEMPLATES) {
   for (const component of template.components) {
     for (const legacyName of component.legacyNames ?? []) {
       const key = legacyName.trim().toLowerCase();

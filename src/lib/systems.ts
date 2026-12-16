@@ -1,5 +1,5 @@
 import { STANDARD_CATEGORIES, SYSTEM_SEEDS, seedSystemId } from "../data/systems";
-import type { SystemTemplate } from "../data/templates";
+import type { SystemTemplate, TemplateComponent } from "../data/templates";
 import type {
   Configuration,
   Gear,
@@ -421,6 +421,50 @@ export function templateCounts(template: SystemTemplate): {
   return { total: template.components.length, required: template.components.length - optional, optional };
 }
 
+function templateRequirementDraft(component: TemplateComponent): RequirementDraft {
+  return {
+    name: component.name,
+    ...(component.description ? { description: component.description } : {}),
+    category: component.category,
+    optional: Boolean(component.optional),
+    qty: clampQuantity(component.qty),
+    ...(component.note ? { note: component.note } : {}),
+    ...(component.specs && component.specs.length > 0
+      ? { specs: component.specs.map((spec) => ({ ...spec })) }
+      : {}),
+    productIds: [],
+  };
+}
+
+function componentNameKey(name: string): string {
+  return name.trim().toLowerCase();
+}
+
+export interface TemplateUsage {
+  configuration: Configuration;
+  /** Template components that the linked configuration does not have yet. */
+  missingComponents: TemplateComponent[];
+}
+
+/** Returns the configuration made from a template and any slots it is missing. */
+export function templateUsageFor(library: Library, template: SystemTemplate): TemplateUsage | null {
+  const configuration = library.configurations.find((config) => config.templateId === template.id);
+  if (!configuration) return null;
+  const existing = new Set(
+    library.requirements
+      .filter((requirement) => requirement.configurationId === configuration.id)
+      .map((requirement) => componentNameKey(requirement.name)),
+  );
+  const seen = new Set<string>();
+  const missingComponents = template.components.filter((component) => {
+    const key = componentNameKey(component.name);
+    if (existing.has(key) || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return { configuration, missingComponents };
+}
+
 interface AppliedTemplate {
   library: Library;
   systemId: string;
@@ -460,20 +504,10 @@ export function applyTemplate(
     newConfigurationId,
   );
   configuration.createdAt = now;
+  configuration.templateId = template.id;
 
   const requirements = template.components.map((component) =>
-    makeRequirement(configuration.id, {
-      name: component.name,
-      ...(component.description ? { description: component.description } : {}),
-      category: component.category,
-      optional: Boolean(component.optional),
-      qty: clampQuantity(component.qty),
-      ...(component.note ? { note: component.note } : {}),
-      ...(component.specs && component.specs.length > 0
-        ? { specs: component.specs.map((spec) => ({ ...spec })) }
-        : {}),
-      productIds: [],
-    }),
+    makeRequirement(configuration.id, templateRequirementDraft(component)),
   );
 
   return {
@@ -485,6 +519,39 @@ export function applyTemplate(
     },
     systemId: targetSystem.id,
     configurationId: configuration.id,
+    addedRequirements: requirements.length,
+  };
+}
+
+interface UpdatedTemplate {
+  library: Library;
+  configurationId: string;
+  addedRequirements: number;
+}
+
+/**
+ * Adds only the template components missing from its linked configuration.
+ * Existing components, edits, quantities, and product assignments stay as-is.
+ */
+export function updateConfigurationFromTemplate(
+  library: Library,
+  template: SystemTemplate,
+): UpdatedTemplate | null {
+  const usage = templateUsageFor(library, template);
+  if (!usage) return null;
+  const configurationId = usage.configuration.id;
+  if (usage.missingComponents.length === 0) {
+    return { library, configurationId, addedRequirements: 0 };
+  }
+  const requirements = usage.missingComponents.map((component) =>
+    makeRequirement(configurationId, templateRequirementDraft(component)),
+  );
+  return {
+    library: {
+      ...library,
+      requirements: [...library.requirements, ...requirements],
+    },
+    configurationId,
     addedRequirements: requirements.length,
   };
 }

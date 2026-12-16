@@ -6,6 +6,11 @@ import { HIKELAB_SLEEP_ITEMS } from "./hikelab-sleep";
 import { CURATED_CLIMBING_MOUNTAINEERING_ITEMS } from "./curated-climbing-mountaineering";
 import { CURATED_WATER_PACKS_COMFORT_ITEMS } from "./curated-water-packs-comfort";
 import { HIKELOAD_ITEMS } from "./hikeload";
+import { REI_CLIMBING_ALPINE_PACKS_ITEMS } from "./rei-climbing-alpine-packs";
+import { REI_CLIMBING_HARDWARE_ITEMS } from "./rei-climbing-hardware";
+import { REI_CLIMBING_ROPES_PROTECTION_ITEMS } from "./rei-climbing-ropes-protection";
+import { REI_CLIMBING_SHOES_ITEMS } from "./rei-climbing-shoes";
+import { REI_CLIMBING_SOFTGOODS_ITEMS } from "./rei-climbing-softgoods";
 import { SPECIALTY_ITEMS } from "./specialty";
 import type { CatalogItem } from "./types";
 
@@ -19,6 +24,11 @@ const CATALOG: CatalogItem[] = [
   ...HIKELAB_CARE_TOOLS_STORAGE_ITEMS,
   ...CURATED_WATER_PACKS_COMFORT_ITEMS,
   ...CURATED_CLIMBING_MOUNTAINEERING_ITEMS,
+  ...REI_CLIMBING_SOFTGOODS_ITEMS,
+  ...REI_CLIMBING_HARDWARE_ITEMS,
+  ...REI_CLIMBING_ROPES_PROTECTION_ITEMS,
+  ...REI_CLIMBING_SHOES_ITEMS,
+  ...REI_CLIMBING_ALPINE_PACKS_ITEMS,
   ...SPECIALTY_ITEMS,
 ];
 
@@ -31,6 +41,7 @@ export const CATALOG_POPULAR_SEARCHES = [
   "stove",
   "headlamp",
   "harness",
+  "climbing shoes",
 ];
 
 interface SearchEntry {

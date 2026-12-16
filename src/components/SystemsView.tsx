@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { suggestionsForSystem } from "../data/systems";
+import { templatesForSystem, type SystemTemplate } from "../data/templates";
 import type { Library } from "../types";
 import { readinessFor } from "../lib/systems";
 import { ChevronRightIcon, PlusIcon } from "./icons";
@@ -8,10 +8,10 @@ import { NameDialog } from "./NameDialog";
 interface SystemsViewProps {
   library: Library;
   onCreateSystem: (name: string) => void;
-  onQuickAddConfig: (systemId: string, name: string) => void;
+  onApplyTemplate: (template: SystemTemplate) => void;
 }
 
-export function SystemsView({ library, onCreateSystem, onQuickAddConfig }: SystemsViewProps) {
+export function SystemsView({ library, onCreateSystem, onApplyTemplate }: SystemsViewProps) {
   const [creating, setCreating] = useState(false);
   const gearById = useMemo(() => new Map(library.gear.map((entry) => [entry.id, entry])), [library.gear]);
 
@@ -62,9 +62,9 @@ export function SystemsView({ library, onCreateSystem, onQuickAddConfig }: Syste
           <div>
             <h2>Build your first gear system.</h2>
             <p>
-              Start with a template, or add a configuration to any system below. A system is not one
-              item; it is a group of parts that work together. Your products stay in one shared
-              inventory.
+              Pick a template to add a ready-made configuration, or open a system to start from
+              scratch. A system is not one item; it is a group of parts that work together. Your
+              products stay in one shared inventory.
             </p>
           </div>
           <div className="welcome-actions">
@@ -108,10 +108,7 @@ export function SystemsView({ library, onCreateSystem, onQuickAddConfig }: Syste
       <div className="system-grid">
         {library.systems.map((system) => {
           const configs = configsBySystem.get(system.id) ?? [];
-          const taken = new Set(configs.map((config) => config.name.trim().toLowerCase()));
-          const suggestions = suggestionsForSystem(system.id)
-            .filter((name) => !taken.has(name.toLowerCase()))
-            .slice(0, 3);
+          const templates = templatesForSystem(system.id, system.name);
           return (
             <article className="system-card" key={system.id}>
               <a className="system-card-head" href={`#/systems/${system.id}`}>
@@ -155,17 +152,18 @@ export function SystemsView({ library, onCreateSystem, onQuickAddConfig }: Syste
               ) : (
                 <div className="system-empty">
                   <p>No configurations yet.</p>
-                  {suggestions.length > 0 && (
+                  {templates.length > 0 && (
                     <div className="quick-chips">
-                      {suggestions.map((name) => (
+                      {templates.map((template) => (
                         <button
-                          key={name}
+                          key={template.id}
                           type="button"
                           className="chip"
-                          onClick={() => onQuickAddConfig(system.id, name)}
+                          title={template.description}
+                          onClick={() => onApplyTemplate(template)}
                         >
                           <PlusIcon size={11} />
-                          {name}
+                          {template.name}
                         </button>
                       ))}
                     </div>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { suggestionsForSystem } from "../data/systems";
+import { templatesForSystem, type SystemTemplate } from "../data/templates";
 import type { GearSystem, Library, Unit } from "../types";
 import type { ConfigurationReadiness } from "../lib/systems";
 import { readinessFor } from "../lib/systems";
@@ -14,6 +15,7 @@ interface SystemViewProps {
   onRenameSystem: (name: string) => void;
   onRequestDeleteSystem: () => void;
   onCreateConfig: (name: string) => void;
+  onApplyTemplate: (template: SystemTemplate) => void;
 }
 
 function readinessSummary(readiness: ConfigurationReadiness): string {
@@ -38,6 +40,7 @@ export function SystemView({
   onRenameSystem,
   onRequestDeleteSystem,
   onCreateConfig,
+  onApplyTemplate,
 }: SystemViewProps) {
   const [renaming, setRenaming] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -51,6 +54,7 @@ export function SystemView({
     [configs],
   );
   const suggestions = suggestionsForSystem(system.id).filter((name) => !taken.has(name.toLowerCase()));
+  const templates = useMemo(() => templatesForSystem(system.id, system.name), [system.id, system.name]);
   const lede =
     configs.length === 0
       ? "Add a configuration to start building this system."
@@ -112,17 +116,18 @@ export function SystemView({
             holds parts that work together, not one product. Add a configuration from scratch, or
             start with a template.
           </p>
-          {suggestions.length > 0 && (
+          {templates.length > 0 && (
             <div className="quick-chips">
-              {suggestions.map((name) => (
+              {templates.map((template) => (
                 <button
-                  key={name}
+                  key={template.id}
                   type="button"
                   className="chip"
-                  onClick={() => onCreateConfig(name)}
+                  title={template.description}
+                  onClick={() => onApplyTemplate(template)}
                 >
                   <PlusIcon size={11} />
-                  {name}
+                  {template.name}
                 </button>
               ))}
             </div>

@@ -17,6 +17,7 @@ export const CURATED_CLIMBING_MOUNTAINEERING_ITEMS: CatalogItem[] = [
     grams: 176,
     weightNote: "Manufacturer owner's manual listed weight, including batteries.",
     specs: [
+      { label: "Type", value: "Avalanche beacon" },
       { label: "Antennas", value: "3" },
       { label: "Frequency", value: "457 kHz" },
       { label: "Search strip", value: "55 m" },
@@ -33,6 +34,7 @@ export const CURATED_CLIMBING_MOUNTAINEERING_ITEMS: CatalogItem[] = [
     grams: 156,
     weightNote: "Manufacturer owner's manual listed weight, including batteries.",
     specs: [
+      { label: "Type", value: "Avalanche beacon" },
       { label: "Antennas", value: "3" },
       { label: "Search strip", value: "55 m" },
       { label: "Batteries", value: "3× AAA" },
@@ -49,6 +51,7 @@ export const CURATED_CLIMBING_MOUNTAINEERING_ITEMS: CatalogItem[] = [
     grams: 210,
     weightNote: "Plus 80 g harness.",
     specs: [
+      { label: "Type", value: "Avalanche beacon" },
       { label: "Antennas", value: "3" },
       { label: "Features", value: "Voice navigation" },
       { label: "Search strip", value: "50 m" },
@@ -65,6 +68,7 @@ export const CURATED_CLIMBING_MOUNTAINEERING_ITEMS: CatalogItem[] = [
     grams: 210,
     weightNote: "Including batteries.",
     specs: [
+      { label: "Type", value: "Avalanche beacon" },
       { label: "Antennas", value: "3" },
       { label: "Search strip", value: "70 m digital" },
       { label: "Battery life", value: "About 300 h in send mode" },
@@ -81,6 +85,7 @@ export const CURATED_CLIMBING_MOUNTAINEERING_ITEMS: CatalogItem[] = [
     grams: 165,
     weightNote: "Including battery.",
     specs: [
+      { label: "Type", value: "Avalanche beacon" },
       { label: "Antennas", value: "3" },
       { label: "Search strip", value: "50 m" },
       { label: "Battery", value: "1× AA" },

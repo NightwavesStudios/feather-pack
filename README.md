@@ -8,25 +8,28 @@ Everything stays in your browser. There is no account, server, or tracking. You 
 
 A **system** is a broad job made of several parts that work together. Good examples are Sleep, Clothing, and Climbing. Each system holds **configurations**: versions of that system for a season, trip, or style.
 
-A system is **not** a single product or gear type. Trekking poles are one piece of gear, so "Trekking Pole System" is not a system. Keep trekking poles as a product in My Gear, and add them as a component inside a kit template where needed (for example, Ultralight shelter or Tarp shelter).
+A system is **not** a single product or gear type. Trekking poles are one piece of gear, so "Trekking Pole System" is not a system. Keep trekking poles as a product in My Gear, and add them as a component inside a kit template where needed (for example, Tarp shelter).
 
-The app starts with 11 standard systems. Each one covers a multi-part job and has several configurations:
+The app starts with 8 standard systems. Each one covers a multi-part job and has active templates:
 
 | System | Id | What it covers | Templates |
 | --- | --- | --- | ---: |
-| Sleep | `sleep` | Sleeping bags, quilts, pads, liners, pillows, pad repair | 4 |
-| Shelter | `shelter` | Tents, hammocks, tarps, stakes, guylines, ground sheets, bug nets | 5 |
+| Sleep | `sleep` | Sleeping bags, quilts, pads, liners, pillows, pad repair | 3 |
+| Shelter | `shelter` | Tents, hammocks, tarps, stakes, guylines, ground sheets, bug nets | 4 |
 | Clothing | `clothing` | Base layers, midlayers, insulation, shells, trousers, gloves, hats, socks, boots | 4 |
 | Cooking | `cooking` | Stoves, pots, fuel, sporks, windscreens, no-cook options | 3 |
-| Hydration | `hydration` | Bottles, bladders, filters, treatment, cleaning, winter options | 3 |
+| Hydration | `hydration` | Bottles, filters, treatment, cleaning, winter water carry | 2 |
 | Navigation & Electronics | `navigation` | Maps, compass, phone, power banks, charging, headlamps, lanterns | 3 |
 | Climbing | `climbing` | Bouldering, sport, top rope, trad, via ferrata, glacier travel | 6 |
 | Safety & Repair | `safety` | First aid, repair kits, avalanche rescue, day safety | 4 |
-| Personal & Comfort | `comfort` | Camp comfort, personal care, hygiene, ultralight comfort | 3 |
-| Packs & Carry | `packs` | Daypacks, backpacking packs, crag packs, covers, liners, pockets | 4 |
-| Footwear | `footwear` | Trail shoes, hiking boots, mountaineering boots, camp shoes, socks, gaiters, insoles | 4 |
 
-Users can add custom systems. Use the same rule: create a system for a multi-part job, not for one item.
+Three earlier defaults were removed from new libraries because they were gear categories, not multi-part jobs:
+
+- **Personal & Comfort**: mostly a mix of camp extras and personal care items, not one job.
+- **Packs & Carry**: a pack is one product, and the templates were mostly a pack plus add-ons.
+- **Footwear**: a gear type, not a job.
+
+Existing saved libraries keep those systems and their configurations. Users can still add custom systems. Use the same rule: create a system for a multi-part job, not for one item.
 
 ## Application structure
 
@@ -44,7 +47,7 @@ System (Sleep)
 - Top-level groups such as Sleep and Climbing.
 - Each system holds zero or more configurations.
 - Systems can be renamed and deleted. Deleting a system removes its configurations and components. Products stay in My Gear.
-- The 11 standard systems use fixed ids such as `sys_sleep`. Custom systems use generated ids.
+- The 8 standard systems use fixed ids such as `sys_sleep`. Custom systems and old saved systems keep their ids.
 - The New system dialog suggests Caving, Packrafting, and Winter travel as examples of multi-part systems.
 
 ### Configurations
@@ -52,8 +55,11 @@ System (Sleep)
 - Editable versions inside one system, such as Bouldering kit or 3-season layering system.
 - Can be renamed, duplicated, and deleted.
 - New, duplicate, and template configurations get a unique name inside a system with a numeric suffix when needed, such as `2`.
-- Duplicating copies the configuration and its components, including product links. Products themselves are not copied.
+- Duplicating copies the configuration and its components, including product links. Products themselves are not copied. The copy does not keep `templateId`, so it is independent from the template.
 - Creating a configuration from scratch starts with no components.
+- Applying a template sets an optional `templateId` on the new configuration. Renaming or editing the configuration keeps that link. Deleting it frees the template.
+- Older configurations made from a template before `templateId` existed are linked on load when their name matches an active template in the matching system and that template is not already claimed.
+- When a linked template has slots missing from its configuration, **Update** adds only those missing components. Existing components, edits, quantities, and product links stay as they are.
 
 ### Components
 
@@ -103,7 +109,7 @@ Deleting a product unassigns it from every component. Components stay and become
 
 ### Cross-system component categories
 
-Templates can use another system's name as a component category. For example, Bouldering kit sits in Climbing and has an optional **Pack or bouldering bag** component in the **Packs & Carry** category.
+Templates can use another system's name or a retired category as a component category. For example, Bouldering kit sits in Climbing and has an optional **Pack or bouldering bag** component in the **Packs & Carry** category. Pack categories remain plain grouping labels even though Packs & Carry is no longer a default system.
 
 - The category is only a grouping label inside the configuration.
 - Product categories in My Gear and the catalogue are separate labels.
@@ -111,24 +117,22 @@ Templates can use another system's name as a component category. For example, Bo
 - One product can fill components in several configurations at the same time.
 - Readiness and weight estimates stay per configuration.
 
-In configuration and template views, the kit's own system group appears first. Other groups follow the standard system order: Sleep, Shelter, Clothing, Cooking, Hydration, Navigation & Electronics, Climbing, Safety & Repair, Personal & Comfort, Packs & Carry, Footwear. Unknown categories follow in alphabetical order.
+In configuration and template views, the kit's own system group appears first. Other groups follow the standard system order: Sleep, Shelter, Clothing, Cooking, Hydration, Navigation & Electronics, Climbing, Safety & Repair. Unknown categories and retired labels such as Packs & Carry or Footwear follow in alphabetical order.
 
 ### Templates
 
-There are 43 templates across the 11 standard systems. Every template has 4 to 13 components. Applying a template adds a configuration and its components only.
+There are 29 active templates across the 8 standard systems. Every template has 4 to 13 components and at least 2 required components. Applying a template adds a configuration and its components only.
 
-**Sleep (4)**
+**Sleep (3)**
 
 - 3-season backpacking sleep system
 - Winter sleep system
-- Summer sleep system
 - Ultralight sleep system
 
-**Shelter (5)**
+**Shelter (4)**
 
 - Backpacking tent shelter
 - Hammock shelter
-- Ultralight shelter
 - Tarp shelter
 - Winter shelter
 
@@ -145,10 +149,9 @@ There are 43 templates across the 11 standard systems. Every template has 4 to 1
 - Two-person cooking system
 - No-cook system
 
-**Hydration (3)**
+**Hydration (2)**
 
 - Filter and bottles
-- Water bladder setup
 - Winter hydration
 
 **Navigation & Electronics (3)**
@@ -173,27 +176,15 @@ There are 43 templates across the 11 standard systems. Every template has 4 to 1
 - First aid kit
 - Avalanche safety kit
 
-**Personal & Comfort (3)**
-
-- Camp comfort kit
-- Personal care kit
-- Ultralight comfort kit
-
-**Packs & Carry (4)**
-
-- Day hike pack system
-- Multi-day backpacking pack system
-- Ultralight backpacking pack system
-- Crag pack
-
-**Footwear (4)**
-
-- Trail running footwear
-- Hiking boot system
-- Mountaineering boots system
-- Camp shoes
-
 Templates contain generic component names, descriptions, suggested criteria, and notes. They contain no brands, product records, or weights. Template components also carry legacy names used only when migrating old libraries and backups.
+
+### Using templates
+
+- On the Systems page, an empty system card shows its active templates as `+` chips. The system detail page shows the same template chips when it has no configurations. Clicking a chip applies that template and opens its new configuration.
+- On the Templates page, a template stays linked to the configuration made from it and shows a **Used** badge plus a link to that configuration.
+- If the linked configuration is missing any template slots, the template shows an **Update** button on the card and in the preview. Update adds only the missing slots. It does not overwrite, rename, or remove existing components or product assignments.
+- When the linked configuration has every template slot, the template shows **Open configuration** instead of Update.
+- Retired templates stay in `ALL_TEMPLATES` (not in active `TEMPLATES`) only so old version 3 backups still map their placeholder products during migration. Retired templates are: Summer sleep system, Ultralight shelter, Water bladder setup, Camp comfort kit, Personal care kit, Ultralight comfort kit, Day hike pack system, Multi-day backpacking pack system, Ultralight backpacking pack system, Crag pack, Trail running footwear, Hiking boot system, Mountaineering boots system, and Camp shoes.
 
 ## Assignment and readiness
 
@@ -258,11 +249,12 @@ The selected weight unit is saved in the library. Weights are always stored in g
 
 ## Gear catalogue
 
-The catalogue contains 3,400 source-linked presets:
+The catalogue contains 3,540 source-linked presets:
 
 - 1,196 from [HikeLoad's public gear weight database](https://hikeload.com/gear/database).
 - 2,007 from [HikeLab's public gear database](https://hikelab.io/en/categories).
 - 197 curated items from brand catalogues covering water carry, pack covers, camp comfort, radios, hygiene, climbing, avalanche safety, mountaineering, caving, and water treatment.
+- 140 climbing presets sourced from REI product pages. This is a starter set for REI's climbing assortment, not every product REI sells. It covers harnesses, helmets, chalk and chalk bags, crash pads, carabiners, quickdraws, belay and rappel devices, pulleys, ascenders, ropes, cams, nuts, slings, ice and snow anchors, climbing and approach shoes, crag and alpine packs, ice axes, crampons, and avalanche rescue gear. Brands include Black Diamond, Petzl, La Sportiva, Edelrid, Mammut, Metolius, CAMP, Scarpa, Evolv, Tenaya, Butora, Ocun, Five Ten, Wild Country, DMM, Trango, Sterling, Beal, BlueWater, Blue Ice, Grivel, Ortovox, and Backcountry Access. Weights come from REI Technical Specs (or grams per meter for ropes) and can vary by size or package.
 
 Each preset has a name, brand, model, category, weight, activity tags, searchable specifications, and a direct source link. The catalogue search index includes name, brand, model, category, activity labels, and specifications.
 
@@ -304,6 +296,8 @@ The version 4 library shape is:
 }
 ```
 
+Each configuration may include an optional `templateId` that links it to the template that created it. Older libraries and backups without `templateId` still load; same-name template configurations link on load when possible. Backups include `templateId` inside each configuration.
+
 ### Download backup
 
 Download backup creates `kitnest-backup-YYYY-MM-DD.json` with `app`, `version: 4`, `exportedAt`, `unit`, `theme`, `gear`, `systems`, `configurations`, and `requirements`.
@@ -343,8 +337,8 @@ src/
   styles.css               Main layout, components, and theme styles
   requirements.css         Configuration and requirement styles
   components/
-    SystemsView.tsx         System list, totals, quick configuration chips
-    SystemView.tsx          One system and its configurations
+    SystemsView.tsx         System list, totals, template chips on empty systems
+    SystemView.tsx          One system, its configurations, and template chips
     ConfigurationView.tsx   One configuration, readiness, groups, components
     RequirementSheet.tsx    Add/edit a component and assign products
     GearForm.tsx            Add/edit a product form
@@ -352,8 +346,8 @@ src/
     CatalogPicker.tsx       Lazy-loads catalogue search
     CatalogSearch.tsx       Catalogue search UI and selected preset
     MyGearView.tsx          Product inventory, filters, usage links
-    TemplatesView.tsx       Templates grouped by system
-    TemplatePreview.tsx     Template component preview and apply action
+    TemplatesView.tsx       Templates grouped by system, Used state, Update action
+    TemplatePreview.tsx     Template component preview, apply and update actions
     SettingsView.tsx        Units, appearance, backup and import
     StatusBadge.tsx         Status labels
     QuantityStepper.tsx     Quantity control
@@ -362,21 +356,22 @@ src/
     Sheet.tsx               Modal sheet wrapper
     icons.tsx               Inline SVG icons
   data/
-    systems.ts              Standard systems and suggested configuration names
-    templates.ts            Templates, component library, legacy names
+    systems.ts              8 standard systems and suggested configuration names
+    templates.ts            29 active templates, retired templates for legacy migration, legacy names
     catalog/
       types.ts              Catalogue item type
       index.ts              Catalogue data merge, count, search index
       hikeload.ts           HikeLoad presets
       hikelab-*.ts          HikeLab presets
       curated-*.ts          Curated presets
+      rei-climbing-*.ts     140 REI-sourced climbing presets
       specialty.ts          Curated specialty presets
   lib/
     activities.ts           Activity ids and labels for catalogue search
     factories.ts            Validated record creation helpers
     ids.ts                  Id generator
     library.ts              Storage, normalization, migration, import/export
-    systems.ts              Readiness, weight, usage, template actions
+    systems.ts              Readiness, weight, usage, template apply and update actions
     weight.ts               Weight parsing and formatting
 ```
 

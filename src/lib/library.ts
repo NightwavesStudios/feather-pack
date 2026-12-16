@@ -1,4 +1,4 @@
-import { isLegacyTemplateName, legacyTemplateComponent } from "../data/templates";
+import { TEMPLATES, isLegacyTemplateName, legacyTemplateComponent } from "../data/templates";
 import { SYSTEM_SEEDS, seedSystemId } from "../data/systems";
 import type {
   Configuration,
@@ -130,11 +130,13 @@ function normalizeConfiguration(raw: unknown): Configuration | null {
   const systemId = text(raw.systemId);
   const name = text(raw.name);
   if (!systemId || !name) return null;
+  const templateId = text(raw.templateId);
   return {
     id: text(raw.id) ?? createId("cfg"),
     systemId,
     name,
     createdAt: typeof raw.createdAt === "number" && Number.isFinite(raw.createdAt) ? raw.createdAt : Date.now(),
+    ...(templateId ? { templateId } : {}),
   };
 }
 
@@ -200,6 +202,35 @@ function normalizeNewLibrary(raw: Record<string, unknown>): Library {
   );
   const configurationIds = new Set(configurations.map((config) => config.id));
   const gearIds = new Set(gear.map((entry) => entry.id));
+
+  // Link older template-created configurations that predate templateId. Only a
+  // same-name configuration in the matching system claims an unused template.
+  const activeTemplateIds = new Set(TEMPLATES.map((template) => template.id));
+  const claimedTemplates = new Set(
+    configurations
+      .map((config) => config.templateId)
+      .filter((id): id is string => Boolean(id && activeTemplateIds.has(id))),
+  );
+  const systemById = new Map(systems.map((system) => [system.id, system]));
+  for (const config of configurations) {
+    if (config.templateId) continue;
+    const system = systemById.get(config.systemId);
+    if (!system) continue;
+    const seed = SYSTEM_SEEDS.find(
+      (entry) =>
+        seedSystemId(entry.id) === system.id ||
+        entry.name.trim().toLowerCase() === system.name.trim().toLowerCase(),
+    );
+    if (!seed) continue;
+    const template = TEMPLATES.find(
+      (entry) =>
+        entry.systemId === seed.id &&
+        entry.name.trim().toLowerCase() === config.name.trim().toLowerCase(),
+    );
+    if (!template || claimedTemplates.has(template.id)) continue;
+    config.templateId = template.id;
+    claimedTemplates.add(template.id);
+  }
 
   const seenRequirementIds = new Set<string>();
   const requirements: Requirement[] = [];
