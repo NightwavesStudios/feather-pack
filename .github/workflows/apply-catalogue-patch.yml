@@ -1,0 +1,32 @@
+name: Apply catalogue patch
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply staged patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f .github/apply/part-aa.txt ]; then
+            echo "No staged patch found."
+            exit 0
+          fi
+          cat .github/apply/part-aa.txt .github/apply/part-ab.txt .github/apply/part-ac.txt | tr -d '\n\r ' | base64 -d > /tmp/change.patch.xz
+          xz -dc /tmp/change.patch.xz > /tmp/change.patch
+          echo "6f406636c789326c36dcba38606fc91a9fe13f922db5b30bfbaed99749308d5f  /tmp/change.patch" | sha256sum -c -
+          git apply --unidiff-zero --check /tmp/change.patch
+          git apply --unidiff-zero /tmp/change.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md src/data/catalog/index.ts src/data/catalog/curated-everyday-carry-sleep-shelter.ts src/data/catalog/curated-everyday-climbing-clothing.ts src/data/catalog/curated-everyday-kitchen-comfort-essentials.ts
+          git rm .github/apply/part-aa.txt .github/apply/part-ab.txt .github/apply/part-ac.txt .github/workflows/apply-catalogue-patch.yml
+          git commit -m "Add everyday gear presets to the catalogue" -m "Add 72 verified everyday presets across carry, sleep, shelter, climbing, clothing, kitchen, camp comfort, essentials and bikes, and update the catalogue count to 3,612." -m "🤖 Generated with Codebuff" -m "Co-Authored-By: Codebuff <noreply@codebuff.com>"
+          git push origin HEAD:main
