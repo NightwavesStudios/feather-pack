@@ -32,14 +32,8 @@ jobs:
             echo "Nothing to commit"
             exit 1
           fi
-          COMMIT_MESSAGE="$(cat <<'EOF'
-Curate systems and templates, add REI climbing data, and track template use
-
-Trim default systems to multi-part jobs, add 29 focused templates with Used and Update behavior, and add 140 REI-sourced climbing presets to the catalogue.
-
-🤖 Generated with Codebuff
-Co-Authored-By: Codebuff <noreply@codebuff.com>
-EOF
-)"
-          git commit -m "$COMMIT_MESSAGE"
+          git commit \
+            -m "Curate systems and templates, add REI climbing data, and track template use" \
+            -m "Trim default systems to multi-part jobs, add 29 focused templates with Used and Update behavior, and add 140 REI-sourced climbing presets to the catalogue." \
+            -m $'🤖 Generated with Codebuff\nCo-Authored-By: Codebuff <noreply@codebuff.com>'
           git push origin HEAD:main
