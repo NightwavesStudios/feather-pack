@@ -574,7 +574,7 @@ export const CURATED_WATER_PACKS_COMFORT_ITEMS: CatalogItem[] = [
       { label: "Dimensions", value: "16.5×15 in" },
       { label: "Stays", value: "Carbon and fiberglass" },
     ],
-    source: { name: "Crazy Creek product page", url: "http://crazycreek.com/products/hex-2-0-original-chair" },
+    source: { name: "Crazy Creek product page", url: "https://crazycreek.com/products/hex-2-0-original-chair" },
   },
   {
     id: "cg-sea-to-summit-air-chair",

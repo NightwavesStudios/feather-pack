@@ -249,12 +249,13 @@ The selected weight unit is saved in the library. Weights are always stored in g
 
 ## Gear catalogue
 
-The catalogue contains 3,613 source-linked presets:
+The catalogue contains 8,270 source-linked presets:
 
-- 1,196 from [HikeLoad's public gear weight database](https://hikeload.com/gear/database).
+- 1,189 from [HikeLoad's public gear weight database](https://hikeload.com/gear/database).
 - 2,007 from [HikeLab's public gear database](https://hikelab.io/en/categories).
 - 270 curated items from brand catalogues covering water carry, pack covers, camp comfort, radios, hygiene, climbing, avalanche safety, mountaineering, caving, and water treatment.
 - 140 climbing presets sourced from REI product pages. This is a starter set for REI's climbing assortment, not every product REI sells. It covers harnesses, helmets, chalk and chalk bags, crash pads, carabiners, quickdraws, belay and rappel devices, pulleys, ascenders, ropes, cams, nuts, slings, ice and snow anchors, climbing and approach shoes, crag and alpine packs, ice axes, crampons, and avalanche rescue gear. Brands include Black Diamond, Petzl, La Sportiva, Edelrid, Mammut, Metolius, CAMP, Scarpa, Evolv, Tenaya, Butora, Ocun, Five Ten, Wild Country, DMM, Trango, Sterling, Beal, BlueWater, Blue Ice, Grivel, Ortovox, and Backcountry Access. Weights come from REI Technical Specs (or grams per meter for ropes) and can vary by size or package.
+- 4,664 harvested presets from 41 public brand and shop product feeds (Shopify `/products.json`), collected by `scripts/catalog-harvester/harvest.mjs` on 2026-12-16. Each source, its terms page, `robots.txt` check, and weight policy is recorded in `scripts/catalog-harvester/sources.json`. The harvest added Clothing 1,453, Kitchen 566, Tools 475, Accessories 417, Packs 372, Shelter 229, Sleep 184, Bike Gear 181, Climbing 174, Electronics 163, Water 147, Footwear 108, Lighting 48, Repair 41, Hygiene 38, Trekking 22, Bikes 14, Mountaineering 12, First Aid 11, Safety 6, and Navigation 3. Every harvested item has a real source link and a listed weight in grams; perishables such as chalk, fuel, gas, food, and sunscreen are skipped, and brand + model duplicates are removed against the whole catalogue.
 
 Each preset has a name, brand, model, category, weight, activity tags, searchable specifications, and a direct source link. The catalogue search index includes name, brand, model, category, activity labels, and specifications.
 
@@ -366,13 +367,23 @@ src/
       curated-*.ts          Curated presets
       rei-climbing-*.ts     140 REI-sourced climbing presets
       specialty.ts          Curated specialty presets
+      harvested/            Generated harvested presets (do not edit by hand)
   lib/
     activities.ts           Activity ids and labels for catalogue search
     factories.ts            Validated record creation helpers
     ids.ts                  Id generator
     library.ts              Storage, normalization, migration, import/export
     systems.ts              Readiness, weight, usage, template apply and update actions
-    weight.ts               Weight parsing and formatting
+        weight.ts              Weight parsing and formatting
+scripts/
+  catalog-harvester/
+    harvest.mjs            Rebuild harvested presets from sources.json
+    weights.mjs            Weight parsing helpers
+    classify.mjs           Keyword category rules and limits
+    sources.json           Source registry: feeds, terms, robots checks, weight policy
+    validate.mjs           Catalogue, dedupe, source, template, and README checks
+    README.md              How the harvester works and how to add a source
+    report.json            Last harvest run summary
 ```
 
 ## Development
@@ -395,7 +406,7 @@ npm run preview
 - The production bundle is written to `dist/`.
 - `npm run preview` serves the built bundle on port 3000.
 
-There is no automated test script in `package.json`. The catalogue has a manual validation script outside the tracked repository if present in a local workspace.
+There is no automated test script in `package.json`. Run `node scripts/catalog-harvester/validate.mjs` for the catalogue, duplicate, source, template, and README checks. To rebuild the harvested presets, run `node scripts/catalog-harvester/harvest.mjs` (or add `--cache <dir>` to reuse downloaded feeds). See `scripts/catalog-harvester/README.md` for the source policy and how to add a source.
 
 ## Deployment
 

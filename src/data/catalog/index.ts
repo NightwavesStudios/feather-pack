@@ -15,6 +15,7 @@ import { REI_CLIMBING_ROPES_PROTECTION_ITEMS } from "./rei-climbing-ropes-protec
 import { REI_CLIMBING_SHOES_ITEMS } from "./rei-climbing-shoes";
 import { REI_CLIMBING_SOFTGOODS_ITEMS } from "./rei-climbing-softgoods";
 import { SPECIALTY_ITEMS } from "./specialty";
+import { HARVESTED_ITEMS } from "./harvested";
 import type { CatalogItem } from "./types";
 
 export type { CatalogItem } from "./types";
@@ -36,6 +37,7 @@ const CATALOG: CatalogItem[] = [
   ...REI_CLIMBING_SHOES_ITEMS,
   ...REI_CLIMBING_ALPINE_PACKS_ITEMS,
   ...SPECIALTY_ITEMS,
+  ...HARVESTED_ITEMS,
 ];
 
 export const CATALOG_COUNT = CATALOG.length;

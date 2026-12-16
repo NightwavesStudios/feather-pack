@@ -1,0 +1,252 @@
+#!/usr/bin/env node
+/**
+ * Validate the catalogue, duplicate keys, harvest reports, source registry,
+ * README counts, systems and templates.
+ *
+ * Usage: node scripts/catalog-harvester/validate.mjs
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import ts from "typescript";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, "../..");
+const CATALOG_DIR = path.join(ROOT, "src/data/catalog");
+const cache = new Map();
+
+function loadTs(relativeFile, append = "") {
+  const full = path.resolve(ROOT, relativeFile);
+  const key = `${full}::${append}`;
+  if (cache.has(key)) return cache.get(key);
+  const sourceText = fs.readFileSync(full, "utf8") + append;
+  const { outputText } = ts.transpileModule(sourceText, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+  });
+  const module = { exports: {} };
+  const localRequire = (id) => {
+    if (!id.startsWith(".")) return {};
+    const base = path.resolve(path.dirname(full), id);
+    for (const candidate of [base, `${base}.ts`, path.join(base, "index.ts")]) {
+      if (fs.existsSync(candidate) && candidate.endsWith(".ts")) return loadTs(candidate);
+    }
+    return {};
+  };
+  new Function("exports", "module", "require", outputText)(module.exports, module, localRequire);
+  cache.set(key, module.exports);
+  return module.exports;
+}
+
+function normKey(value) {
+  return String(value ?? "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/['’`]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+const errors = [];
+const check = (condition, message) => {
+  if (!condition) errors.push(message);
+};
+
+// --- Catalogue --------------------------------------------------------------
+
+const catalog = loadTs("src/data/catalog/index.ts", "\nexport { CATALOG };\n");
+const { CATALOG, CATALOG_COUNT } = catalog;
+check(Array.isArray(CATALOG) && CATALOG.length > 0, "CATALOG is empty");
+check(CATALOG_COUNT === CATALOG.length, `CATALOG_COUNT ${CATALOG_COUNT} does not match ${CATALOG.length}`);
+
+const activityIds = new Set(loadTs("src/lib/activities.ts").ACTIVITIES.map((entry) => entry.id));
+const ids = new Set();
+const keys = new Map();
+const duplicateIds = [];
+const duplicateKeys = [];
+const fieldErrors = [];
+const httpSources = [];
+const harvestTitles = [];
+
+for (const item of CATALOG) {
+  if (typeof item.id !== "string" || !item.id) fieldErrors.push(`missing id: ${JSON.stringify(item.name)}`);
+  if (ids.has(item.id)) duplicateIds.push(item.id);
+  ids.add(item.id);
+
+  const key = `${normKey(item.brand)}|${normKey(item.model)}`;
+  if (keys.has(key)) duplicateKeys.push(`${item.brand} ${item.model} (${keys.get(key)} / ${item.id})`);
+  else keys.set(key, item.id);
+
+  if (!item.name || !item.brand || !item.model || !item.category) fieldErrors.push(`empty core field: ${item.id}`);
+  if (!Number.isInteger(item.grams) || item.grams <= 0 || item.grams > 100000) fieldErrors.push(`bad grams ${item.grams}: ${item.id}`);
+  if (!Array.isArray(item.activities) || item.activities.length === 0) fieldErrors.push(`no activities: ${item.id}`);
+  else if (item.activities.some((activity) => !activityIds.has(activity))) fieldErrors.push(`unknown activity: ${item.id}`);
+  if (!item.source || !item.source.name || typeof item.source.url !== "string" || !item.source.url.startsWith("https://")) {
+    httpSources.push(`${item.id}: ${item.source?.url}`);
+  }
+  if (!Array.isArray(item.specs) || item.specs.some((spec) => typeof spec.label !== "string" || typeof spec.value !== "string")) {
+    fieldErrors.push(`bad specs: ${item.id}`);
+  }
+  if (item.id.startsWith("hv-")) {
+    harvestTitles.push(item);
+    if (!item.weightNote || typeof item.weightNote !== "string") fieldErrors.push(`missing weightNote: ${item.id}`);
+  }
+}
+
+check(duplicateIds.length === 0, `duplicate ids: ${duplicateIds.slice(0, 5).join(", ")}`);
+check(duplicateKeys.length === 0, `duplicate brand+model keys: ${duplicateKeys.slice(0, 8).join("; ")}`);
+check(fieldErrors.length === 0, `field errors: ${fieldErrors.slice(0, 8).join("; ")}`);
+check(httpSources.length === 0, `non-https sources: ${httpSources.slice(0, 8).join("; ")}`);
+
+const consumablePattern =
+  /\b(sunscreen|sunblock|sun screen|lip balm|lip care|after bite|afterbite|insect repellent|insect repellant|mosquito repellent|permethrin|picaridin|hand sanitizer|sanitizer|toothpaste|mouthwash|dental floss|deodorant|body wipes|bathroom wipes|cleansing wipes|wilderness wipes|chalk(?!\s*bag)|fuel canister|fuel bottle|isobutane|butane canister|propane canister|white gas|alcohol fuel|fire starter|windproof matches|all-weather matches|refillable lighter|pocket torch)\b/i;
+const consumableHits = harvestTitles.filter((item) => consumablePattern.test(item.name));
+check(consumableHits.length === 0, `consumable titles in harvest: ${consumableHits.slice(0, 5).map((item) => item.id).join(", ")}`);
+
+// --- Existing catalogue groups and README counts ----------------------------
+
+const byPrefix = (prefix) => {
+  const files = fs.readdirSync(CATALOG_DIR).filter((name) => name.startsWith(prefix) && name.endsWith(".ts"));
+  let total = 0;
+  for (const file of files) {
+    const mod = loadTs(`src/data/catalog/${file}`);
+    for (const value of Object.values(mod)) if (Array.isArray(value)) total += value.length;
+  }
+  return total;
+};
+const hikeloadCount = loadTs("src/data/catalog/hikeload.ts").HIKELOAD_ITEMS.length;
+const hikelabCount = byPrefix("hikelab-");
+const curatedCount = byPrefix("curated-") + loadTs("src/data/catalog/specialty.ts").SPECIALTY_ITEMS.length;
+const reiCount = byPrefix("rei-climbing-");
+const harvestedItems = loadTs("src/data/catalog/harvested/index.ts").HARVESTED_ITEMS;
+const existingCount = hikeloadCount + hikelabCount + curatedCount + reiCount;
+check(harvestTitles.length === harvestedItems.length, `harvested id/export mismatch: ${harvestTitles.length} vs ${harvestedItems.length}`);
+check(existingCount + harvestedItems.length === CATALOG_COUNT, `group sum ${existingCount + harvestedItems.length} != ${CATALOG_COUNT}`);
+
+const report = JSON.parse(fs.readFileSync(path.join(HERE, "report.json"), "utf8"));
+const sourcesFile = JSON.parse(fs.readFileSync(path.join(HERE, "sources.json"), "utf8"));
+check(report.existingCatalogueItems === existingCount, `report existing count ${report.existingCatalogueItems} != ${existingCount}`);
+check(report.harvestedItems === harvestedItems.length, `report harvested count ${report.harvestedItems} != ${harvestedItems.length}`);
+check(report.newCatalogueTotal === CATALOG_COUNT, `report total ${report.newCatalogueTotal} != ${CATALOG_COUNT}`);
+
+const enabledSources = sourcesFile.filter((source) => source.enabled !== false);
+check(enabledSources.length === report.sources.length, `enabled sources ${enabledSources.length} != report sources ${report.sources.length}`);
+for (const source of enabledSources) {
+  if (!source.termsUrl?.startsWith("https://")) errors.push(`source ${source.id} has no https termsUrl`);
+  if (!source.termsNote || !/checked 2026-12-16/.test(source.termsNote)) errors.push(`source ${source.id} has no robots/terms note`);
+  if (!["body", "variant"].includes(source.weightMode)) errors.push(`source ${source.id} has bad weightMode`);
+}
+let reportedKept = 0;
+for (const entry of report.sources) {
+  if (entry.robotsAllowed !== true) errors.push(`report source ${entry.id} robots not allowed`);
+  if (entry.error) errors.push(`report source ${entry.id} error: ${entry.error}`);
+  reportedKept += entry.kept ?? 0;
+}
+check(reportedKept === harvestedItems.length, `report kept sum ${reportedKept} != ${harvestedItems.length}`);
+const categorySum = Object.values(report.byCategory).reduce((sum, n) => sum + n, 0);
+check(categorySum === harvestedItems.length, `report byCategory sum ${categorySum} != ${harvestedItems.length}`);
+
+const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
+const fmt = (n) => n.toLocaleString("en-US");
+for (const [label, n] of [
+  ["total", CATALOG_COUNT],
+  ["HikeLoad", hikeloadCount],
+  ["HikeLab", hikelabCount],
+  ["curated", curatedCount],
+  ["REI", reiCount],
+  ["harvested", harvestedItems.length],
+]) {
+  if (!new RegExp(`${fmt(n)}[^\\n]{0,60}${label === "total" ? "source-linked" : label}|${label}[^\\n]{0,60}${fmt(n)}`, "i").test(readme)) {
+    errors.push(`README count check failed for ${label}: ${fmt(n)}`);
+  }
+}
+check(readme.includes("The catalogue contains " + fmt(CATALOG_COUNT) + " source-linked presets"), "README total line missing");
+
+// --- Systems and templates --------------------------------------------------
+
+const { SYSTEM_SEEDS } = loadTs("src/data/systems.ts");
+const templateExports = loadTs(
+  "src/data/templates.ts",
+  "\nexport { ALL_TEMPLATES, RETIRED_TEMPLATE_IDS };\n",
+);
+const { TEMPLATES, ALL_TEMPLATES, RETIRED_TEMPLATE_IDS } = templateExports;
+check(SYSTEM_SEEDS.length === 8, `expected 8 systems, got ${SYSTEM_SEEDS.length}`);
+check(
+  JSON.stringify(SYSTEM_SEEDS.map((seed) => seed.id)) ===
+    JSON.stringify(["sleep", "shelter", "clothing", "cooking", "hydration", "navigation", "climbing", "safety"]),
+  "standard system ids changed",
+);
+check(TEMPLATES.length === 29, `expected 29 active templates, got ${TEMPLATES.length}`);
+check(RETIRED_TEMPLATE_IDS.size === 14, `expected 14 retired templates, got ${RETIRED_TEMPLATE_IDS.size}`);
+check(ALL_TEMPLATES.length === TEMPLATES.length + RETIRED_TEMPLATE_IDS.size, "ALL_TEMPLATES count mismatch");
+const systemIds = new Set(SYSTEM_SEEDS.map((seed) => seed.id));
+const templateIds = new Set();
+for (const template of ALL_TEMPLATES) {
+  if (templateIds.has(template.id)) errors.push(`duplicate template id ${template.id}`);
+  templateIds.add(template.id);
+}
+for (const template of TEMPLATES) {
+  if (!systemIds.has(template.systemId)) errors.push(`template ${template.id} uses unknown system ${template.systemId}`);
+  const required = template.components.filter((component) => !component.optional).length;
+  if (template.components.length < 4 || template.components.length > 13) {
+    errors.push(`template ${template.id} has ${template.components.length} components`);
+  }
+  if (required < 2) errors.push(`template ${template.id} has only ${required} required components`);
+  for (const component of template.components) {
+    if (!component.name || !component.category || !component.description) errors.push(`template ${template.id} has empty component field`);
+    if (!Number.isInteger(component.qty) || component.qty < 1) errors.push(`template ${template.id} has bad qty`);
+    const allowed = new Set(["name", "category", "qty", "optional", "description", "specs", "note", "legacyNames"]);
+    if (Object.keys(component).some((key) => !allowed.has(key))) errors.push(`template ${template.id} has extra component field`);
+  }
+}
+for (const retiredId of RETIRED_TEMPLATE_IDS) {
+  if (!ALL_TEMPLATES.some((template) => template.id === retiredId)) errors.push(`retired template ${retiredId} missing from ALL_TEMPLATES`);
+  if (TEMPLATES.some((template) => template.id === retiredId)) errors.push(`retired template ${retiredId} is active`);
+}
+
+// Apply and update lifecycle.
+const systemsLib = loadTs("src/lib/systems.ts");
+const emptyLibrary = { version: 4, unit: "metric", theme: "system", gear: [], systems: [], configurations: [], requirements: [] };
+const first = TEMPLATES[0];
+const applied = systemsLib.applyTemplate(emptyLibrary, first, "cfg_test_1", 123456);
+const appliedAgain = systemsLib.applyTemplate(applied.library, first, "cfg_test_2", 123456);
+check(applied.library.configurations.length === 1, "applyTemplate did not add one configuration");
+check(applied.library.requirements.length === first.components.length, "applyTemplate requirement count mismatch");
+check(applied.library.gear.length === 0, "applyTemplate changed My Gear");
+check(applied.library.configurations[0].templateId === first.id, "applyTemplate did not link templateId");
+check(appliedAgain.library.configurations.length === 2, "second applyTemplate failed");
+check(appliedAgain.library.configurations[1].name !== appliedAgain.library.configurations[0].name, "template names did not get a suffix");
+
+const linked = applied.library.configurations[0];
+const dropRequirement = applied.library.requirements.find((requirement) => requirement.configurationId === linked.id);
+const keptRequirements = applied.library.requirements.filter((requirement) => requirement.id !== dropRequirement.id);
+const prunedLibrary = { ...applied.library, requirements: keptRequirements };
+const updated = systemsLib.updateConfigurationFromTemplate(prunedLibrary, first);
+check(updated !== null, "updateConfigurationFromTemplate returned null for a linked configuration");
+check(updated?.addedRequirements === 1, `update should add one missing requirement, got ${updated?.addedRequirements}`);
+check(updated?.library.requirements.length === first.components.length, "update requirement count mismatch");
+for (const requirement of keptRequirements) {
+  if (!updated?.library.requirements.some((entry) => entry.id === requirement.id)) errors.push("update replaced existing requirement");
+}
+const noChange = systemsLib.updateConfigurationFromTemplate(updated.library, first);
+check(noChange?.addedRequirements === 0, "update added requirements when none were missing");
+
+// --- Result -----------------------------------------------------------------
+
+if (errors.length > 0) {
+  console.error("Validation failed:");
+  for (const error of errors) console.error(`- ${error}`);
+  process.exitCode = 1;
+} else {
+  const categories = {};
+  for (const item of harvestedItems) categories[item.category] = (categories[item.category] ?? 0) + 1;
+  console.log("Validation passed.");
+  console.log(`Catalogue total: ${fmt(CATALOG_COUNT)} (${fmt(existingCount)} existing + ${fmt(harvestedItems.length)} harvested)`);
+  console.log(`Existing groups: HikeLoad ${hikeloadCount}, HikeLab ${hikelabCount}, curated ${curatedCount}, REI ${reiCount}`);
+  console.log(`Sources: ${enabledSources.length} enabled, all robots.txt checks allowed`);
+  console.log(`Harvest by category: ${JSON.stringify(Object.fromEntries(Object.entries(categories).sort((a, b) => b[1] - a[1])))}`);
+  console.log(`Systems: ${SYSTEM_SEEDS.length}; templates: ${TEMPLATES.length} active, ${RETIRED_TEMPLATE_IDS.size} retired; apply/update lifecycle passed`);
+  console.log(`Unique ids: ${ids.size}; unique brand+model keys: ${keys.size}`);
+}
