@@ -68,7 +68,7 @@ const RULES = [
   // Lighting, electronics, navigation.
   {
     category: "Lighting",
-    pattern: /\b(headlamp|headlamps|head torches?|torches|flashlight|flashlights|lantern|lanterns|solar lanterns?|tent light|tent lights|camp light|bike light|bike lights|taillight|tail light|spotlight|area light|table lights?|wearable lights?|solar string|string lights?|light bar|work light|keychain light|penlight|hand torch)\b/i,
+    pattern: /\b(headlamp|headlamps|head ?torches?|torch|torches|flashlight|flashlights|lantern|lanterns|solar lanterns?|tent light|tent lights|camp light|bike light|bike lights|taillight|tail light|spotlight|area light|table lights?|wearable lights?|solar string|string lights?|light bar|work light|keychain light|penlight|hand torch)\b/i,
   },
   {
     category: "Electronics",
@@ -125,6 +125,8 @@ const RULES = [
 
 export function classifyByKeyword(text) {
   const haystack = String(text ?? "");
+  if (/\b(half|quarter)[ -]?zip\b/i.test(haystack) && /\b(pull|pullover|midlayer|fleece|hoody|hoodie|jacket|top|shirt)\b/i.test(haystack)) return "Clothing";
+  if (/\b(patch|patches)\b/i.test(haystack) && /\b(jacket|fleece|hoodie|pullover|shirt|pant|vest|hat|cap|beanie|glove|mitten|sock)\b/i.test(haystack) && !/\b(repair|kit|gear aid|tenacious|noso|fiberfix)\b/i.test(haystack)) return "Clothing";
   if (/\b(camera base layer|camera insert|camera cube)\b/i.test(haystack)) return "Accessories";
   if (/\b(pill bottles?|spray bottles?|fine mist sprayers?)\b/i.test(haystack)) return "Hygiene";
   if (/\b(hydration (?:vest|belt|pack|backpack)|running vest|running belt|trail running bag|hydration flask-carrying|water bottle waist pack|water bottle belt)\b/i.test(haystack)) return "Packs";

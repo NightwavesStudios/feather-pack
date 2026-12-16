@@ -153,8 +153,13 @@ export function extractWeights(rawText) {
     prefix = window.slice(0, numberIndex);
     if (/[^a-z0-9\s:().,\-–~\/|]/i.test(prefix)) continue;
     if (PREFIX_DISQUALIFIER.test(prefix)) continue;
+    if (/\b(?:lb|lbs|pounds?|kg|kilograms?|g|grams?|oz|ounces?)\s*$/i.test(prefix)) continue;
     const expr = normalizeExpr(window.slice(numberIndex));
     if (!expr) continue;
+    const trailing = window.slice(numberIndex + expr.text.length);
+    if (/^\s*(?:\/\s*(?:m2|m²|m-?2|sq\.?\s*m)|per\s+(?:square\s+)?met(?:er|re)|gsm)\b/i.test(trailing)) continue;
+    if (/^\s*(?:fill|fabric|shell|lining|insulation)\b/i.test(trailing)) continue;
+    if (/^\s*(?:lighter|heavier|more|less|thicker|thinner|longer|shorter|wider|narrower|stronger|faster|than)\b/i.test(trailing)) continue;
     pushCandidate(out, expr.grams, `${match[0]} ${window.slice(0, numberIndex + expr.text.length)}`, start, "keyword");
   }
 
@@ -176,6 +181,9 @@ export function extractWeights(rawText) {
     const before = text.slice(Math.max(0, match.index - 45), match.index);
     if (PREFIX_DISQUALIFIER.test(before)) continue;
     if (/(fill|fabric|basis)\s+$/i.test(before)) continue;
+    const afterLoose = text.slice(match.index + match[0].length, match.index + match[0].length + 32);
+    if (/^\s*(?:\/\s*(?:m2|m²|m-?2|sq\.?\s*m)|per\s+(?:square\s+)?met(?:er|re)|gsm)\b/i.test(afterLoose)) continue;
+    if (/^\s*(?:lighter|heavier|more|less|thicker|thinner|longer|shorter|wider|narrower|stronger|faster|than)\b/i.test(afterLoose)) continue;
     pushCandidate(out, Number(match[1]) * UNIT_GRAMS[canonicalUnit(match[2])], match[0], match.index, "loose");
   }
 

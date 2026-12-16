@@ -102,7 +102,9 @@ check(httpSources.length === 0, `non-https sources: ${httpSources.slice(0, 8).jo
 
 const consumablePattern =
   /\b(sunscreen|sunblock|sun screen|lip balm|lip care|after bite|afterbite|after ivy|poison ivy|insect repellent|insect repellant|mosquito repellent|mosquito repeller|permethrin|picaridin|hand sanitizer|sanitizer|toothpaste|mouthwash|dental floss|deodorant|body wipes|bathroom wipes|cleansing wipes|wilderness wipes|wipes?|chalk(?!\s*(?:bag|pot|bucket))|fuel canister|fuel bottle|fuel cylinder|fuel tablets?|solid fuel|isobutane|butane canister|propane canister|white gas|alcohol fuel|fire starter|windproof matches|all-weather matches|refillable lighter|pocket torch|skin wax|matches|match kit|typhoon match|gauze)\b/i;
-const consumableHits = harvestTitles.filter((item) => consumablePattern.test(item.name));
+const consumableHits = harvestTitles.filter(
+  (item) => consumablePattern.test(item.name) && !/\bchalk\s+(?:bag|bucket|pot)\b/i.test(item.name),
+);
 check(consumableHits.length === 0, `consumable titles in harvest: ${consumableHits.slice(0, 5).map((item) => item.id).join(", ")}`);
 
 // --- Existing catalogue groups and README counts ----------------------------

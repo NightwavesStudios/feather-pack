@@ -248,6 +248,14 @@ const GLOBAL_SKIP_EXTRA = [
   /\b(secret stuff|liquid chalk)\b/i,
   /\b(candle (?:kit|set|refill|pack|tins?|tealights?)|tea ?lights?|taper candles?|pillar candles?|wax candles?)\b/i,
   /\b(mystery box|mystery bag|mystery item|blind box|sample pack|itty keychain|koozie|stickers?|field books?|guide ?books?|playing cards?)\b/i,
+  /\b(tire sealant|tubeless sealant|sealant)\b/i,
+  /\b(sports? drink|sports? nutrition|nutrition shot|energy shot|crampfix|protein powder|recovery drink mix|electrolyte powder|hydration powder|greens powder|vitamins?|supplements?|isotonic)\b/i,
+  /\b(charcoal|lump charcoal|bbq briquettes?)\b/i,
+  /\b(glow sticks?|light ?sticks?)\b/i,
+  /\b(fire strand|fire paracord)\b/i,
+  /\b(sanitiser|hand sanitiser)\b/i,
+  /\b(flying disc|frisbee|hacky sack|footbag|bocce|disc golf)\b/i,
+  /\b(cleaning kit|cleaning cloths?|scrub pads?|sponges?)\b/i,
 ];
 
 function compileRegexList(list, sourceId, field) {
@@ -264,7 +272,43 @@ function normalizeTypeKey(type) {
   return cleanText(type).toLowerCase();
 }
 
-function categoryForProduct(source, type, title, titleRules = [], tags = []) {
+function plainDescription(html) {
+  return cleanText(
+    String(html ?? "")
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&[a-z#0-9]+;/gi, " "),
+  );
+}
+
+/** Classify only the product-defining first sentence of a description. */
+function classifyDescriptionLead(html) {
+  const text = plainDescription(html);
+  if (!text) return null;
+  const first = (text.split(/(?<=[.!?])\s+/)[0] || text).slice(0, 320);
+  const lead = first
+    .replace(/\bpant\b/gi, "pants")
+    .replace(/\bshort\b(?!\s*sleeves?)/gi, "shorts")
+    .replace(/\bglove\b/gi, "gloves")
+    .replace(/\bmitten\b/gi, "mittens")
+    .replace(/\bsandal\b/gi, "sandals")
+    .replace(/\bboot\b/gi, "boots")
+    .replace(/\bshoe\b/gi, "shoes")
+    .replace(/\bsock\b/gi, "socks");
+  const direct = classifyByKeyword(lead);
+  if (direct) return direct;
+  if (/\b(filter|purifier)\b/i.test(lead) && /\bwater\b/i.test(lead)) return "Water";
+  if (/\b(jetboil|boil system|boil stove|stove system|cook system)\b/i.test(lead)) return "Kitchen";
+  if (/\b(backpack|daypack|rucksack|duffel|duffle)\b/i.test(lead) || /\bpack\b(?!\s+of\b)/i.test(lead)) return "Packs";
+  if (/\b(flask|bottle|canteen)\b/i.test(lead)) return "Water";
+  if (/\b(softshell|hardshell|wind ?shell|rain ?shell|waterproof shell|shell jacket|outerwear|hooded)\b/i.test(lead)) return "Clothing";
+  if (/\b(compass|binoculars?)\b/i.test(lead)) return "Navigation";
+  if (/\b(chair|table|stool|umbrella|pouch|case|wallet|belt|organizer|tripod|dry bag|stuff sack)\b/i.test(lead)) return "Accessories";
+  return null;
+}
+
+function categoryForProduct(source, type, title, titleRules = [], tags = [], bodyHtml = "") {
   for (const rule of titleRules) {
     if (!rule.pattern.test(title)) continue;
     if (rule.category === "@skip") return { skip: "type" };
@@ -298,6 +342,7 @@ function categoryForProduct(source, type, title, titleRules = [], tags = []) {
         }
       }
     }
+    if (!category && source.useBodyCategories) category = classifyDescriptionLead(bodyHtml);
     if (!category && source.fallbackCategory) category = source.fallbackCategory;
     if (!category) return { skip: "category" };
   }
@@ -337,7 +382,7 @@ function processProduct(product, source, ctx) {
     return { skip: "titleRule" };
   }
 
-  const classified = categoryForProduct(source, type, title, ctx.titleCategories, productTags);
+  const classified = categoryForProduct(source, type, title, ctx.titleCategories, productTags, product.body_html);
   if (classified.skip) return { skip: classified.skip };
   const category = classified.category;
 
