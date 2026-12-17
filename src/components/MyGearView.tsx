@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { STANDARD_CATEGORIES } from "../data/systems";
 import type { Gear, GearDraft, InventoryStatus, Library, Unit } from "../types";
+import { findDuplicateGroups, type DuplicateGroup } from "../lib/duplicates";
 import { compareCategories, gearSubtitle, gearUsageMap } from "../lib/systems";
 import { formatWeight } from "../lib/weight";
 import { GearDialog } from "./GearDialog";
@@ -15,16 +16,26 @@ interface MyGearViewProps {
   onAddGear: (draft: GearDraft) => void;
   onUpdateGear: (id: string, patch: Partial<Omit<Gear, "id">>) => void;
   onRequestDeleteGear: (gear: Gear) => void;
+  onMergeGear: (keepId: string, duplicateIds: string[]) => void;
 }
 
-export function MyGearView({ library, unit, onAddGear, onUpdateGear, onRequestDeleteGear }: MyGearViewProps) {
+export function MyGearView({
+  library,
+  unit,
+  onAddGear,
+  onUpdateGear,
+  onRequestDeleteGear,
+  onMergeGear,
+}: MyGearViewProps) {
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [dialog, setDialog] = useState<Gear | "new" | null>(null);
+  const [mergeSelections, setMergeSelections] = useState<Record<string, string>>({});
 
   const usageByGear = useMemo(() => gearUsageMap(library), [library]);
   const gear = library.gear;
+  const duplicateGroups = useMemo(() => findDuplicateGroups(gear), [gear]);
 
   const categories = useMemo(() => {
     const seen = new Set<string>();
@@ -99,6 +110,13 @@ export function MyGearView({ library, unit, onAddGear, onUpdateGear, onRequestDe
     setStatusFilter("all");
   };
 
+  const selectedKeepId = (group: DuplicateGroup) => {
+    const chosen = mergeSelections[group.key];
+    return chosen && group.gear.some((entry) => entry.id === chosen)
+      ? chosen
+      : group.suggestedKeepId;
+  };
+
   const saveGear = (draft: GearDraft) => {
     if (dialog === "new") {
       onAddGear(draft);
@@ -125,6 +143,107 @@ export function MyGearView({ library, unit, onAddGear, onUpdateGear, onRequestDe
           </button>
         </div>
       </header>
+
+      {duplicateGroups.length > 0 && (
+        <section className="duplicate-panel" aria-label="Possible duplicates in My Gear">
+          <div className="duplicate-panel-head">
+            <span className="duplicate-mark" aria-hidden="true">
+              !
+            </span>
+            <div>
+              <h2>Possible duplicates in My Gear</h2>
+              <p>
+                These records look like the same product. Choose the record to keep, then merge.
+                Component assignments, notes, specs, and any missing details move to the kept
+                record.
+              </p>
+            </div>
+          </div>
+          <div className="duplicate-groups">
+            {duplicateGroups.map((group) => {
+              const keepId = selectedKeepId(group);
+              const keepEntry = group.gear.find((entry) => entry.id === keepId) ?? group.gear[0];
+              const others = group.gear.filter((entry) => entry.id !== keepId);
+              const suggested = group.gear.find((entry) => entry.id === group.suggestedKeepId);
+              return (
+                <div className="duplicate-group" key={group.key}>
+                  <div className="duplicate-group-head">
+                    <span>{group.gear.length} records look the same</span>
+                    {suggested && <span>Suggested keep: {suggested.name}</span>}
+                  </div>
+                  <div
+                    className="duplicate-options"
+                    role="radiogroup"
+                    aria-label={`Records that look like ${keepEntry.name}`}
+                  >
+                    {group.gear.map((entry) => (
+                      <label
+                        key={entry.id}
+                        className={`duplicate-option${entry.id === keepId ? " is-selected" : ""}`}
+                      >
+                        <input
+                          type="radio"
+                          name={`duplicate-${group.key}`}
+                          checked={entry.id === keepId}
+                          onChange={() =>
+                            setMergeSelections((current) => ({
+                              ...current,
+                              [group.key]: entry.id,
+                            }))
+                          }
+                        />
+                        <span className="duplicate-option-copy">
+                          <strong>{entry.name}</strong>
+                          <span>
+                            {[
+                              gearSubtitle(entry),
+                              entry.grams > 0 ? formatWeight(entry.grams, unit) : null,
+                              entry.quantity > 1 ? `Qty ${entry.quantity}` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </span>
+                        <StatusBadge status={entry.status} />
+                      </label>
+                    ))}
+                  </div>
+                  <div className="duplicate-group-actions">
+                    <span className="form-hint">
+                      Keeps the selected record and removes the other {others.length}.
+                    </span>
+                    <button
+                      type="button"
+                      className="btn small primary"
+                      onClick={() => {
+                        if (
+                          dialog !== null &&
+                          dialog !== "new" &&
+                          group.gear.some((entry) => entry.id === dialog.id)
+                        ) {
+                          setDialog(null);
+                        }
+                        onMergeGear(
+                          keepId,
+                          others.map((entry) => entry.id),
+                        );
+                        setMergeSelections((current) => {
+                          if (!(group.key in current)) return current;
+                          const next = { ...current };
+                          delete next[group.key];
+                          return next;
+                        });
+                      }}
+                    >
+                      Merge {others.length === 1 ? "1 duplicate" : `${others.length} duplicates`}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {gear.length === 0 ? (
         <div className="empty-panel">
@@ -327,6 +446,7 @@ export function MyGearView({ library, unit, onAddGear, onUpdateGear, onRequestDe
         <GearDialog
           key={dialog === "new" ? "new" : dialog.id}
           gear={dialog === "new" ? undefined : dialog}
+          existingGear={gear}
           categories={formCategories}
           unit={unit}
           onSave={saveGear}

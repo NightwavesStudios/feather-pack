@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from "react";
 import {
   CATALOG_COUNT,
-  CATALOG_POPULAR_SEARCHES,
   countCatalogMatches,
   searchCatalog,
+  suggestedCatalogSearches,
   type CatalogItem,
+  type CatalogSearchContext,
 } from "../data/catalog";
 import type { Unit } from "../types";
 import { formatWeight } from "../lib/weight";
@@ -13,17 +14,28 @@ import { CloseIcon, SearchIcon } from "./icons";
 interface CatalogSearchProps {
   unit: Unit;
   selected: CatalogItem | null;
+  context?: CatalogSearchContext;
   onSelect: (item: CatalogItem) => void;
   onClear: () => void;
 }
 
-export function CatalogSearch({ unit, selected, onSelect, onClear }: CatalogSearchProps) {
+export function CatalogSearch({ unit, selected, context, onSelect, onClear }: CatalogSearchProps) {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const trimmed = query.trim();
   const searching = trimmed.length >= 2;
-  const results = useMemo(() => (searching ? searchCatalog(trimmed) : []), [searching, trimmed]);
+  const results = useMemo(
+    () => (searching ? searchCatalog(trimmed, 10, context) : []),
+    [context, searching, trimmed],
+  );
   const matches = useMemo(() => (searching ? countCatalogMatches(trimmed) : 0), [searching, trimmed]);
+  const trySearches = useMemo(
+    () =>
+      suggestedCatalogSearches(context)
+        .filter((search) => countCatalogMatches(search) > 0)
+        .slice(0, 6),
+    [context],
+  );
 
   const choose = (item: CatalogItem) => {
     onSelect(item);
@@ -155,8 +167,8 @@ export function CatalogSearch({ unit, selected, onSelect, onClear }: CatalogSear
         </div>
       ) : (
         <div className="catalog-suggestions">
-          <span>Try</span>
-          {CATALOG_POPULAR_SEARCHES.slice(0, 6).map((search) => (
+          <span>{context?.name || context?.category ? "For this component" : "Try"}</span>
+          {trySearches.map((search) => (
             <button key={search} type="button" className="chip" onClick={() => chooseQuery(search)}>
               {search}
             </button>

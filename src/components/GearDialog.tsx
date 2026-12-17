@@ -4,13 +4,14 @@ import { Sheet } from "./Sheet";
 
 interface GearDialogProps {
   gear?: Gear;
+  existingGear?: Gear[];
   categories: string[];
   unit: Unit;
   onSave: (draft: GearDraft) => void;
   onClose: () => void;
 }
 
-export function GearDialog({ gear, categories, unit, onSave, onClose }: GearDialogProps) {
+export function GearDialog({ gear, existingGear, categories, unit, onSave, onClose }: GearDialogProps) {
   return (
     <Sheet
       title={gear ? "Edit product" : "Add product"}
@@ -21,6 +22,8 @@ export function GearDialog({ gear, categories, unit, onSave, onClose }: GearDial
     >
       <GearForm
         initial={gear}
+        existingGear={existingGear}
+        editingId={gear?.id}
         categories={categories}
         unit={unit}
         submitLabel={gear ? "Save changes" : "Add product"}

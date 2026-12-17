@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { CatalogItem } from "../data/catalog";
-import type { GearDraft, GearSpec, InventoryStatus, SourceOrigin, Unit } from "../types";
+import type { Gear, GearDraft, GearSpec, InventoryStatus, SourceOrigin, Unit } from "../types";
+import { findPossibleMatches } from "../lib/duplicates";
 import { INVENTORY_STATUSES } from "../lib/systems";
 import { formatWeightInput, parseWeight, unitSuffix } from "../lib/weight";
 import { CatalogPicker } from "./CatalogPicker";
@@ -12,6 +13,8 @@ const MAX_SPECS = 12;
 interface GearFormProps {
   initial?: Partial<GearDraft>;
   catalogItem?: CatalogItem | null;
+  existingGear?: Gear[];
+  editingId?: string;
   categories: string[];
   unit: Unit;
   submitLabel: string;
@@ -23,6 +26,8 @@ interface GearFormProps {
 export function GearForm({
   initial,
   catalogItem,
+  existingGear,
+  editingId,
   categories,
   unit,
   submitLabel,
@@ -64,6 +69,11 @@ export function GearForm({
   );
   const [error, setError] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const possibleMatches = useMemo(
+    () =>
+      findPossibleMatches({ name, brand, model, sourceUrl }, existingGear ?? [], editingId),
+    [brand, editingId, existingGear, model, name, sourceUrl],
+  );
 
   useEffect(() => {
     nameRef.current?.focus();
@@ -185,6 +195,22 @@ export function GearForm({
           spellCheck={false}
         />
       </label>
+
+      {possibleMatches.length > 0 && (
+        <div className="duplicate-inline" role="status">
+          <strong>Already in My Gear</strong>
+          <p>
+            This looks like{" "}
+            {possibleMatches
+              .slice(0, 2)
+              .map((entry) => `“${entry.name}”`)
+              .join(" and ")}
+            {possibleMatches.length > 2 ? ` and ${possibleMatches.length - 2} more` : ""}.
+            Add it only if it is a different product. If it is the same, merge the records from the
+            duplicate warning in My Gear.
+          </p>
+        </div>
+      )}
 
       <div className="form-row">
         <label className="field">

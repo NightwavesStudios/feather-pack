@@ -30,6 +30,7 @@ import {
   updateRequirementInLibrary,
   uniqueConfigurationName,
 } from "./lib/systems";
+import { mergeGearDuplicates } from "./lib/duplicates";
 import { makeConfiguration, makeGear, makeRequirement, makeSystem } from "./lib/factories";
 import { createId } from "./lib/ids";
 import { SystemsView } from "./components/SystemsView";
@@ -286,6 +287,15 @@ export default function App() {
     setLibrary((current) => updateGearInLibrary(current, gearId, patch));
   };
 
+  const mergeGear = (keepId: string, duplicateIds: string[]) => {
+    const keep = library.gear.find((entry) => entry.id === keepId);
+    if (!keep || duplicateIds.length === 0) return;
+    setLibrary((current) => mergeGearDuplicates(current, keepId, duplicateIds));
+    notify(
+      `Merged ${duplicateIds.length} ${duplicateIds.length === 1 ? "duplicate" : "duplicates"} into ${keep.name}`,
+    );
+  };
+
   const requestDeleteGear = (gear: Gear) => {
     const usage = gearUsageMap(library).get(gear.id) ?? [];
     const names = usage.map(({ configuration }) => configuration.name);
@@ -406,6 +416,7 @@ export default function App() {
         onAddGear={createProduct}
         onUpdateGear={updateGear}
         onRequestDeleteGear={requestDeleteGear}
+        onMergeGear={mergeGear}
       />
     );
   } else if (route.view === "templates") {

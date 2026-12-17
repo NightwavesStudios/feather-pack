@@ -52,6 +52,134 @@ export const CATALOG_POPULAR_SEARCHES = [
   "climbing shoes",
 ];
 
+export interface CatalogSearchContext {
+  name?: string;
+  category?: string;
+  description?: string;
+  note?: string;
+  specs?: Array<{ label: string; value: string }>;
+}
+
+const CATEGORY_SEARCH_RULES: Array<{ keywords: string[]; searches: string[] }> = [
+  {
+    keywords: ["sleep"],
+    searches: ["sleeping bag", "sleeping pad", "pillow", "quilt", "sleeping bag liner"],
+  },
+  {
+    keywords: ["shelter", "tent", "tarp", "hammock"],
+    searches: ["tent", "tarp", "tent stakes", "sleeping pad", "hammock"],
+  },
+  {
+    keywords: ["cloth", "apparel", "wear"],
+    searches: ["fleece", "jacket", "base layer", "socks", "gloves", "beanie"],
+  },
+  {
+    keywords: ["cook", "kitchen", "food"],
+    searches: ["stove", "pot", "spork", "windscreen", "mug"],
+  },
+  {
+    keywords: ["hydrat", "water", "filter"],
+    searches: ["water filter", "water bottle", "hydration bladder", "water bag"],
+  },
+  {
+    keywords: ["navig", "electronic", "light", "power", "gps"],
+    searches: ["headlamp", "compass", "power bank", "gps watch", "map"],
+  },
+  {
+    keywords: ["climb", "mountaineer", "alpine"],
+    searches: ["harness", "carabiner", "rope", "climbing shoes", "belay device"],
+  },
+  {
+    keywords: ["safety", "repair", "first aid", "emergency", "medical"],
+    searches: ["first aid kit", "headlamp", "repair kit", "emergency blanket", "whistle"],
+  },
+  {
+    keywords: ["pack", "carry", "storage", "bag"],
+    searches: ["backpack", "stuff sack", "dry bag", "packing cube"],
+  },
+  {
+    keywords: ["foot", "shoe", "boot"],
+    searches: ["hiking shoes", "trail running shoes", "socks", "camp shoes"],
+  },
+  {
+    keywords: ["comfort", "camp", "furniture"],
+    searches: ["camp chair", "sleeping pad", "pillow", "headlamp"],
+  },
+  {
+    keywords: ["tool", "care", "hygiene", "toiletry"],
+    searches: ["knife", "trowel", "toiletry bag", "towel"],
+  },
+];
+
+/** Search shortcuts for the component being filled. */
+export function suggestedCatalogSearches(
+  context: CatalogSearchContext | undefined,
+  limit = 6,
+): string[] {
+  const suggestions: string[] = [];
+  const seen = new Set<string>();
+  const add = (value: string) => {
+    const clean = value.trim();
+    if (clean.length < 2) return;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    suggestions.push(clean);
+  };
+
+  add(context?.name ?? "");
+  const category = (context?.category ?? "").trim().toLowerCase();
+  if (category) {
+    for (const rule of CATEGORY_SEARCH_RULES) {
+      if (!rule.keywords.some((keyword) => category.includes(keyword))) continue;
+      for (const search of rule.searches) add(search);
+    }
+  }
+  for (const search of CATALOG_POPULAR_SEARCHES) add(search);
+  return suggestions.slice(0, Math.max(1, limit));
+}
+
+const SEARCH_STOP_WORDS = new Set([
+  "and",
+  "are",
+  "all",
+  "for",
+  "from",
+  "into",
+  "not",
+  "other",
+  "per",
+  "that",
+  "the",
+  "their",
+  "this",
+  "use",
+  "used",
+  "using",
+  "value",
+  "with",
+  "your",
+]);
+
+function contextSearchTokens(context: CatalogSearchContext): string[] {
+  const parts = [
+    context.name,
+    context.category,
+    context.description,
+    context.note,
+    ...(context.specs ?? []).flatMap((spec) => [spec.label, spec.value]),
+  ];
+  const seen = new Set<string>();
+  const tokens: string[] = [];
+  for (const raw of parts.filter(Boolean).join(" ").toLowerCase().split(/[^a-z0-9]+/)) {
+    if (raw.length < 3 || SEARCH_STOP_WORDS.has(raw) || seen.has(raw)) continue;
+    seen.add(raw);
+    tokens.push(raw);
+    if (tokens.length >= 16) break;
+  }
+  return tokens;
+}
+
 interface SearchEntry {
   item: CatalogItem;
   haystack: string;
@@ -85,10 +213,16 @@ function matches(entry: SearchEntry, tokens: string[]): boolean {
   return tokens.every((token) => entry.haystack.includes(token));
 }
 
-export function searchCatalog(query: string, limit = 10): CatalogItem[] {
+export function searchCatalog(
+  query: string,
+  limit = 10,
+  context?: CatalogSearchContext,
+): CatalogItem[] {
   const normalized = query.trim().toLowerCase();
   const tokens = tokensFor(normalized);
   if (tokens.length === 0) return [];
+  const contextCategory = context?.category?.trim().toLowerCase() ?? "";
+  const contextTokens = context ? contextSearchTokens(context) : [];
 
   const scored: Array<{ item: CatalogItem; score: number }> = [];
   for (const entry of SEARCH_INDEX) {
@@ -105,6 +239,26 @@ export function searchCatalog(query: string, limit = 10): CatalogItem[] {
       if (entry.categoryKey.startsWith(token)) score += 5;
     }
     if (entry.item.source.name !== "HikeLoad") score += 3;
+
+    if (context) {
+      let contextScore = 0;
+      if (contextCategory) {
+        if (entry.categoryKey === contextCategory) contextScore += 36;
+        else if (
+          entry.categoryKey.includes(contextCategory) ||
+          contextCategory.includes(entry.categoryKey)
+        ) {
+          contextScore += 16;
+        }
+      }
+      for (const token of contextTokens) {
+        if (entry.nameKey.includes(token)) contextScore += 5;
+        else if (entry.categoryKey.includes(token)) contextScore += 3;
+        else if (entry.haystack.includes(token)) contextScore += 1;
+      }
+      score += Math.min(contextScore, 60);
+    }
+
     scored.push({ item: entry.item, score });
   }
 

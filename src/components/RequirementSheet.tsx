@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { CatalogItem } from "../data/catalog";
 import type { Gear, GearDraft, Requirement, RequirementDraft, Unit } from "../types";
 import { draftFromCatalog } from "../lib/factories";
+import { rankGear, type ProductContext } from "../lib/recommend";
 import { gearSubtitle } from "../lib/systems";
 import { formatWeight } from "../lib/weight";
 import { CatalogPicker } from "./CatalogPicker";
@@ -77,22 +78,35 @@ export function RequirementSheet({
     [gearById, productIds],
   );
 
+  const recommendationContext = useMemo<ProductContext>(
+    () => ({
+      name: name.trim() || undefined,
+      category: category.trim() || defaultCategory,
+      description: description.trim() || undefined,
+      note: note.trim() || undefined,
+      specs: requirement?.specs,
+    }),
+    [category, defaultCategory, description, name, note, requirement?.specs],
+  );
+
   const available = useMemo(() => {
     const currentIds = new Set(productIds);
-    return allGear
-      .filter((entry) => !currentIds.has(entry.id))
-      .sort((first, second) => first.name.localeCompare(second.name));
+    return allGear.filter((entry) => !currentIds.has(entry.id));
   }, [allGear, productIds]);
 
-  const filtered = useMemo(() => {
+  const filteredRanked = useMemo(() => {
     const lowered = query.trim().toLowerCase();
-    if (!lowered) return available;
-    return available.filter((entry) =>
-      `${entry.name} ${entry.brand ?? ""} ${entry.model ?? ""} ${entry.category} ${entry.notes ?? ""}`
-        .toLowerCase()
-        .includes(lowered),
-    );
-  }, [available, query]);
+    const matching = lowered
+      ? available.filter((entry) =>
+          `${entry.name} ${entry.brand ?? ""} ${entry.model ?? ""} ${entry.category} ${
+            entry.notes ?? ""
+          } ${entry.specs?.map((spec) => `${spec.label} ${spec.value}`).join(" ") ?? ""}`
+            .toLowerCase()
+            .includes(lowered),
+        )
+      : available;
+    return rankGear(matching, recommendationContext, query);
+  }, [available, query, recommendationContext]);
 
   const openPicker = (pickMode: PickerState["mode"], replaceId: string | null = null) => {
     setPicker({ mode: pickMode, replaceId, tab: "mine" });
@@ -240,11 +254,15 @@ export function RequirementSheet({
                       spellCheck={false}
                     />
                   </div>
-                  {filtered.length === 0 ? (
+                  <p className="form-hint pick-hint">
+                    Closest matches for {componentLabel} come first. Owned gear comes before items
+                    to get.
+                  </p>
+                  {filteredRanked.length === 0 ? (
                     <p className="pick-empty">No products match “{query.trim()}”.</p>
                   ) : (
                     <div className="pick-list">
-                      {filtered.map((entry) => (
+                      {filteredRanked.map(({ gear: entry, matchLabel }, index) => (
                         <button
                           key={entry.id}
                           type="button"
@@ -264,6 +282,9 @@ export function RequirementSheet({
                           )}
                           <span className="pick-copy">
                             <span className="pick-name">{entry.name}</span>
+                            {index === 0 && matchLabel && !query.trim() && (
+                              <span className="pick-match">Suggested · {matchLabel}</span>
+                            )}
                             <span className="pick-sub">
                               {gearSubtitle(entry)}
                               {entry.grams > 0 ? ` · ${formatWeight(entry.grams, unit)}` : ""}
@@ -289,6 +310,7 @@ export function RequirementSheet({
               <CatalogPicker
                 unit={unit}
                 selected={catalogItem}
+                context={recommendationContext}
                 onSelect={(item) => {
                   setCatalogItem(item);
                   setCatalogKey((current) => current + 1);
@@ -313,6 +335,7 @@ export function RequirementSheet({
                   : { category: category.trim() || defaultCategory }
               }
               catalogItem={catalogItem}
+              existingGear={allGear}
               categories={categories}
               unit={unit}
               submitLabel={catalogItem ? "Add and assign" : "Add product & assign"}
