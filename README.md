@@ -33,7 +33,6 @@ Each requirement has:
 - **Category**: a text label used to group rows inside the setup. The form suggests standard category names and existing categories, and accepts custom text.
 - **Description**: what the role does in the setup.
 - **Required or Optional**: optional requirements never lower readiness.
-- **Perishable**: marks items that run out or expire, such as food, fuel, sunscreen, batteries, chalk, and first-aid supplies. It shows as a Perishable tag and does not change readiness.
 - **Quantity**: whole number from 1 to 999.
 - **Note**: advice for this setup.
 - **Suggested criteria**: labelled values such as `R-value: 3 to 4`. These are guidance, not product specifications.
@@ -65,25 +64,25 @@ A **starting point** is a complete, ready-made setup. There are 13 starting poin
 
 | Starting point | Activity | What it covers |
 | --- | --- | --- |
-| Day hike | Hiking | Trail food, water, filter, layers, rain jacket, navigation, light, first aid, sun protection |
-| 3-season backpacking | Backpacking | Tent, sleep system, stove and cook kit, food, water filter, clothing, navigation, first aid, toilet kit, optional bear storage |
-| Winter backpacking | Backpacking | 4-season tent, winter sleep system, cold-weather clothing, stove and food, navigation, sun protection, optional avalanche kit |
-| Camping | Camping | Tent or hammock, sleep system, camp stove and cook kit, food, water, light, camp comfort, first aid |
-| Bouldering | Climbing | Shoes, chalk bag and chalk, crash pad, water, first aid, optional brush and tape |
-| Sport and top-rope climbing | Climbing | Rope, harness, belay gear, quickdraws, helmet, shoes, food, water, first aid |
-| Trad and multi-pitch climbing | Climbing | Rope, trad rack, nut tool, quickdraws, anchor material, harness, helmet, shoes, light, food and water, first aid |
-| Via ferrata | Climbing | Lanyard set, harness, helmet, gloves, approach shoes, layers, food and water, first aid |
-| Alpine mountaineering | Mountaineering | Boots, crampons, ice axe, rope, rescue gear, avalanche kit, storm layers, food and water, first aid |
-| Caving | Caving | Helmet, three lights, coveralls, knee pads, gloves, boots, water, food, map, first aid |
-| Bikepacking | Bikepacking | Bike, helmet, lights, repair kit, water, food, tent and sleep kit, layers, first aid |
-| Paddling | Paddling | Boat, paddle, life jacket, water shoes, jacket, water, food, sun protection, first aid |
-| Ski touring | Ski touring | Skis or splitboard, boots, skins, poles, helmet and goggles, avalanche kit, layers, food and water, first aid |
+| Day hike | Hiking | Water, filter, layers, rain jacket, navigation, light, whistle, emergency blanket |
+| 3-season backpacking | Backpacking | Tent, sleep system, stove and cook kit, water filter, clothing, navigation, optional power bank, emergency blanket, bear canister |
+| Winter backpacking | Backpacking | 4-season tent, winter sleep system, stove and cook kit, cold-weather clothing, navigation, optional foam pad, gaiters, emergency blanket, avalanche kit |
+| Camping | Camping | Tent or hammock, sleep system, camp stove and cook kit, water, light, optional water filter, lantern, bear canister |
+| Bouldering | Climbing | Shoes, chalk bag, crash pad, water, optional brush and finger tape |
+| Sport and top-rope climbing | Climbing | Rope, harness, belay gear, quickdraws, helmet, shoes, water, optional anchor sling and headlamp |
+| Trad and multi-pitch climbing | Climbing | Rope, trad rack, nut tool, quickdraws, anchor material, harness, helmet, shoes, light, water, optional approach shoes, belay jacket, emergency blanket |
+| Via ferrata | Climbing | Lanyard set, harness, helmet, gloves, approach shoes, rain jacket, water, whistle, optional fleece, headlamp, emergency blanket |
+| Alpine mountaineering | Mountaineering | Boots, crampons, ice axe, rope, rescue gear, avalanche kit, storm layers, navigation, water, optional gaiters, ice screws, trekking poles, satellite messenger |
+| Caving | Caving | Helmet, three lights, coveralls, knee pads, gloves, boots, water, map, whistle, emergency blanket, optional elbow pads and cow's tail |
+| Bikepacking | Bikepacking | Bike, helmet, lights, repair kit, multi-tool, water, tent and sleep kit, layers, navigation, optional lock, filter, stove, warm layers, power bank, emergency blanket |
+| Paddling | Paddling | Boat, paddle, life jacket, water, water shoes, jacket, sun hat, navigation, light, emergency blanket, optional spray skirt, pump, bilge pump, wetsuit, filter, phone case, throw bag, repair kit |
+| Ski touring | Ski touring | Skis or splitboard, boots, skins, poles, helmet and goggles, avalanche kit, layers, water, navigation, emergency blanket, optional neck gaiter, power bank, repair kit, glacier kit |
 
 - Applying a starting point creates a new setup with its activity, description, and generic requirements. Every requirement can be edited or removed.
 - Starting points never add products to My Gear and never change products in My Gear.
 - Starting points do not add a pack, bag, or other carry item. Pick the container in the **Container** section at the top of the setup: a pack, duffel, gear bin, or any other container.
-- Starting points mark each requirement as **Required** or **Optional**, and include realistic quantities, suggested criteria, and notes for the conditions where an item is needed.
-- Starting points mark **Perishable** items such as food, fuel, sunscreen, batteries, chalk, and first-aid supplies. These items run out or expire, so restock or replace them before each trip. Perishable is a reminder only; readiness still follows Required and Optional.
+- Starting points mark each requirement as **Required** or **Optional** and include realistic quantities, suggested criteria, and notes for the conditions where an item is needed.
+- Starting points list core, non-perishable gear only. They do not include food, fuel, first-aid supplies, sunscreen, toiletries, or other consumables and comfort extras. Add those as requirements if you want them.
 - Starting points contain generic requirement names, descriptions, suggested criteria, and notes. They contain no brands, product records, or weights.
 - In **Create a setup**, you can use a suggested starting point, start from scratch, or duplicate an existing setup.
 

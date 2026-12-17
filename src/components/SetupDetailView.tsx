@@ -316,12 +316,7 @@ export function SetupDetailView({
                           aria-hidden="true"
                         />
                         <span className="req-copy">
-                          <span className="req-name-line">
-                            <span className="req-name">{requirement.name}</span>
-                            {requirement.perishable && (
-                              <span className="req-tag">Perishable</span>
-                            )}
-                          </span>
+                          <span className="req-name">{requirement.name}</span>
                           {requirement.description && (
                             <span className="req-sub">{requirement.description}</span>
                           )}

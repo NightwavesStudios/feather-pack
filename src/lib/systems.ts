@@ -435,7 +435,6 @@ function startingPointRequirementDraft(component: StartingPointComponent): Requi
     description: component.description,
     category: component.category,
     optional: Boolean(component.optional),
-    ...(component.perishable ? { perishable: true } : {}),
     qty: clampQuantity(component.qty),
     ...(component.note ? { note: component.note } : {}),
     ...(component.specs && component.specs.length > 0

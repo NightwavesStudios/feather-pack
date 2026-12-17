@@ -191,7 +191,6 @@ check(
 const allowedCategories = new Set([
   ...STANDARD_CATEGORIES,
   "Footwear",
-  "Personal & Comfort",
   "Bike",
   "Caving",
   "Paddling",
@@ -214,13 +213,12 @@ for (const startingPoint of STARTING_POINTS) {
     activityCounts.set(startingPoint.activity, (activityCounts.get(startingPoint.activity) ?? 0) + 1);
   }
   const required = startingPoint.components.filter((component) => !component.optional).length;
-  const optional = startingPoint.components.length - required;
-  if (startingPoint.components.length < 8 || startingPoint.components.length > 30) {
+  if (startingPoint.components.length < 5 || startingPoint.components.length > 30) {
     errors.push(`starting point ${startingPoint.id} has ${startingPoint.components.length} components`);
   }
   if (required < 4) errors.push(`starting point ${startingPoint.id} has only ${required} required components`);
-  if (optional < 2) errors.push(`starting point ${startingPoint.id} has only ${optional} optional components`);
-  let perishableCount = 0;
+  const consumableNamePattern =
+    /\b(food|snacks?|meals?|fuel|sunscreen|sunblock|lip balm|insect repellent|repellent|salve|towel|wipes?|chalk(?!\s*bag)|first aid|tablets?|batter(?:y|ies)|matches|lighter|sanitizer|toiletries|toothpaste|soap)\b/i;
   const componentNames = new Set();
   for (const component of startingPoint.components) {
     if (!component.name || !component.category || !component.description) errors.push(`starting point ${startingPoint.id} has empty component field`);
@@ -228,16 +226,21 @@ for (const startingPoint of STARTING_POINTS) {
     if (componentNames.has(componentKey)) errors.push(`starting point ${startingPoint.id} repeats component ${component.name}`);
     componentNames.add(componentKey);
     if (component.category === "Packs & Carry") errors.push(`starting point ${startingPoint.id} still uses Packs & Carry for ${component.name}`);
+    if (component.category === "Personal & Comfort") {
+      errors.push(`starting point ${startingPoint.id} still uses Personal & Comfort for ${component.name}`);
+    }
     if (!allowedCategories.has(component.category)) errors.push(`starting point ${startingPoint.id} uses unknown category ${component.category}`);
     if (!Number.isInteger(component.qty) || component.qty < 1) errors.push(`starting point ${startingPoint.id} has bad qty`);
-    if (component.perishable !== undefined && typeof component.perishable !== "boolean") {
-      errors.push(`starting point ${startingPoint.id} has non-boolean perishable on ${component.name}`);
+    if (component.optional !== undefined && typeof component.optional !== "boolean") {
+      errors.push(`starting point ${startingPoint.id} has non-boolean optional on ${component.name}`);
     }
-    if (component.perishable) {
-      perishableCount += 1;
-      if (!component.note) errors.push(`starting point ${startingPoint.id} perishable ${component.name} has no note`);
+    if (Object.prototype.hasOwnProperty.call(component, "perishable")) {
+      errors.push(`starting point ${startingPoint.id} has perishable field on ${component.name}`);
     }
-    const allowed = new Set(["name", "category", "qty", "optional", "perishable", "description", "specs", "note"]);
+    if (consumableNamePattern.test(component.name)) {
+      errors.push(`starting point ${startingPoint.id} includes perishable or comfort item ${component.name}`);
+    }
+    const allowed = new Set(["name", "category", "qty", "optional", "description", "specs", "note"]);
     if (Object.keys(component).some((key) => !allowed.has(key))) errors.push(`starting point ${startingPoint.id} has extra component field`);
     if (
       component.specs !== undefined &&
@@ -247,7 +250,6 @@ for (const startingPoint of STARTING_POINTS) {
       errors.push(`starting point ${startingPoint.id} has bad specs`);
     }
   }
-  if (perishableCount === 0) errors.push(`starting point ${startingPoint.id} has no perishable components`);
 }
 for (const label of ["Hiking", "Climbing", "Backpacking", "Caving", "Mountaineering", "Camping", "Bikepacking", "Paddling", "Ski touring"]) {
   if (!activityCounts.has(label)) errors.push(`no starting point for ${label}`);
@@ -275,9 +277,8 @@ check(applied.library.setups.length === 1, "applyStartingPoint did not add one s
 check(applied.library.requirements.length === first.components.length, "applyStartingPoint requirement count mismatch");
 check(applied.library.gear.length === 0, "applyStartingPoint changed My Gear");
 check(
-  applied.library.requirements.filter((requirement) => requirement.perishable === true).length ===
-    first.components.filter((component) => component.perishable).length,
-  "applyStartingPoint did not copy perishable flags",
+  applied.library.requirements.every((requirement) => !Object.prototype.hasOwnProperty.call(requirement, "perishable")),
+  "applyStartingPoint added a perishable field",
 );
 check(applied.library.setups[0].activity === first.activity, "applyStartingPoint did not use the starting point activity");
 check(applied.library.setups[0].description === first.description, "applyStartingPoint did not use the starting point description");

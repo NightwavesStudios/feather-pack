@@ -1738,32 +1738,12 @@ textarea {
   min-width: 0;
 }
 
-.req-name-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-}
-
 .req-name {
   color: var(--ink);
   font-size: 14px;
   font-weight: 500;
   line-height: 1.35;
   overflow-wrap: anywhere;
-}
-
-.req-tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--st-need-bg);
-  color: var(--st-need);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1.5;
-  white-space: nowrap;
 }
 
 .req-sub {
