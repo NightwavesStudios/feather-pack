@@ -853,7 +853,8 @@ export function downloadBackup(library: Library): void {
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(url);
+  // Let the browser start the download before the object URL is released.
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /* ---------- Merging backups ---------- */
