@@ -1,5 +1,4 @@
-import { TEMPLATES, isLegacyTemplateName, legacyTemplateComponent } from "../data/templates";
-import { SYSTEM_SEEDS } from "../data/systems";
+import { isLegacyTemplateName, legacyTemplateComponent } from "../data/legacyPlaceholders";
 import type {
   Gear,
   GearSpec,
@@ -11,7 +10,7 @@ import type {
   ThemePreference,
   Unit,
 } from "../types";
-import { ACTIVITIES, activityLabelForTemplate } from "./activities";
+import { ACTIVITIES } from "./activities";
 import { clampQuantity, makeGear, makeRequirement } from "./factories";
 import { createId } from "./ids";
 import { isGearStatus, isInventoryStatus } from "./systems";
@@ -119,7 +118,6 @@ function normalizeSetup(raw: unknown, gearIds?: Set<string>): Setup | null {
   const name = text(raw.name);
   if (!name) return null;
   const description = text(raw.description);
-  const templateId = text(raw.templateId);
   const activity = text(raw.activity) ?? "Other adventure";
   let container: Setup["container"];
   if (isRecord(raw.container)) {
@@ -136,7 +134,6 @@ function normalizeSetup(raw: unknown, gearIds?: Set<string>): Setup | null {
     activity,
     ...(description ? { description } : {}),
     ...(container ? { container } : {}),
-    ...(templateId ? { templateId } : {}),
     createdAt:
       typeof raw.createdAt === "number" && Number.isFinite(raw.createdAt)
         ? raw.createdAt
@@ -257,7 +254,6 @@ interface LegacyConfiguration {
   systemId: string;
   name: string;
   createdAt: number;
-  templateId?: string;
 }
 
 function normalizeLegacySystem(raw: unknown): LegacySystem | null {
@@ -279,7 +275,6 @@ function normalizeLegacyConfiguration(raw: unknown): LegacyConfiguration | null 
   const systemId = text(raw.systemId);
   const name = text(raw.name);
   if (!systemId || !name) return null;
-  const templateId = text(raw.templateId);
   return {
     id: text(raw.id) ?? createId("cfg"),
     systemId,
@@ -288,7 +283,6 @@ function normalizeLegacyConfiguration(raw: unknown): LegacyConfiguration | null 
       typeof raw.createdAt === "number" && Number.isFinite(raw.createdAt)
         ? raw.createdAt
         : Date.now(),
-    ...(templateId ? { templateId } : {}),
   };
 }
 
@@ -326,52 +320,13 @@ function upgradeV4ToV5(raw: Record<string, unknown>): Library {
       ),
   );
 
-  // Link older template-created configurations that predate templateId. Only a
-  // same-name configuration in the matching system claims an unused template.
-  const activeTemplateIds = new Set(TEMPLATES.map((template) => template.id));
-  const claimedTemplates = new Set(
-    configurations
-      .map((config) => config.templateId)
-      .filter((id): id is string => Boolean(id && activeTemplateIds.has(id))),
-  );
   const systemById = new Map(systems.map((system) => [system.id, system]));
-  for (const config of configurations) {
-    if (config.templateId) continue;
-    const system = systemById.get(config.systemId);
-    if (!system) continue;
-    const seed = SYSTEM_SEEDS.find(
-      (entry) =>
-        `sys_${entry.id}` === system.id ||
-        entry.name.trim().toLowerCase() === system.name.trim().toLowerCase(),
-    );
-    if (!seed) continue;
-    const template = TEMPLATES.find(
-      (entry) =>
-        entry.systemId === seed.id &&
-        entry.name.trim().toLowerCase() === config.name.trim().toLowerCase(),
-    );
-    if (!template || claimedTemplates.has(template.id)) continue;
-    config.templateId = template.id;
-    claimedTemplates.add(template.id);
-  }
-
-  const setups: Setup[] = configurations.map((config) => {
-    const systemName = systemById.get(config.systemId)?.name;
-    const template = config.templateId
-      ? TEMPLATES.find((entry) => entry.id === config.templateId)
-      : undefined;
-    const activity = template
-      ? activityLabelForTemplate(template)
-      : activityForLegacySystem(systemName);
-    return {
-      id: config.id,
-      name: config.name,
-      activity,
-      ...(template?.description ? { description: template.description } : {}),
-      ...(template ? { templateId: template.id } : {}),
-      createdAt: config.createdAt,
-    };
-  });
+  const setups: Setup[] = configurations.map((config) => ({
+    id: config.id,
+    name: config.name,
+    activity: activityForLegacySystem(systemById.get(config.systemId)?.name),
+    createdAt: config.createdAt,
+  }));
 
   const setupIds = new Set(setups.map((setup) => setup.id));
   const gearIds = new Set(gear.map((entry) => entry.id));
@@ -999,7 +954,6 @@ function sameSetupContent(first: Setup, second: Setup): boolean {
     first.name === second.name &&
     first.activity === second.activity &&
     (first.description ?? "") === (second.description ?? "") &&
-    (first.templateId ?? "") === (second.templateId ?? "") &&
     (first.container?.name ?? "") === (second.container?.name ?? "") &&
     (first.container?.gearId ?? "") === (second.container?.gearId ?? "")
   );

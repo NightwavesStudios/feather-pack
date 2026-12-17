@@ -128,7 +128,7 @@ export function SettingsView({
           </div>
           <p className="settings-note">
             Importing merges records and never deletes your local data. Older backups upgrade on
-            import, so saved systems and configurations appear in My Setups.
+            import and show up in My Setups.
           </p>
         </section>
 

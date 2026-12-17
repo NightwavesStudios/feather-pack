@@ -1,5 +1,4 @@
 import type { Activity } from "../types";
-import type { SystemTemplate } from "../data/templates";
 
 interface ActivityOption {
   id: Activity;
@@ -47,24 +46,30 @@ export const ACTIVITIES: ActivityOption[] = [
     needs: ["Tent or hammock shelter", "Sleep system", "Stove and cookware", "Lighting and camp comfort", "First aid and repair kit"],
   },
   {
+    id: "bikepacking",
+    label: "Bikepacking",
+    description: "Multi-day rides with gear carried on the bike.",
+    needs: ["Bikepacking bike and bags", "Helmet and lights", "Repair kit and pump", "Water and layers", "Shelter and sleep kit"],
+  },
+  {
+    id: "paddling",
+    label: "Paddling",
+    description: "Kayak, canoe, and packraft trips on water.",
+    needs: ["Boat and paddle", "Life jacket (PFD)", "Dry bag and water shoes", "Weather layers", "First aid and repair kit"],
+  },
+  {
+    id: "ski-touring",
+    label: "Ski touring",
+    description: "Uphill ski and splitboard trips in the mountains.",
+    needs: ["Skis or splitboard, boots, and skins", "Avalanche rescue kit", "Touring pack", "Storm layers and gloves", "Water and headlamp"],
+  },
+  {
     id: "other",
     label: "Other adventure",
     description: "Any other trip or outdoor job.",
     needs: ["Shelter and sleep system", "Water and food", "Layers for the weather", "Navigation and lighting", "First aid and repair kit"],
   },
 ];
-
-export function activityLabelForTemplate(
-  template: Pick<SystemTemplate, "id" | "name" | "systemId">,
-): string {
-  const key = `${template.id} ${template.name}`.toLowerCase();
-  if (/avalanche|glacier|mountaineer|alpine|winter shelter/.test(key)) return "Mountaineering";
-  if (/climb|boulder|via ferrata|top rope|trad|crag/.test(key)) return "Climbing";
-  if (/day hike|day kit|navigation-day/.test(key)) return "Hiking";
-  if (/camp|hammock|two-person|no-cook/.test(key)) return "Camping";
-  if (template.systemId === "climbing") return "Climbing";
-  return "Backpacking";
-}
 
 export function standardActivityLabels(): string[] {
   return ACTIVITIES.map((activity) => activity.label);

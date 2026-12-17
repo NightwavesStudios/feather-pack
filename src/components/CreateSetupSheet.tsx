@@ -1,9 +1,9 @@
 import { useMemo, useState, type FormEvent } from "react";
 import type { SetupDraft } from "../types";
-import type { SystemTemplate } from "../data/templates";
-import { TEMPLATES } from "../data/templates";
-import { activityLabelForTemplate, standardActivityLabels } from "../lib/activities";
-import { templateCounts } from "../lib/systems";
+import type { StartingPoint } from "../data/startingPoints";
+import { STARTING_POINTS } from "../data/startingPoints";
+import { standardActivityLabels } from "../lib/activities";
+import { startingPointCounts } from "../lib/systems";
 import { ChevronDownIcon, ChevronRightIcon, CopyIcon, PlusIcon, GridIcon } from "./icons";
 import { Sheet } from "./Sheet";
 
@@ -14,7 +14,7 @@ interface CreateSetupSheetProps {
   setupOptions?: Array<{ id: string; name: string; activity: string; description?: string; requirementCount: number }>;
   initialStep?: SetupCreatorStep;
   initialActivity?: string;
-  onUseTemplate: (template: SystemTemplate) => void;
+  onUseStartingPoint: (startingPoint: StartingPoint) => void;
   onCreateScratch: (draft: SetupDraft) => void;
   onDuplicateSetup: (setupId: string) => void;
   onClose: () => void;
@@ -23,11 +23,11 @@ interface CreateSetupSheetProps {
 const STEP_COPY: Record<SetupCreatorStep, { title: string; subtitle: string }> = {
   choose: {
     title: "Create a setup",
-    subtitle: "Start from a suggested list, start empty, or copy a setup you already have.",
+    subtitle: "Start from a suggested setup, start empty, or copy a setup you already have.",
   },
   suggested: {
     title: "Suggested starting points",
-    subtitle: "Pick a ready-made equipment list. You can edit every requirement after.",
+    subtitle: "Pick a complete ready-made setup. You can edit every requirement after.",
   },
   scratch: {
     title: "Start from scratch",
@@ -44,7 +44,7 @@ export function CreateSetupSheet({
   setupOptions = [],
   initialStep,
   initialActivity,
-  onUseTemplate,
+  onUseStartingPoint,
   onCreateScratch,
   onDuplicateSetup,
   onClose,
@@ -57,18 +57,21 @@ export function CreateSetupSheet({
 
   const startsByActivity = useMemo(() => {
     const order = standardActivityLabels();
-    const map = new Map<string, SystemTemplate[]>();
-    for (const template of TEMPLATES) {
-      const label = activityLabelForTemplate(template);
-      const list = map.get(label) ?? [];
-      list.push(template);
-      map.set(label, list);
+    const map = new Map<string, StartingPoint[]>();
+    for (const startingPoint of STARTING_POINTS) {
+      const list = map.get(startingPoint.activity) ?? [];
+      list.push(startingPoint);
+      map.set(startingPoint.activity, list);
     }
-    return [...map.entries()].sort(([first], [second]) => {
+    const labels = [...map.keys()].sort((first, second) => {
       const firstIndex = order.indexOf(first);
       const secondIndex = order.indexOf(second);
-      return (firstIndex === -1 ? 99 : firstIndex) - (secondIndex === -1 ? 99 : secondIndex) || first.localeCompare(second);
+      return (
+        (firstIndex === -1 ? 99 : firstIndex) - (secondIndex === -1 ? 99 : secondIndex) ||
+        first.localeCompare(second)
+      );
     });
+    return labels.map((label) => [label, map.get(label)!] as const);
   }, []);
 
   const activityOptions = standardActivityLabels();
@@ -100,7 +103,7 @@ export function CreateSetupSheet({
             </span>
             <span className="setup-method-copy">
               <strong>Suggested starting point</strong>
-              <span>Start with a ready-made list of equipment for an activity.</span>
+              <span>Start with a complete list of equipment for an activity.</span>
             </span>
             <ChevronRightIcon size={15} />
           </button>
@@ -132,22 +135,22 @@ export function CreateSetupSheet({
       {step === "suggested" && (
         <>
           <div className="start-groups">
-            {startsByActivity.map(([activityLabel, templates]) => (
+            {startsByActivity.map(([activityLabel, startingPoints]) => (
               <section className="start-group" key={activityLabel}>
                 <h3>{activityLabel}</h3>
                 <div className="start-list">
-                  {templates.map((template) => {
-                    const counts = templateCounts(template);
+                  {startingPoints.map((startingPoint) => {
+                    const counts = startingPointCounts(startingPoint);
                     return (
                       <button
-                        key={template.id}
+                        key={startingPoint.id}
                         type="button"
                         className="start-row"
-                        onClick={() => onUseTemplate(template)}
+                        onClick={() => onUseStartingPoint(startingPoint)}
                       >
                         <span className="start-copy">
-                          <strong>{template.name}</strong>
-                          <span>{template.description}</span>
+                          <strong>{startingPoint.name}</strong>
+                          <span>{startingPoint.description}</span>
                         </span>
                         <span className="start-meta">
                           {counts.required} required

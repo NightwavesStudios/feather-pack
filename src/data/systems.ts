@@ -1,9 +1,9 @@
 /**
  * Legacy system groups and standard requirement categories.
  *
- * The app now uses personal setups, not systems. These groups remain because
- * suggested starting templates still refer to them, and requirement categories
- * use the same names for sorting and suggestions.
+ * Setups no longer use systems. These names remain to order requirement
+ * categories in My Gear and My Setups, and to map old version 4 libraries
+ * (which stored systems) to an activity during upgrade.
  */
 interface SystemSeed {
   id: string;

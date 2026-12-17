@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { SystemTemplate } from "./data/templates";
+import type { StartingPoint } from "./data/startingPoints";
 import type {
   Gear,
   GearDraft,
@@ -20,7 +20,7 @@ import {
   saveLibrary,
 } from "./lib/library";
 import {
-  applyTemplate,
+  applyStartingPoint,
   deleteGearFromLibrary,
   deleteSetupFromLibrary,
   duplicateSetupInLibrary,
@@ -113,7 +113,7 @@ export default function App() {
   const [initial] = useState(() => loadLibrary());
   const [library, setLibrary] = useState<Library>(initial.library);
   const [toast, setToast] = useState<string | null>(() => {
-    if (initial.migrated) return "Your saved systems moved to My Setups.";
+    if (initial.migrated) return "Your saved setups moved to the new library.";
     if (initial.recoveredFromCorrupt) {
       return "Saved data could not be read. A recovery copy is kept and Kitnest started fresh.";
     }
@@ -188,13 +188,13 @@ export default function App() {
     notify(`${setup.name} created`);
   };
 
-  const handleApplyTemplate = (template: SystemTemplate) => {
-    const result = applyTemplate(library, template);
+  const handleUseStartingPoint = (startingPoint: StartingPoint) => {
+    const result = applyStartingPoint(library, startingPoint);
     setLibrary(result.library);
     setSetupCreator(null);
     navigate(`/setups/${result.setupId}`);
     notify(
-      `${template.name} added to My Setups · ${result.addedRequirements} ${
+      `${startingPoint.name} added to My Setups · ${result.addedRequirements} ${
         result.addedRequirements === 1 ? "requirement" : "requirements"
       }`,
     );
@@ -329,7 +329,7 @@ export default function App() {
   if (route.view === "discover") {
     content = (
       <DiscoverView
-        onUseTemplate={handleApplyTemplate}
+        onUseStartingPoint={handleUseStartingPoint}
         onCreateForActivity={(activity) => setSetupCreator({ step: "scratch", activity })}
       />
     );
@@ -508,7 +508,7 @@ export default function App() {
           }))}
           initialStep={setupCreator.step}
           initialActivity={setupCreator.activity}
-          onUseTemplate={handleApplyTemplate}
+          onUseStartingPoint={handleUseStartingPoint}
           onCreateScratch={createScratchSetup}
           onDuplicateSetup={duplicateSetup}
           onClose={() => setSetupCreator(null)}

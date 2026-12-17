@@ -1,5 +1,5 @@
 import { STANDARD_CATEGORIES } from "../data/systems";
-import type { SystemTemplate, TemplateComponent } from "../data/templates";
+import type { StartingPoint, StartingPointComponent } from "../data/startingPoints";
 import type {
   Gear,
   GearStatus,
@@ -9,7 +9,6 @@ import type {
   RequirementDraft,
   Setup,
 } from "../types";
-import { activityLabelForTemplate } from "./activities";
 import { clampQuantity, makeRequirement } from "./factories";
 import { createId } from "./ids";
 
@@ -417,19 +416,23 @@ export function duplicateSetupInLibrary(
 
 /* ---------- Suggested starting points ---------- */
 
-export function templateCounts(template: SystemTemplate): {
+export function startingPointCounts(startingPoint: StartingPoint): {
   total: number;
   required: number;
   optional: number;
 } {
-  const optional = template.components.filter((component) => component.optional).length;
-  return { total: template.components.length, required: template.components.length - optional, optional };
+  const optional = startingPoint.components.filter((component) => component.optional).length;
+  return {
+    total: startingPoint.components.length,
+    required: startingPoint.components.length - optional,
+    optional,
+  };
 }
 
-function templateRequirementDraft(component: TemplateComponent): RequirementDraft {
+function startingPointRequirementDraft(component: StartingPointComponent): RequirementDraft {
   return {
     name: component.name,
-    ...(component.description ? { description: component.description } : {}),
+    description: component.description,
     category: component.category,
     optional: Boolean(component.optional),
     qty: clampQuantity(component.qty),
@@ -441,33 +444,32 @@ function templateRequirementDraft(component: TemplateComponent): RequirementDraf
   };
 }
 
-interface AppliedTemplate {
+interface AppliedStartingPoint {
   library: Library;
   setupId: string;
   addedRequirements: number;
 }
 
 /**
- * Creates an editable setup from a suggested template. Templates define generic
- * requirements only, so nothing is added to or changed in My Gear.
+ * Creates an editable setup from a suggested starting point. Starting points
+ * define generic requirements only, so nothing is added to or changed in My Gear.
  */
-export function applyTemplate(
+export function applyStartingPoint(
   library: Library,
-  template: SystemTemplate,
+  startingPoint: StartingPoint,
   newSetupId = createId("setup"),
   now = Date.now(),
-): AppliedTemplate {
+): AppliedStartingPoint {
   const setup: Setup = {
     id: newSetupId,
-    name: uniqueSetupName(library.setups, template.name),
-    activity: activityLabelForTemplate(template),
-    description: template.description,
-    templateId: template.id,
+    name: uniqueSetupName(library.setups, startingPoint.name),
+    activity: startingPoint.activity,
+    description: startingPoint.description,
     createdAt: now,
   };
 
-  const requirements = template.components.map((component) =>
-    makeRequirement(setup.id, templateRequirementDraft(component)),
+  const requirements = startingPoint.components.map((component) =>
+    makeRequirement(setup.id, startingPointRequirementDraft(component)),
   );
 
   return {

@@ -1,23 +1,22 @@
 import { useMemo } from "react";
-import type { SystemTemplate } from "../data/templates";
-import { TEMPLATES } from "../data/templates";
-import { ACTIVITIES, activityLabelForTemplate } from "../lib/activities";
-import { templateCounts } from "../lib/systems";
+import type { StartingPoint } from "../data/startingPoints";
+import { STARTING_POINTS } from "../data/startingPoints";
+import { ACTIVITIES } from "../lib/activities";
+import { startingPointCounts } from "../lib/systems";
 import { PlusIcon } from "./icons";
 
 interface DiscoverViewProps {
-  onUseTemplate: (template: SystemTemplate) => void;
+  onUseStartingPoint: (startingPoint: StartingPoint) => void;
   onCreateForActivity: (activity: string) => void;
 }
 
-export function DiscoverView({ onUseTemplate, onCreateForActivity }: DiscoverViewProps) {
+export function DiscoverView({ onUseStartingPoint, onCreateForActivity }: DiscoverViewProps) {
   const startsByActivity = useMemo(() => {
-    const map = new Map<string, SystemTemplate[]>();
-    for (const template of TEMPLATES) {
-      const label = activityLabelForTemplate(template);
-      const list = map.get(label) ?? [];
-      list.push(template);
-      map.set(label, list);
+    const map = new Map<string, StartingPoint[]>();
+    for (const startingPoint of STARTING_POINTS) {
+      const list = map.get(startingPoint.activity) ?? [];
+      list.push(startingPoint);
+      map.set(startingPoint.activity, list);
     }
     return map;
   }, []);
@@ -28,22 +27,23 @@ export function DiscoverView({ onUseTemplate, onCreateForActivity }: DiscoverVie
         <div className="page-title-block">
           <h1>Discover</h1>
           <p className="page-lede">
-            See what each outdoor activity needs. Use a suggested starting point to make a setup,
-            or start from scratch with your own list.
+            See what each outdoor activity needs. Use a suggested starting point to make a
+            complete setup, or start from scratch with your own list.
           </p>
         </div>
       </header>
 
       <div className="discover-grid">
         {ACTIVITIES.map((activity) => {
-          const templates = startsByActivity.get(activity.label) ?? [];
+          const startingPoints = startsByActivity.get(activity.label) ?? [];
           return (
             <article className="discover-card" key={activity.id}>
               <div className="discover-head">
                 <h2>{activity.label}</h2>
-                {templates.length > 0 && (
+                {startingPoints.length > 0 && (
                   <span className="discover-count">
-                    {templates.length} {templates.length === 1 ? "starting point" : "starting points"}
+                    {startingPoints.length}{" "}
+                    {startingPoints.length === 1 ? "starting point" : "starting points"}
                   </span>
                 )}
               </div>
@@ -58,22 +58,22 @@ export function DiscoverView({ onUseTemplate, onCreateForActivity }: DiscoverVie
                 </ul>
               </div>
 
-              {templates.length > 0 && (
+              {startingPoints.length > 0 && (
                 <div className="discover-starts">
                   <h3>Suggested starting points</h3>
                   <div className="discover-start-list">
-                    {templates.slice(0, 3).map((template) => {
-                      const counts = templateCounts(template);
+                    {startingPoints.map((startingPoint) => {
+                      const counts = startingPointCounts(startingPoint);
                       return (
                         <button
-                          key={template.id}
+                          key={startingPoint.id}
                           type="button"
                           className="discover-start"
-                          onClick={() => onUseTemplate(template)}
+                          onClick={() => onUseStartingPoint(startingPoint)}
                         >
                           <span className="discover-start-copy">
-                            <strong>{template.name}</strong>
-                            <span>{template.description}</span>
+                            <strong>{startingPoint.name}</strong>
+                            <span>{startingPoint.description}</span>
                           </span>
                           <span className="discover-start-meta">
                             {counts.total} {counts.total === 1 ? "item" : "items"}
@@ -83,11 +83,6 @@ export function DiscoverView({ onUseTemplate, onCreateForActivity }: DiscoverVie
                       );
                     })}
                   </div>
-                  {templates.length > 3 && (
-                    <p className="form-hint">
-                      More starting points are in Create a setup.
-                    </p>
-                  )}
                 </div>
               )}
 

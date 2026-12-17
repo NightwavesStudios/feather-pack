@@ -8,6 +8,9 @@ export type Activity =
   | "caving"
   | "mountaineering"
   | "camping"
+  | "bikepacking"
+  | "paddling"
+  | "ski-touring"
   | "other";
 
 export type ThemePreference = "system" | "light" | "dark";
@@ -86,8 +89,6 @@ export interface Setup {
   description?: string;
   /** Optional container for organizing and carrying the equipment. */
   container?: SetupContainer;
-  /** Set when the setup started from a suggested template. */
-  templateId?: string;
   createdAt: number;
 }
 

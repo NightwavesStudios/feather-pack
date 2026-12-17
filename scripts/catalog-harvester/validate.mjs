@@ -166,65 +166,102 @@ for (const [label, n] of [
 }
 check(readme.includes("The catalogue contains " + fmt(CATALOG_COUNT) + " source-linked presets"), "README total line missing");
 
-// --- Systems and templates --------------------------------------------------
+// --- Categories, starting points, and legacy placeholders -------------------
 
 const { SYSTEM_SEEDS } = loadTs("src/data/systems.ts");
-const templateExports = loadTs(
-  "src/data/templates.ts",
-  "\nexport { ALL_TEMPLATES, RETIRED_TEMPLATE_IDS };\n",
-);
-const { TEMPLATES, ALL_TEMPLATES, RETIRED_TEMPLATE_IDS } = templateExports;
-check(SYSTEM_SEEDS.length === 8, `expected 8 systems, got ${SYSTEM_SEEDS.length}`);
+const { STARTING_POINTS } = loadTs("src/data/startingPoints.ts");
+const legacyHelpers = loadTs("src/data/legacyPlaceholders.ts");
+const activityDefs = loadTs("src/lib/activities.ts").ACTIVITIES;
+const activityLabels = new Set(activityDefs.map((entry) => entry.label));
+check(SYSTEM_SEEDS.length === 8, `expected 8 category seeds, got ${SYSTEM_SEEDS.length}`);
 check(
   JSON.stringify(SYSTEM_SEEDS.map((seed) => seed.id)) ===
     JSON.stringify(["sleep", "shelter", "clothing", "cooking", "hydration", "navigation", "climbing", "safety"]),
-  "standard system ids changed",
+  "standard category ids changed",
 );
-check(TEMPLATES.length === 29, `expected 29 active templates, got ${TEMPLATES.length}`);
-check(RETIRED_TEMPLATE_IDS.size === 14, `expected 14 retired templates, got ${RETIRED_TEMPLATE_IDS.size}`);
-check(ALL_TEMPLATES.length === TEMPLATES.length + RETIRED_TEMPLATE_IDS.size, "ALL_TEMPLATES count mismatch");
-const systemIds = new Set(SYSTEM_SEEDS.map((seed) => seed.id));
-const templateIds = new Set();
-for (const template of ALL_TEMPLATES) {
-  if (templateIds.has(template.id)) errors.push(`duplicate template id ${template.id}`);
-  templateIds.add(template.id);
-}
-for (const template of TEMPLATES) {
-  if (!systemIds.has(template.systemId)) errors.push(`template ${template.id} uses unknown system ${template.systemId}`);
-  const required = template.components.filter((component) => !component.optional).length;
-  if (template.components.length < 4 || template.components.length > 13) {
-    errors.push(`template ${template.id} has ${template.components.length} components`);
+const allowedCategories = new Set([
+  ...SYSTEM_SEEDS.map((seed) => seed.name),
+  "Packs & Carry",
+  "Footwear",
+  "Personal & Comfort",
+  "Bike",
+  "Caving",
+  "Paddling",
+  "Snow",
+]);
+check(STARTING_POINTS.length === 13, `expected 13 starting points, got ${STARTING_POINTS.length}`);
+const startingPointIds = new Set();
+const startingPointNames = new Set();
+const activityCounts = new Map();
+for (const startingPoint of STARTING_POINTS) {
+  if (!startingPoint.id || startingPointIds.has(startingPoint.id)) errors.push(`bad or duplicate starting point id ${startingPoint.id}`);
+  startingPointIds.add(startingPoint.id);
+  const nameKey = String(startingPoint.name ?? "").trim().toLowerCase();
+  if (!nameKey || startingPointNames.has(nameKey)) errors.push(`bad or duplicate starting point name ${startingPoint.name}`);
+  startingPointNames.add(nameKey);
+  if (!startingPoint.description) errors.push(`starting point ${startingPoint.id} has no description`);
+  if (!activityLabels.has(startingPoint.activity)) {
+    errors.push(`starting point ${startingPoint.id} uses unknown activity ${startingPoint.activity}`);
+  } else {
+    activityCounts.set(startingPoint.activity, (activityCounts.get(startingPoint.activity) ?? 0) + 1);
   }
-  if (required < 2) errors.push(`template ${template.id} has only ${required} required components`);
-  for (const component of template.components) {
-    if (!component.name || !component.category || !component.description) errors.push(`template ${template.id} has empty component field`);
-    if (!Number.isInteger(component.qty) || component.qty < 1) errors.push(`template ${template.id} has bad qty`);
-    const allowed = new Set(["name", "category", "qty", "optional", "description", "specs", "note", "legacyNames"]);
-    if (Object.keys(component).some((key) => !allowed.has(key))) errors.push(`template ${template.id} has extra component field`);
+  const required = startingPoint.components.filter((component) => !component.optional).length;
+  if (startingPoint.components.length < 8 || startingPoint.components.length > 20) {
+    errors.push(`starting point ${startingPoint.id} has ${startingPoint.components.length} components`);
+  }
+  if (required < 4) errors.push(`starting point ${startingPoint.id} has only ${required} required components`);
+  const componentNames = new Set();
+  for (const component of startingPoint.components) {
+    if (!component.name || !component.category || !component.description) errors.push(`starting point ${startingPoint.id} has empty component field`);
+    const componentKey = String(component.name ?? "").trim().toLowerCase();
+    if (componentNames.has(componentKey)) errors.push(`starting point ${startingPoint.id} repeats component ${component.name}`);
+    componentNames.add(componentKey);
+    if (!allowedCategories.has(component.category)) errors.push(`starting point ${startingPoint.id} uses unknown category ${component.category}`);
+    if (!Number.isInteger(component.qty) || component.qty < 1) errors.push(`starting point ${startingPoint.id} has bad qty`);
+    const allowed = new Set(["name", "category", "qty", "optional", "description", "specs", "note"]);
+    if (Object.keys(component).some((key) => !allowed.has(key))) errors.push(`starting point ${startingPoint.id} has extra component field`);
+    if (
+      component.specs !== undefined &&
+      (!Array.isArray(component.specs) ||
+        component.specs.some((spec) => typeof spec.label !== "string" || typeof spec.value !== "string" || !spec.label || !spec.value))
+    ) {
+      errors.push(`starting point ${startingPoint.id} has bad specs`);
+    }
   }
 }
-for (const retiredId of RETIRED_TEMPLATE_IDS) {
-  if (!ALL_TEMPLATES.some((template) => template.id === retiredId)) errors.push(`retired template ${retiredId} missing from ALL_TEMPLATES`);
-  if (TEMPLATES.some((template) => template.id === retiredId)) errors.push(`retired template ${retiredId} is active`);
+for (const label of ["Hiking", "Climbing", "Backpacking", "Caving", "Mountaineering", "Camping", "Bikepacking", "Paddling", "Ski touring"]) {
+  if (!activityCounts.has(label)) errors.push(`no starting point for ${label}`);
 }
+for (const [oldName, expectedName] of [
+  ["Pillow", "Pillow"],
+  ["Sleeping bag (0 to 5 °C comfort)", "Sleeping bag"],
+  ["Titanium pot (750 ml)", "Titanium pot"],
+  ["Dynamic rope (70 m)", "Dynamic rope"],
+]) {
+  if (!legacyHelpers.isLegacyTemplateName(oldName)) errors.push(`legacy placeholder missing: ${oldName}`);
+  if (legacyHelpers.legacyTemplateComponent(oldName)?.name !== expectedName) {
+    errors.push(`legacy placeholder ${oldName} maps to the wrong component`);
+  }
+}
+check(legacyHelpers.isLegacyTemplateName("Not a legacy placeholder") === false, "unknown name treated as a legacy placeholder");
 
 // Apply, container, duplicate, and delete lifecycle for setups.
 const systemsLib = loadTs("src/lib/systems.ts");
 const emptyLibrary = { version: 5, unit: "metric", theme: "system", gear: [], setups: [], requirements: [] };
-const first = TEMPLATES[0];
-const applied = systemsLib.applyTemplate(emptyLibrary, first, "setup_test_1", 123456);
-const appliedAgain = systemsLib.applyTemplate(applied.library, first, "setup_test_2", 123456);
-check(applied.library.setups.length === 1, "applyTemplate did not add one setup");
-check(applied.library.requirements.length === first.components.length, "applyTemplate requirement count mismatch");
-check(applied.library.gear.length === 0, "applyTemplate changed My Gear");
-check(applied.library.setups[0].templateId === first.id, "applyTemplate did not link templateId");
-check(applied.library.setups[0].activity.length > 0, "applyTemplate did not set an activity");
+const first = STARTING_POINTS[0];
+const applied = systemsLib.applyStartingPoint(emptyLibrary, first, "setup_test_1", 123456);
+const appliedAgain = systemsLib.applyStartingPoint(applied.library, first, "setup_test_2", 123456);
+check(applied.library.setups.length === 1, "applyStartingPoint did not add one setup");
+check(applied.library.requirements.length === first.components.length, "applyStartingPoint requirement count mismatch");
+check(applied.library.gear.length === 0, "applyStartingPoint changed My Gear");
+check(applied.library.setups[0].activity === first.activity, "applyStartingPoint did not use the starting point activity");
+check(applied.library.setups[0].description === first.description, "applyStartingPoint did not use the starting point description");
 check(
   applied.library.requirements.every((requirement) => requirement.setupId === applied.library.setups[0].id),
-  "applyTemplate linked requirements to the wrong setup",
+  "applyStartingPoint linked requirements to the wrong setup",
 );
-check(appliedAgain.library.setups.length === 2, "second applyTemplate failed");
-check(appliedAgain.library.setups[1].name !== appliedAgain.library.setups[0].name, "template names did not get a suffix");
+check(appliedAgain.library.setups.length === 2, "second applyStartingPoint failed");
+check(appliedAgain.library.setups[1].name !== appliedAgain.library.setups[0].name, "starting point names did not get a suffix");
 
 const linked = applied.library.setups[0];
 const withContainer = systemsLib.updateSetupInLibrary(applied.library, linked.id, {
@@ -269,6 +306,6 @@ if (errors.length > 0) {
   console.log(`Existing groups: HikeLoad ${hikeloadCount}, HikeLab ${hikelabCount}, curated ${curatedCount}, REI ${reiCount}`);
   console.log(`Sources: ${enabledSources.length} enabled, all robots.txt checks allowed`);
   console.log(`Harvest by category: ${JSON.stringify(Object.fromEntries(Object.entries(categories).sort((a, b) => b[1] - a[1])))}`);
-  console.log(`Templates: ${SYSTEM_SEEDS.length} legacy groups; ${TEMPLATES.length} active, ${RETIRED_TEMPLATE_IDS.size} retired; setup apply/container/duplicate lifecycle passed`);
+  console.log(`Starting points: ${STARTING_POINTS.length} across ${activityCounts.size} activities; legacy placeholders and setup lifecycle passed`);
   console.log(`Unique ids: ${ids.size}; unique brand+model keys: ${keys.size}`);
 }
