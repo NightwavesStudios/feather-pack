@@ -1,5 +1,4 @@
 import type { GearSpec } from "../types";
-import { SYSTEM_SEEDS, seedForSystemId, seedSystemId } from "./systems";
 
 export interface TemplateComponent {
   /** Generic functional role, such as "Pillow" or "Shelter". */
@@ -1222,19 +1221,6 @@ const RETIRED_TEMPLATE_IDS = new Set([
 export const TEMPLATES: SystemTemplate[] = ALL_TEMPLATES.filter(
   (template) => !RETIRED_TEMPLATE_IDS.has(template.id),
 );
-
-/** Active templates that belong to a system (standard id or system name). */
-export function templatesForSystem(systemId: string, systemName?: string): SystemTemplate[] {
-  const seed =
-    seedForSystemId(systemId) ??
-    SYSTEM_SEEDS.find(
-      (entry) =>
-        seedSystemId(entry.id) === systemId ||
-        (systemName !== undefined && entry.name.toLowerCase() === systemName.trim().toLowerCase()),
-    );
-  if (!seed) return [];
-  return TEMPLATES.filter((template) => template.systemId === seed.id);
-}
 
 const LEGACY_COMPONENTS = new Map<string, TemplateComponent>();
 const LEGACY_NAMES = new Set<string>();

@@ -72,7 +72,7 @@ export function MyGearView({
   const wantCount = gear.filter((entry) => entry.status === "want").length;
   const lede =
     gear.length === 0
-      ? "One shared inventory of real products for every system and configuration."
+      ? "One shared inventory of real products for every setup."
       : `${gear.length} ${gear.length === 1 ? "product" : "products"}${
           ownedCount > 0 ? ` · ${ownedCount} owned` : ""
         }${toGetCount > 0 ? ` · ${toGetCount} to get` : ""}${wantCount > 0 ? ` · ${wantCount} wanted` : ""}`;
@@ -154,7 +154,7 @@ export function MyGearView({
               <h2>Possible duplicates in My Gear</h2>
               <p>
                 These records look like the same product. Choose the record to keep, then merge.
-                Component assignments, notes, specs, and any missing details move to the kept
+                Setup assignments, notes, specs, and any missing details move to the kept
                 record.
               </p>
             </div>
@@ -250,15 +250,15 @@ export function MyGearView({
           <h2>No products yet</h2>
           <p>
             Add the gear you own, need, and want. Each product is stored once and shared by every
-            component that uses it.
+            setup that uses it.
           </p>
           <div className="empty-actions">
             <button type="button" className="btn primary" onClick={() => setDialog("new")}>
               <PlusIcon size={15} />
               Add your first product
             </button>
-            <a className="btn" href="#/templates">
-              Browse templates
+            <a className="btn" href="#/discover">
+              Explore Discover
             </a>
           </div>
         </div>
@@ -381,16 +381,12 @@ export function MyGearView({
                                   <details className="gear-usage">
                                     <summary>
                                       Used in {usage.length}{" "}
-                                      {usage.length === 1 ? "configuration" : "configurations"}
+                                      {usage.length === 1 ? "setup" : "setups"}
                                     </summary>
                                     <ul>
-                                      {usage.map(({ system, configuration }) => (
-                                        <li key={configuration.id}>
-                                          <a
-                                            href={`#/systems/${system.id}/configs/${configuration.id}`}
-                                          >
-                                            {system.name} · {configuration.name}
-                                          </a>
+                                      {usage.map((setup) => (
+                                        <li key={setup.id}>
+                                          <a href={`#/setups/${setup.id}`}>{setup.name}</a>
                                         </li>
                                       ))}
                                     </ul>

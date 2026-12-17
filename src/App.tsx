@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SystemTemplate } from "./data/templates";
 import type {
-  Configuration,
   Gear,
   GearDraft,
-  GearSystem,
   Library,
   RequirementDraft,
+  Setup,
+  SetupContainer,
+  SetupDraft,
   ThemePreference,
   Unit,
 } from "./types";
@@ -20,34 +21,37 @@ import {
 } from "./lib/library";
 import {
   applyTemplate,
-  deleteConfigurationFromLibrary,
   deleteGearFromLibrary,
-  deleteSystemFromLibrary,
-  duplicateConfigurationInLibrary,
+  deleteSetupFromLibrary,
+  duplicateSetupInLibrary,
   gearUsageMap,
-  updateConfigurationFromTemplate,
   updateGearInLibrary,
   updateRequirementInLibrary,
-  uniqueConfigurationName,
+  updateSetupInLibrary,
+  uniqueSetupName,
 } from "./lib/systems";
 import { mergeGearDuplicates } from "./lib/duplicates";
-import { makeConfiguration, makeGear, makeRequirement, makeSystem } from "./lib/factories";
-import { createId } from "./lib/ids";
-import { SystemsView } from "./components/SystemsView";
-import { SystemView } from "./components/SystemView";
-import { ConfigurationView } from "./components/ConfigurationView";
+import { makeGear, makeRequirement, makeSetup } from "./lib/factories";
+import { DiscoverView } from "./components/DiscoverView";
+import { MySetupsView } from "./components/MySetupsView";
+import { SetupDetailView } from "./components/SetupDetailView";
 import { MyGearView } from "./components/MyGearView";
-import { TemplatesView } from "./components/TemplatesView";
 import { SettingsView } from "./components/SettingsView";
+import { CreateSetupSheet, type SetupCreatorStep } from "./components/CreateSetupSheet";
 import { ConfirmDialog } from "./components/ConfirmDialog";
-import { BackpackIcon, BrandMark, LayersIcon, SettingsIcon, TemplatesIcon } from "./components/icons";
+import {
+  BackpackIcon,
+  BrandMark,
+  CompassIcon,
+  LayersIcon,
+  SettingsIcon,
+} from "./components/icons";
 
 type Route =
-  | { view: "systems" }
-  | { view: "system"; systemId: string }
-  | { view: "configuration"; systemId: string; configId: string }
+  | { view: "discover" }
+  | { view: "setups" }
+  | { view: "setup"; setupId: string }
   | { view: "gear" }
-  | { view: "templates" }
   | { view: "settings" };
 
 interface ConfirmState {
@@ -55,6 +59,11 @@ interface ConfirmState {
   message: string;
   confirmLabel: string;
   action: () => void;
+}
+
+interface SetupCreatorState {
+  step?: SetupCreatorStep;
+  activity?: string;
 }
 
 function safeDecode(value: string): string {
@@ -68,26 +77,29 @@ function safeDecode(value: string): string {
 function parseRoute(hash: string): Route {
   const path = hash.replace(/^#\/?/, "").split("?")[0];
   const parts = path.split("/").filter(Boolean).map(safeDecode);
+  if (parts[0] === "discover") return { view: "discover" };
   if (parts[0] === "gear") return { view: "gear" };
-  if (parts[0] === "templates") return { view: "templates" };
   if (parts[0] === "settings") return { view: "settings" };
-  if (parts[0] === "systems" && parts[1]) {
+  if (parts[0] === "setups" && parts[1]) return { view: "setup", setupId: parts[1] };
+  if (parts[0] === "setups") return { view: "setups" };
+  if (parts[0] === "templates") return { view: "discover" };
+  if (parts[0] === "systems") {
     if (parts[2] === "configs" && parts[3]) {
-      return { view: "configuration", systemId: parts[1], configId: parts[3] };
+      return { view: "setup", setupId: parts[3] };
     }
-    return { view: "system", systemId: parts[1] };
+    return { view: "setups" };
   }
-  return { view: "systems" };
+  return { view: "setups" };
 }
 
 function NotFound() {
   return (
     <div className="empty-panel">
-      <h2>This page moved or was deleted.</h2>
-      <p>The system or configuration you opened is no longer here. Your gear is safe in My Gear.</p>
+      <h2>This setup is not here.</h2>
+      <p>It may have been deleted. Your products are safe in My Gear.</p>
       <div className="empty-actions">
-        <a className="btn primary" href="#/systems">
-          Back to Systems
+        <a className="btn primary" href="#/setups">
+          Back to My Setups
         </a>
         <a className="btn" href="#/gear">
           Open My Gear
@@ -101,7 +113,7 @@ export default function App() {
   const [initial] = useState(() => loadLibrary());
   const [library, setLibrary] = useState<Library>(initial.library);
   const [toast, setToast] = useState<string | null>(() => {
-    if (initial.migrated) return "Your gear moved to the new systems workspace.";
+    if (initial.migrated) return "Your saved systems moved to My Setups.";
     if (initial.recoveredFromCorrupt) {
       return "Saved data could not be read. A recovery copy is kept and Kitnest started fresh.";
     }
@@ -110,6 +122,7 @@ export default function App() {
   const [saveFailed, setSaveFailed] = useState(false);
   const saveFailedRef = useRef(false);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
+  const [setupCreator, setSetupCreator] = useState<SetupCreatorState | null>(null);
   const [hash, setHash] = useState(() => window.location.hash);
 
   const route = useMemo(() => parseRoute(hash), [hash]);
@@ -147,20 +160,17 @@ export default function App() {
   }, [library.theme]);
 
   useEffect(() => {
-    let title = "Kitnest — Outdoor gear systems";
-    if (route.view === "systems") title = "Systems · Kitnest";
+    let title = "Kitnest — Outdoor gear setups";
+    if (route.view === "discover") title = "Discover · Kitnest";
+    else if (route.view === "setups") title = "My Setups · Kitnest";
     else if (route.view === "gear") title = "My Gear · Kitnest";
-    else if (route.view === "templates") title = "Templates · Kitnest";
     else if (route.view === "settings") title = "Settings / Backup · Kitnest";
-    else if (route.view === "system") {
-      const system = library.systems.find((entry) => entry.id === route.systemId);
-      if (system) title = `${system.name} · Kitnest`;
-    } else if (route.view === "configuration") {
-      const config = library.configurations.find((entry) => entry.id === route.configId);
-      if (config) title = `${config.name} · Kitnest`;
+    else if (route.view === "setup") {
+      const setup = library.setups.find((entry) => entry.id === route.setupId);
+      if (setup) title = `${setup.name} · Kitnest`;
     }
     document.title = title;
-  }, [library.configurations, library.systems, route]);
+  }, [library.setups, route]);
 
   useEffect(() => {
     if (!toast) return;
@@ -168,95 +178,74 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  /* ---------- Systems and configurations ---------- */
+  /* ---------- Setups ---------- */
 
-  const createSystem = (name: string) => {
-    const system = makeSystem(name);
-    setLibrary((current) => ({ ...current, systems: [...current.systems, system] }));
-    navigate(`/systems/${system.id}`);
-    notify(`${system.name} created`);
+  const createScratchSetup = (draft: SetupDraft) => {
+    const setup = makeSetup({ ...draft, name: uniqueSetupName(library.setups, draft.name) });
+    setLibrary((current) => ({ ...current, setups: [...current.setups, setup] }));
+    setSetupCreator(null);
+    navigate(`/setups/${setup.id}`);
+    notify(`${setup.name} created`);
   };
 
-  const renameSystem = (systemId: string, name: string) => {
-    setLibrary((current) => ({
-      ...current,
-      systems: current.systems.map((system) =>
-        system.id === systemId ? { ...system, name } : system,
-      ),
-    }));
-  };
-
-  const addConfiguration = (systemId: string, name: string) => {
-    const configuration = makeConfiguration(
-      systemId,
-      uniqueConfigurationName(library.configurations, systemId, name),
-      createId("cfg"),
-    );
-    setLibrary((current) => ({
-      ...current,
-      configurations: [...current.configurations, configuration],
-    }));
-    navigate(`/systems/${systemId}/configs/${configuration.id}`);
-  };
-
-  const renameConfiguration = (configurationId: string, name: string) => {
-    setLibrary((current) => ({
-      ...current,
-      configurations: current.configurations.map((config) =>
-        config.id === configurationId ? { ...config, name } : config,
-      ),
-    }));
-  };
-
-  const duplicateConfiguration = (configurationId: string) => {
-    const result = duplicateConfigurationInLibrary(library, configurationId);
-    if (!result) return;
-    const copy = result.library.configurations.find((config) => config.id === result.configurationId);
+  const handleApplyTemplate = (template: SystemTemplate) => {
+    const result = applyTemplate(library, template);
     setLibrary(result.library);
-    if (copy) navigate(`/systems/${copy.systemId}/configs/${copy.id}`);
-    notify(copy ? `Duplicated as ${copy.name}` : "Configuration duplicated");
+    setSetupCreator(null);
+    navigate(`/setups/${result.setupId}`);
+    notify(
+      `${template.name} added to My Setups · ${result.addedRequirements} ${
+        result.addedRequirements === 1 ? "requirement" : "requirements"
+      }`,
+    );
   };
 
-  const requestDeleteConfiguration = (configuration: Configuration) => {
+  const duplicateSetup = (setupId: string) => {
+    const result = duplicateSetupInLibrary(library, setupId);
+    if (!result) return;
+    const copy = result.library.setups.find((setup) => setup.id === result.setupId);
+    setLibrary(result.library);
+    setSetupCreator(null);
+    navigate(`/setups/${result.setupId}`);
+    notify(copy ? `Duplicated as ${copy.name}` : "Setup duplicated");
+  };
+
+  const updateSetup = (
+    setupId: string,
+    patch: { name?: string; activity?: string; description?: string },
+  ) => {
+    setLibrary((current) => updateSetupInLibrary(current, setupId, patch));
+    notify("Setup details saved");
+  };
+
+  const setContainer = (setupId: string, container: SetupContainer | undefined) => {
+    setLibrary((current) => updateSetupInLibrary(current, setupId, { container }));
+    notify(container ? "Container saved" : "Container removed");
+  };
+
+  const requestDeleteSetup = (setup: Setup) => {
     const count = library.requirements.filter(
-      (requirement) => requirement.configurationId === configuration.id,
+      (requirement) => requirement.setupId === setup.id,
     ).length;
     setConfirm({
-      title: "Delete this configuration?",
+      title: "Delete this setup?",
       message:
         count > 0
-          ? `“${configuration.name}” and its ${count} ${count === 1 ? "component" : "components"} will be removed. Products in My Gear stay as they are.`
-          : `“${configuration.name}” will be removed. Products in My Gear stay as they are.`,
-      confirmLabel: "Delete configuration",
+          ? `“${setup.name}” and its ${count} ${count === 1 ? "requirement" : "requirements"} will be removed. Products in My Gear stay as they are.`
+          : `“${setup.name}” will be removed. Products in My Gear stay as they are.`,
+      confirmLabel: "Delete setup",
       action: () => {
-        setLibrary((current) => deleteConfigurationFromLibrary(current, configuration.id));
-        navigate(`/systems/${configuration.systemId}`);
-        notify("Configuration deleted");
+        setLibrary((current) => deleteSetupFromLibrary(current, setup.id));
+        navigate("/setups");
+        notify("Setup deleted");
       },
     });
   };
 
-  const requestDeleteSystem = (system: GearSystem) => {
-    const count = library.configurations.filter((config) => config.systemId === system.id).length;
-    setConfirm({
-      title: `Delete ${system.name}?`,
-      message:
-        count > 0
-          ? `This removes ${system.name} and its ${count} ${count === 1 ? "configuration" : "configurations"}. Products in My Gear stay as they are.`
-          : `This removes ${system.name}. Products in My Gear stay as they are.`,
-      confirmLabel: "Delete system",
-      action: () => {
-        setLibrary((current) => deleteSystemFromLibrary(current, system.id));
-        navigate("/systems");
-        notify(`${system.name} deleted`);
-      },
-    });
-  };
+  /* ---------- Requirements and products ---------- */
 
-  /* ---------- Components and products ---------- */
-
-  const createRequirement = (configurationId: string, draft: RequirementDraft) => {
-    const requirement = makeRequirement(configurationId, draft);
+  const createRequirement = (setupId: string, draft: RequirementDraft) => {
+    const requirement = makeRequirement(setupId, draft);
     setLibrary((current) => ({
       ...current,
       requirements: [...current.requirements, requirement],
@@ -273,7 +262,7 @@ export default function App() {
       ...current,
       requirements: current.requirements.filter((requirement) => requirement.id !== requirementId),
     }));
-    notify("Component removed");
+    notify("Requirement removed");
   };
 
   const createProduct = (draft: GearDraft): Gear => {
@@ -298,14 +287,14 @@ export default function App() {
 
   const requestDeleteGear = (gear: Gear) => {
     const usage = gearUsageMap(library).get(gear.id) ?? [];
-    const names = usage.map(({ configuration }) => configuration.name);
+    const names = usage.map((setup) => setup.name);
     setConfirm({
       title: "Delete this product?",
       message:
         usage.length > 0
           ? `“${gear.name}” is used in ${names.length} ${
-              names.length === 1 ? "configuration" : "configurations"
-            } (${names.slice(0, 3).join(", ")}${names.length > 3 ? `, +${names.length - 3} more` : ""}). Deleting it removes the product from My Gear and unassigns it. The components stay.`
+              names.length === 1 ? "setup" : "setups"
+            } (${names.slice(0, 3).join(", ")}${names.length > 3 ? `, +${names.length - 3} more` : ""}). Deleting it removes the product from My Gear and unassigns it. Requirements and setups stay.`
           : `“${gear.name}” will be removed from My Gear.`,
       confirmLabel: "Delete product",
       action: () => {
@@ -315,34 +304,7 @@ export default function App() {
     });
   };
 
-  /* ---------- Templates, settings, backups ---------- */
-
-  const handleApplyTemplate = (template: SystemTemplate) => {
-    const result = applyTemplate(library, template);
-    setLibrary(result.library);
-    navigate(`/systems/${result.systemId}/configs/${result.configurationId}`);
-    notify(
-      `Added ${template.name} · ${result.addedRequirements} ${
-        result.addedRequirements === 1 ? "component" : "components"
-      }`,
-    );
-  };
-
-  const handleUpdateTemplate = (template: SystemTemplate) => {
-    const result = updateConfigurationFromTemplate(library, template);
-    if (!result) return;
-    const configuration = library.configurations.find((entry) => entry.id === result.configurationId);
-    setLibrary(result.library);
-    if (result.addedRequirements === 0) {
-      notify(`${template.name} is already up to date`);
-      return;
-    }
-    notify(
-      `Added ${result.addedRequirements} new ${
-        result.addedRequirements === 1 ? "component" : "components"
-      } to ${configuration?.name ?? template.name}`,
-    );
-  };
+  /* ---------- Settings and backups ---------- */
 
   const setUnit = (unit: Unit) => setLibrary((current) => ({ ...current, unit }));
 
@@ -364,50 +326,35 @@ export default function App() {
   /* ---------- Render ---------- */
 
   let content;
-  if (route.view === "systems") {
+  if (route.view === "discover") {
     content = (
-      <SystemsView library={library} onCreateSystem={createSystem} onApplyTemplate={handleApplyTemplate} />
+      <DiscoverView
+        onUseTemplate={handleApplyTemplate}
+        onCreateForActivity={(activity) => setSetupCreator({ step: "scratch", activity })}
+      />
     );
-  } else if (route.view === "system") {
-    const system = library.systems.find((entry) => entry.id === route.systemId);
-    content = system ? (
-      <SystemView
-        key={system.id}
-        system={system}
+  } else if (route.view === "setups") {
+    content = <MySetupsView library={library} onCreateSetup={() => setSetupCreator({})} />;
+  } else if (route.view === "setup") {
+    const setup = library.setups.find((entry) => entry.id === route.setupId);
+    content = setup ? (
+      <SetupDetailView
+        key={setup.id}
+        setup={setup}
         library={library}
         unit={library.unit}
-        onRenameSystem={(name) => renameSystem(system.id, name)}
-        onRequestDeleteSystem={() => requestDeleteSystem(system)}
-        onCreateConfig={(name) => addConfiguration(system.id, name)}
-        onApplyTemplate={handleApplyTemplate}
+        onUpdateSetup={(patch) => updateSetup(setup.id, patch)}
+        onDuplicateSetup={() => duplicateSetup(setup.id)}
+        onRequestDeleteSetup={() => requestDeleteSetup(setup)}
+        onCreateRequirement={(draft) => createRequirement(setup.id, draft)}
+        onUpdateRequirement={updateRequirement}
+        onRemoveRequirement={removeRequirement}
+        onSetContainer={(container) => setContainer(setup.id, container)}
+        onCreateProduct={createProduct}
       />
     ) : (
       <NotFound />
     );
-  } else if (route.view === "configuration") {
-    const system = library.systems.find((entry) => entry.id === route.systemId);
-    const configuration = library.configurations.find(
-      (entry) => entry.id === route.configId && entry.systemId === route.systemId,
-    );
-    content =
-      system && configuration ? (
-        <ConfigurationView
-          key={configuration.id}
-          system={system}
-          configuration={configuration}
-          library={library}
-          unit={library.unit}
-          onRenameConfig={(name) => renameConfiguration(configuration.id, name)}
-          onDuplicateConfig={() => duplicateConfiguration(configuration.id)}
-          onRequestDeleteConfig={() => requestDeleteConfiguration(configuration)}
-          onCreateRequirement={(draft) => createRequirement(configuration.id, draft)}
-          onUpdateRequirement={updateRequirement}
-          onRemoveRequirement={removeRequirement}
-          onCreateProduct={createProduct}
-        />
-      ) : (
-        <NotFound />
-      );
   } else if (route.view === "gear") {
     content = (
       <MyGearView
@@ -417,14 +364,6 @@ export default function App() {
         onUpdateGear={updateGear}
         onRequestDeleteGear={requestDeleteGear}
         onMergeGear={mergeGear}
-      />
-    );
-  } else if (route.view === "templates") {
-    content = (
-      <TemplatesView
-        library={library}
-        onApplyTemplate={handleApplyTemplate}
-        onUpdateTemplate={handleUpdateTemplate}
       />
     );
   } else {
@@ -440,14 +379,13 @@ export default function App() {
     );
   }
 
-  const isSystemsRoute =
-    route.view === "systems" || route.view === "system" || route.view === "configuration";
+  const isSetupsRoute = route.view === "setups" || route.view === "setup";
 
   return (
     <>
       <div className="app-shell">
         <aside className="sidebar">
-          <a className="brand" href="#/systems" aria-label="Kitnest home">
+          <a className="brand" href="#/setups" aria-label="Kitnest home">
             <span className="brand-mark" aria-hidden="true">
               <BrandMark size={24} />
             </span>
@@ -459,11 +397,20 @@ export default function App() {
           <nav className="nav" aria-label="Main navigation">
             <a
               className="nav-link"
-              href="#/systems"
-              aria-current={isSystemsRoute ? "page" : undefined}
+              href="#/discover"
+              aria-current={route.view === "discover" ? "page" : undefined}
+            >
+              <CompassIcon size={16} />
+              Discover
+            </a>
+            <a
+              className="nav-link"
+              href="#/setups"
+              aria-current={isSetupsRoute ? "page" : undefined}
             >
               <LayersIcon size={16} />
-              Systems
+              My Setups
+              <span className="nav-count">{library.setups.length}</span>
             </a>
             <a
               className="nav-link"
@@ -474,25 +421,17 @@ export default function App() {
               My Gear
               <span className="nav-count">{library.gear.length}</span>
             </a>
-            <a
-              className="nav-link"
-              href="#/templates"
-              aria-current={route.view === "templates" ? "page" : undefined}
-            >
-              <TemplatesIcon size={16} />
-              Templates
-            </a>
-            <a
-              className="nav-link"
-              href="#/settings"
-              aria-current={route.view === "settings" ? "page" : undefined}
-            >
-              <SettingsIcon size={16} />
-              Settings / Backup
-            </a>
           </nav>
 
           <div className="sidebar-foot">
+            <a
+              className="sidebar-settings"
+              href="#/settings"
+              aria-current={route.view === "settings" ? "page" : undefined}
+            >
+              <SettingsIcon size={14} />
+              Settings &amp; Backup
+            </a>
             <p className={`autosave-note${saveFailed ? " error" : ""}`} aria-live="polite">
               {saveFailed ? "Not saved. Storage is full or blocked." : "Saved in this browser"}
             </p>
@@ -501,7 +440,7 @@ export default function App() {
 
         <div className="app-body">
           <header className="mobile-top">
-            <a className="brand" href="#/systems" aria-label="Kitnest home">
+            <a className="brand" href="#/setups" aria-label="Kitnest home">
               <span className="brand-mark" aria-hidden="true">
                 <BrandMark size={22} />
               </span>
@@ -509,7 +448,15 @@ export default function App() {
                 kitnest<span>.</span>
               </span>
             </a>
-            <span className="mobile-note">Local-first gear systems</span>
+            <a
+              className="mobile-settings"
+              href="#/settings"
+              aria-current={route.view === "settings" ? "page" : undefined}
+              aria-label="Settings and backup"
+            >
+              <SettingsIcon size={14} />
+              <span>Settings</span>
+            </a>
           </header>
           <main className="main">
             <div className="page">{content}</div>
@@ -519,12 +466,21 @@ export default function App() {
         <nav className="tabbar" aria-label="Main navigation">
           <a
             className="tab-link"
-            href="#/systems"
-            aria-current={isSystemsRoute ? "page" : undefined}
-            aria-label="Systems"
+            href="#/discover"
+            aria-current={route.view === "discover" ? "page" : undefined}
+            aria-label="Discover"
+          >
+            <CompassIcon size={19} />
+            <span>Discover</span>
+          </a>
+          <a
+            className="tab-link"
+            href="#/setups"
+            aria-current={isSetupsRoute ? "page" : undefined}
+            aria-label="My Setups"
           >
             <LayersIcon size={19} />
-            <span>Systems</span>
+            <span>My Setups</span>
           </a>
           <a
             className="tab-link"
@@ -535,26 +491,29 @@ export default function App() {
             <BackpackIcon size={19} />
             <span>My Gear</span>
           </a>
-          <a
-            className="tab-link"
-            href="#/templates"
-            aria-current={route.view === "templates" ? "page" : undefined}
-            aria-label="Templates"
-          >
-            <TemplatesIcon size={18} />
-            <span>Templates</span>
-          </a>
-          <a
-            className="tab-link"
-            href="#/settings"
-            aria-current={route.view === "settings" ? "page" : undefined}
-            aria-label="Settings and backup"
-          >
-            <SettingsIcon size={18} />
-            <span>Settings</span>
-          </a>
         </nav>
       </div>
+
+      {setupCreator && (
+        <CreateSetupSheet
+          setupCount={library.setups.length}
+          setupOptions={library.setups.map((setup) => ({
+            id: setup.id,
+            name: setup.name,
+            activity: setup.activity,
+            description: setup.description,
+            requirementCount: library.requirements.filter(
+              (requirement) => requirement.setupId === setup.id,
+            ).length,
+          }))}
+          initialStep={setupCreator.step}
+          initialActivity={setupCreator.activity}
+          onUseTemplate={handleApplyTemplate}
+          onCreateScratch={createScratchSetup}
+          onDuplicateSetup={duplicateSetup}
+          onClose={() => setSetupCreator(null)}
+        />
+      )}
 
       {confirm && (
         <ConfirmDialog

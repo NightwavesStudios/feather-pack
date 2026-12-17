@@ -1,16 +1,16 @@
-import { STANDARD_CATEGORIES, SYSTEM_SEEDS, seedSystemId } from "../data/systems";
+import { STANDARD_CATEGORIES } from "../data/systems";
 import type { SystemTemplate, TemplateComponent } from "../data/templates";
 import type {
-  Configuration,
   Gear,
   GearStatus,
-  GearSystem,
   InventoryStatus,
   Library,
   Requirement,
   RequirementDraft,
+  Setup,
 } from "../types";
-import { clampQuantity, makeConfiguration, makeRequirement } from "./factories";
+import { activityLabelForTemplate } from "./activities";
+import { clampQuantity, makeRequirement } from "./factories";
 import { createId } from "./ids";
 
 interface StatusMeta {
@@ -45,12 +45,7 @@ export function statusLabel(status: GearStatus): string {
   return GEAR_STATUSES.find((entry) => entry.id === status)?.label ?? "Need";
 }
 
-export function compareCategories(first: string, second: string, primary?: string): number {
-  if (primary) {
-    const firstIsPrimary = first === primary;
-    const secondIsPrimary = second === primary;
-    if (firstIsPrimary !== secondIsPrimary) return firstIsPrimary ? -1 : 1;
-  }
+export function compareCategories(first: string, second: string): number {
   const firstRank = STANDARD_CATEGORIES.indexOf(first);
   const secondRank = STANDARD_CATEGORIES.indexOf(second);
   const firstOrder = firstRank === -1 ? Number.MAX_SAFE_INTEGER : firstRank;
@@ -58,7 +53,7 @@ export function compareCategories(first: string, second: string, primary?: strin
   return firstOrder - secondOrder || first.localeCompare(second);
 }
 
-/* ---------- Component summaries and readiness ---------- */
+/* ---------- Requirement summaries and setup completion ---------- */
 
 export interface RequirementSummary {
   qty: number;
@@ -88,7 +83,7 @@ const ALLOCATION_ORDER: Record<InventoryStatus, number> = {
 };
 
 /**
- * Fulfils a component's quantity from its assigned products. Owned products
+ * Fulfils a requirement's quantity from its assigned products. Owned products
  * count first, then Replace, Need, and Want. Product status is never changed.
  */
 export function requirementSummary(
@@ -155,7 +150,7 @@ export function requirementSummary(
   };
 }
 
-export interface ConfigurationReadiness {
+export interface SetupReadiness {
   requiredUnits: number;
   ownedUnits: number;
   toGetUnits: number;
@@ -163,20 +158,17 @@ export interface ConfigurationReadiness {
   unassignedUnits: number;
   stillNeededUnits: number;
   optionalUnits: number;
-  ownedWeight: number;
-  missingWeight: number;
-  estimatedWeight: number;
   hasRequired: boolean;
-  hasWeight: boolean;
   ratio: number;
   ready: boolean;
 }
 
-export function readinessFor(
-  configurationId: string,
+/** Completion for a setup. Optional requirements and containers are excluded. */
+export function setupReadiness(
+  setupId: string,
   requirements: Requirement[],
   gearById: Map<string, Gear>,
-): ConfigurationReadiness {
+): SetupReadiness {
   let requiredUnits = 0;
   let ownedUnits = 0;
   let toGetUnits = 0;
@@ -184,18 +176,12 @@ export function readinessFor(
   let unassignedUnits = 0;
   let stillNeededUnits = 0;
   let optionalUnits = 0;
-  let ownedWeight = 0;
-  let missingWeight = 0;
-  let estimatedWeight = 0;
 
   for (const requirement of requirements) {
-    if (requirement.configurationId !== configurationId) continue;
+    if (requirement.setupId !== setupId) continue;
     const summary = requirementSummary(requirement, gearById);
     if (requirement.optional) {
       optionalUnits += summary.qty;
-      ownedWeight += summary.ownedWeight;
-      missingWeight += summary.missingWeight;
-      estimatedWeight += summary.estimatedWeight;
       continue;
     }
     requiredUnits += summary.qty;
@@ -204,9 +190,6 @@ export function readinessFor(
     replaceUnits += summary.replaceUnits;
     unassignedUnits += summary.unassignedUnits;
     stillNeededUnits += summary.missingUnits;
-    ownedWeight += summary.ownedWeight;
-    missingWeight += summary.missingWeight;
-    estimatedWeight += summary.estimatedWeight;
   }
 
   return {
@@ -217,11 +200,7 @@ export function readinessFor(
     unassignedUnits,
     stillNeededUnits,
     optionalUnits,
-    ownedWeight,
-    missingWeight,
-    estimatedWeight,
     hasRequired: requiredUnits > 0,
-    hasWeight: estimatedWeight > 0,
     ratio: requiredUnits > 0 ? ownedUnits / requiredUnits : 0,
     ready: requiredUnits > 0 && stillNeededUnits === 0,
   };
@@ -229,30 +208,29 @@ export function readinessFor(
 
 /* ---------- Shared product helpers ---------- */
 
-interface GearUsage {
-  system: GearSystem;
-  configuration: Configuration;
-}
-
-/** Every configuration with a component that references each product. */
-export function gearUsageMap(library: Library): Map<string, GearUsage[]> {
-  const configsById = new Map(library.configurations.map((config) => [config.id, config]));
-  const systemsById = new Map(library.systems.map((system) => [system.id, system]));
+/** Every setup that uses each product as a requirement or a container. */
+export function gearUsageMap(library: Library): Map<string, Setup[]> {
+  const setupsById = new Map(library.setups.map((setup) => [setup.id, setup]));
   const seen = new Set<string>();
-  const result = new Map<string, GearUsage[]>();
+  const result = new Map<string, Setup[]>();
+
+  const add = (gearId: string, setup: Setup | undefined) => {
+    if (!setup) return;
+    const key = `${gearId}|${setup.id}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const list = result.get(gearId) ?? [];
+    list.push(setup);
+    result.set(gearId, list);
+  };
 
   for (const requirement of library.requirements) {
-    for (const gearId of requirement.productIds) {
-      const key = `${gearId}|${requirement.configurationId}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const configuration = configsById.get(requirement.configurationId);
-      const system = configuration ? systemsById.get(configuration.systemId) : undefined;
-      if (!configuration || !system) continue;
-      const list = result.get(gearId) ?? [];
-      list.push({ system, configuration });
-      result.set(gearId, list);
-    }
+    const setup = setupsById.get(requirement.setupId);
+    if (!setup) continue;
+    for (const gearId of requirement.productIds) add(gearId, setup);
+  }
+  for (const setup of library.setups) {
+    if (setup.container?.gearId) add(setup.container.gearId, setup);
   }
 
   return result;
@@ -269,11 +247,9 @@ export function gearSubtitle(gear: Gear): string {
   return parts.join(" · ");
 }
 
-export function uniqueConfigurationName(existing: Configuration[], systemId: string, name: string): string {
-  const base = name.trim() || "Untitled configuration";
-  const taken = new Set(
-    existing.filter((config) => config.systemId === systemId).map((config) => config.name.trim().toLowerCase()),
-  );
+export function uniqueSetupName(existing: Setup[], name: string): string {
+  const base = name.trim() || "Untitled setup";
+  const taken = new Set(existing.map((setup) => setup.name.trim().toLowerCase()));
   if (!taken.has(base.toLowerCase())) return base;
   let copy = 2;
   while (taken.has(`${base} ${copy}`.toLowerCase())) copy += 1;
@@ -282,7 +258,7 @@ export function uniqueConfigurationName(existing: Configuration[], systemId: str
 
 /* ---------- State changes ---------- */
 
-/** Editing a product updates the shared record and every component that uses it. */
+/** Editing a product updates the shared record and every setup that uses it. */
 export function updateGearInLibrary(
   library: Library,
   gearId: string,
@@ -304,7 +280,43 @@ export function updateGearInLibrary(
   };
 }
 
-/** Edits the generic component only. Product records are never changed here. */
+type SetupPatch = Partial<Pick<Setup, "name" | "activity" | "description" | "container">>;
+
+export function updateSetupInLibrary(
+  library: Library,
+  setupId: string,
+  patch: SetupPatch,
+): Library {
+  const current = library.setups.find((setup) => setup.id === setupId);
+  if (!current) return library;
+
+  const next: Setup = { ...current };
+  if (patch.name !== undefined) next.name = patch.name.trim() || current.name;
+  if (patch.activity !== undefined) next.activity = patch.activity.trim() || current.activity;
+  if ("description" in patch) {
+    const description = patch.description?.trim();
+    if (description) next.description = description;
+    else delete next.description;
+  }
+  if ("container" in patch) {
+    if (patch.container) {
+      const name = patch.container.name.trim() || current.container?.name || "Container";
+      next.container = {
+        name,
+        ...(patch.container.gearId ? { gearId: patch.container.gearId } : {}),
+      };
+    } else {
+      delete next.container;
+    }
+  }
+
+  return {
+    ...library,
+    setups: library.setups.map((setup) => (setup.id === setupId ? next : setup)),
+  };
+}
+
+/** Edits the generic requirement only. Product records are never changed here. */
 export function updateRequirementInLibrary(
   library: Library,
   requirementId: string,
@@ -315,7 +327,7 @@ export function updateRequirementInLibrary(
 
   const gearIds = new Set(library.gear.map((entry) => entry.id));
   const nextRequirement = makeRequirement(
-    current.configurationId,
+    current.setupId,
     {
       ...draft,
       specs: draft.specs ?? current.specs,
@@ -332,85 +344,78 @@ export function updateRequirementInLibrary(
   };
 }
 
-/** Deleting a product unassigns it. Components stay and become unfulfilled. */
+/** Deleting a product unassigns it. Requirements and setups stay in place. */
 export function deleteGearFromLibrary(library: Library, gearId: string): Library {
   return {
     ...library,
     gear: library.gear.filter((entry) => entry.id !== gearId),
     requirements: library.requirements.map((requirement) =>
       requirement.productIds.includes(gearId)
-        ? { ...requirement, productIds: requirement.productIds.filter((id) => id !== gearId) }
+        ? {
+            ...requirement,
+            productIds: requirement.productIds.filter((id) => id !== gearId),
+          }
         : requirement,
+    ),
+    setups: library.setups.map((setup) =>
+      setup.container?.gearId === gearId
+        ? { ...setup, container: { name: setup.container.name } }
+        : setup,
     ),
   };
 }
 
-export function deleteSystemFromLibrary(library: Library, systemId: string): Library {
-  const configIds = new Set(
-    library.configurations.filter((config) => config.systemId === systemId).map((config) => config.id),
-  );
+export function deleteSetupFromLibrary(library: Library, setupId: string): Library {
   return {
     ...library,
-    systems: library.systems.filter((system) => system.id !== systemId),
-    configurations: library.configurations.filter((config) => !configIds.has(config.id)),
-    requirements: library.requirements.filter((requirement) => !configIds.has(requirement.configurationId)),
+    setups: library.setups.filter((setup) => setup.id !== setupId),
+    requirements: library.requirements.filter((requirement) => requirement.setupId !== setupId),
   };
 }
 
-export function deleteConfigurationFromLibrary(library: Library, configurationId: string): Library {
-  return {
-    ...library,
-    configurations: library.configurations.filter((config) => config.id !== configurationId),
-    requirements: library.requirements.filter((req) => req.configurationId !== configurationId),
-  };
-}
-
-interface DuplicateResult {
+interface DuplicateSetupResult {
   library: Library;
-  configurationId: string;
+  setupId: string;
 }
 
-export function duplicateConfigurationInLibrary(
+export function duplicateSetupInLibrary(
   library: Library,
-  configurationId: string,
-  newId = createId("cfg"),
+  setupId: string,
+  newId = createId("setup"),
   now = Date.now(),
-): DuplicateResult | null {
-  const source = library.configurations.find((config) => config.id === configurationId);
+): DuplicateSetupResult | null {
+  const source = library.setups.find((setup) => setup.id === setupId);
   if (!source) return null;
 
-  const copyName = uniqueConfigurationName(
-    library.configurations,
-    source.systemId,
-    `${source.name} copy`,
-  );
-  const copy: Configuration = {
+  const copy: Setup = {
     id: newId,
-    systemId: source.systemId,
-    name: copyName,
+    name: uniqueSetupName(library.setups, `${source.name} copy`),
+    activity: source.activity,
+    ...(source.description ? { description: source.description } : {}),
+    ...(source.container ? { container: { ...source.container } } : {}),
     createdAt: now,
   };
   const requirements: Requirement[] = library.requirements
-    .filter((requirement) => requirement.configurationId === configurationId)
+    .filter((requirement) => requirement.setupId === setupId)
     .map((requirement) => ({
       ...requirement,
       id: createId("req"),
-      configurationId: newId,
+      setupId: newId,
       productIds: [...requirement.productIds],
       ...(requirement.specs ? { specs: requirement.specs.map((spec) => ({ ...spec })) } : {}),
     }));
 
   return {
-    configurationId: newId,
+    setupId: newId,
     library: {
       ...library,
-      configurations: [...library.configurations, copy],
+      setups: [...library.setups, copy],
       requirements: [...library.requirements, ...requirements],
     },
   };
 }
 
-/* ---------- Templates ---------- */
+/* ---------- Suggested starting points ---------- */
 
 export function templateCounts(template: SystemTemplate): {
   total: number;
@@ -436,122 +441,42 @@ function templateRequirementDraft(component: TemplateComponent): RequirementDraf
   };
 }
 
-function componentNameKey(name: string): string {
-  return name.trim().toLowerCase();
-}
-
-export interface TemplateUsage {
-  configuration: Configuration;
-  /** Template components that the linked configuration does not have yet. */
-  missingComponents: TemplateComponent[];
-}
-
-/** Returns the configuration made from a template and any slots it is missing. */
-export function templateUsageFor(library: Library, template: SystemTemplate): TemplateUsage | null {
-  const configuration = library.configurations.find((config) => config.templateId === template.id);
-  if (!configuration) return null;
-  const existing = new Set(
-    library.requirements
-      .filter((requirement) => requirement.configurationId === configuration.id)
-      .map((requirement) => componentNameKey(requirement.name)),
-  );
-  const seen = new Set<string>();
-  const missingComponents = template.components.filter((component) => {
-    const key = componentNameKey(component.name);
-    if (existing.has(key) || seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-  return { configuration, missingComponents };
-}
-
 interface AppliedTemplate {
   library: Library;
-  systemId: string;
-  configurationId: string;
+  setupId: string;
   addedRequirements: number;
 }
 
 /**
- * Adds a template as a new, editable configuration. Templates define generic
- * components only, so nothing is added to or changed in My Gear.
+ * Creates an editable setup from a suggested template. Templates define generic
+ * requirements only, so nothing is added to or changed in My Gear.
  */
 export function applyTemplate(
   library: Library,
   template: SystemTemplate,
-  newConfigurationId = createId("cfg"),
+  newSetupId = createId("setup"),
   now = Date.now(),
 ): AppliedTemplate {
-  const seed = SYSTEM_SEEDS.find((entry) => entry.id === template.systemId);
-  const seedName = seed?.name ?? "Systems";
-  let systems = library.systems;
-  let targetSystem = seed
-    ? systems.find(
-        (system) =>
-          system.id === seedSystemId(seed.id) || system.name.trim().toLowerCase() === seed.name.toLowerCase(),
-      )
-    : undefined;
-
-  if (!targetSystem) {
-    const id = seed ? seedSystemId(seed.id) : createId("sys");
-    targetSystem = { id, name: seedName, createdAt: now };
-    systems = [...systems, targetSystem];
-  }
-
-  const configuration = makeConfiguration(
-    targetSystem.id,
-    uniqueConfigurationName(library.configurations, targetSystem.id, template.name),
-    newConfigurationId,
-  );
-  configuration.createdAt = now;
-  configuration.templateId = template.id;
+  const setup: Setup = {
+    id: newSetupId,
+    name: uniqueSetupName(library.setups, template.name),
+    activity: activityLabelForTemplate(template),
+    description: template.description,
+    templateId: template.id,
+    createdAt: now,
+  };
 
   const requirements = template.components.map((component) =>
-    makeRequirement(configuration.id, templateRequirementDraft(component)),
+    makeRequirement(setup.id, templateRequirementDraft(component)),
   );
 
   return {
     library: {
       ...library,
-      systems,
-      configurations: [...library.configurations, configuration],
+      setups: [...library.setups, setup],
       requirements: [...library.requirements, ...requirements],
     },
-    systemId: targetSystem.id,
-    configurationId: configuration.id,
-    addedRequirements: requirements.length,
-  };
-}
-
-interface UpdatedTemplate {
-  library: Library;
-  configurationId: string;
-  addedRequirements: number;
-}
-
-/**
- * Adds only the template components missing from its linked configuration.
- * Existing components, edits, quantities, and product assignments stay as-is.
- */
-export function updateConfigurationFromTemplate(
-  library: Library,
-  template: SystemTemplate,
-): UpdatedTemplate | null {
-  const usage = templateUsageFor(library, template);
-  if (!usage) return null;
-  const configurationId = usage.configuration.id;
-  if (usage.missingComponents.length === 0) {
-    return { library, configurationId, addedRequirements: 0 };
-  }
-  const requirements = usage.missingComponents.map((component) =>
-    makeRequirement(configurationId, templateRequirementDraft(component)),
-  );
-  return {
-    library: {
-      ...library,
-      requirements: [...library.requirements, ...requirements],
-    },
-    configurationId,
+    setupId: setup.id,
     addedRequirements: requirements.length,
   };
 }

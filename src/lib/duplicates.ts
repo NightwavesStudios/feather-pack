@@ -215,7 +215,7 @@ export function mergeGearRecords(keep: Gear, duplicates: Gear[]): Gear {
 
 /**
  * Merges duplicate records into the kept record: missing details and specs are
- * filled in, component assignments point at the kept record, and duplicates
+ * filled in, setup requirement and container links point at the kept record, and duplicates
  * are removed from My Gear.
  */
 export function mergeGearDuplicates(
@@ -249,6 +249,17 @@ export function mergeGearDuplicates(
     return changed ? { ...requirement, productIds } : requirement;
   });
 
+  const setups = library.setups.map((setup) => {
+    if (!setup.container?.gearId) return setup;
+    if (setup.container.gearId === keepId || ids.has(setup.container.gearId)) {
+      return {
+        ...setup,
+        container: { ...setup.container, gearId: keepId, name: mergedKeep.name },
+      };
+    }
+    return setup;
+  });
+
   return {
     ...library,
     gear: library.gear.flatMap((entry) => {
@@ -257,5 +268,6 @@ export function mergeGearDuplicates(
       return [entry];
     }),
     requirements,
+    setups,
   };
 }

@@ -143,7 +143,7 @@ export function RequirementSheet({
     event.preventDefault();
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setError("Give this component a name.");
+      setError("Give this requirement a name.");
       nameRef.current?.focus();
       return;
     }
@@ -159,19 +159,19 @@ export function RequirementSheet({
     });
   };
 
-  const componentLabel = name.trim() || (mode === "edit" ? requirement?.name : "") || "this component";
+  const requirementLabel = name.trim() || (mode === "edit" ? requirement?.name : "") || "this requirement";
   const sheetTitle = picker
     ? picker.mode === "change"
       ? "Change product"
       : "Add product"
     : mode === "edit"
-      ? requirement?.name ?? "Edit component"
-      : "Add component";
+      ? requirement?.name ?? "Edit requirement"
+      : "Add requirement";
   const sheetSubtitle = picker
-    ? `For ${componentLabel}.`
+    ? `For ${requirementLabel}.`
     : mode === "edit"
-      ? "Edit the component. Assigned products stay in My Gear."
-      : "Describe what this configuration needs. Assign a product now or later.";
+      ? "Edit the requirement. Assigned products stay in My Gear."
+      : "Describe what this setup needs. Assign a product now or later.";
 
   return (
     <Sheet title={sheetTitle} subtitle={sheetSubtitle} wide onClose={onClose}>
@@ -224,7 +224,7 @@ export function RequirementSheet({
                 </div>
               ) : available.length === 0 ? (
                 <div className="pick-empty">
-                  <p>All products in My Gear are already assigned to this component.</p>
+                  <p>All products in My Gear are already assigned to this requirement.</p>
                   <div className="pick-empty-actions">
                     <button type="button" className="btn primary" onClick={() => setPickerTab("catalogue")}>
                       Search catalogue
@@ -255,7 +255,7 @@ export function RequirementSheet({
                     />
                   </div>
                   <p className="form-hint pick-hint">
-                    Closest matches for {componentLabel} come first. Owned gear comes before items
+                    Closest matches for {requirementLabel} come first. Owned gear comes before items
                     to get.
                   </p>
                   {filteredRanked.length === 0 ? (
@@ -469,13 +469,13 @@ export function RequirementSheet({
                 </button>
               </>
             )}
-            <p className="form-hint">Products stay in My Gear and can fulfil other components too.</p>
+            <p className="form-hint">Products stay in My Gear and can be used in other setups too.</p>
           </section>
 
-          <section className="component-fields form-stack">
+          <section className="requirement-fields form-stack">
             <div className="field">
               <label className="field-label" htmlFor="requirement-name">
-                Component name
+                Requirement name
               </label>
               <input
                 id="requirement-name"
@@ -486,10 +486,10 @@ export function RequirementSheet({
                   setName(event.target.value);
                   setError(null);
                 }}
-                placeholder="e.g. Pillow, Shelter, Base layer"
+                placeholder="e.g. Sleeping bag, Tent, Water filter"
                 spellCheck={false}
               />
-              <span className="form-hint">The functional role, not a product name.</span>
+              <span className="form-hint">The equipment role, not a product name.</span>
             </div>
 
             <div className="form-row">
@@ -502,7 +502,7 @@ export function RequirementSheet({
                   className="input"
                   value={category}
                   onChange={(event) => setCategory(event.target.value)}
-                  placeholder="e.g. Sleep"
+                  placeholder="e.g. Sleep, Shelter, General"
                   list="requirement-category-options"
                   spellCheck={false}
                 />
@@ -527,7 +527,7 @@ export function RequirementSheet({
                 className="textarea"
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
-                placeholder="What this component does in the configuration."
+                placeholder="What this equipment is for in the setup."
                 rows={2}
               />
             </div>
@@ -542,7 +542,7 @@ export function RequirementSheet({
                   Optional
                 </button>
               </div>
-              <span className="form-hint">Optional components never lower readiness.</span>
+              <span className="form-hint">Optional items do not count as missing equipment.</span>
             </div>
 
             {requirement?.specs && requirement.specs.length > 0 && (
@@ -560,7 +560,7 @@ export function RequirementSheet({
 
             <div className="field">
               <label className="field-label" htmlFor="requirement-note">
-                Note for this configuration
+                Note for this setup
               </label>
               <textarea
                 id="requirement-note"
@@ -582,14 +582,14 @@ export function RequirementSheet({
           <div className="sheet-actions">
             {mode === "edit" && onRemove && (
               <button type="button" className="btn ghost-danger spacer" onClick={onRemove}>
-                Remove component
+                Remove requirement
               </button>
             )}
             <button type="button" className="btn" onClick={onClose}>
               Cancel
             </button>
             <button type="submit" className="btn primary">
-              {mode === "edit" ? "Save changes" : "Add component"}
+              {mode === "edit" ? "Save changes" : "Add requirement"}
             </button>
           </div>
         </form>

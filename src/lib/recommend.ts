@@ -126,8 +126,8 @@ function anyTokenMatches(needle: string, tokens: Iterable<string>): boolean {
 }
 
 /**
- * Orders My Gear products for a component. Products whose name, category, or
- * criteria fit the component come first, then products with a useful status.
+ * Orders My Gear products for a requirement. Products whose name, category, or
+ * criteria fit the requirement come first, then products with a useful status.
  * Ties fall back to weight (lightest first) and name.
  */
 export function rankGear(

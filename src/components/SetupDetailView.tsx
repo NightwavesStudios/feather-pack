@@ -1,38 +1,34 @@
 import { useMemo, useState } from "react";
 import { STANDARD_CATEGORIES } from "../data/systems";
 import type {
-  Configuration,
   Gear,
   GearDraft,
-  GearSystem,
   Library,
   Requirement,
   RequirementDraft,
+  Setup,
+  SetupContainer,
   Unit,
 } from "../types";
-import {
-  compareCategories,
-  readinessFor,
-  requirementSummary,
-  statusLabel,
-} from "../lib/systems";
+import { compareCategories, requirementSummary, setupReadiness, statusLabel } from "../lib/systems";
 import { formatWeight } from "../lib/weight";
-import { NameDialog } from "./NameDialog";
+import { ContainerSheet } from "./ContainerSheet";
 import { RequirementSheet } from "./RequirementSheet";
+import { SetupDetailsSheet } from "./SetupDetailsSheet";
 import { StatusBadge } from "./StatusBadge";
 import { CheckIcon, CopyIcon, PencilIcon, PlusIcon, TrashIcon } from "./icons";
 
-interface ConfigurationViewProps {
-  system: GearSystem;
-  configuration: Configuration;
+interface SetupDetailViewProps {
+  setup: Setup;
   library: Library;
   unit: Unit;
-  onRenameConfig: (name: string) => void;
-  onDuplicateConfig: () => void;
-  onRequestDeleteConfig: () => void;
+  onUpdateSetup: (patch: { name?: string; activity?: string; description?: string }) => void;
+  onDuplicateSetup: () => void;
+  onRequestDeleteSetup: () => void;
   onCreateRequirement: (draft: RequirementDraft) => void;
   onUpdateRequirement: (id: string, draft: RequirementDraft) => void;
   onRemoveRequirement: (id: string) => void;
+  onSetContainer: (container: SetupContainer | undefined) => void;
   onCreateProduct: (draft: GearDraft) => Gear;
 }
 
@@ -41,33 +37,31 @@ interface EditorState {
   picker?: boolean;
 }
 
-export function ConfigurationView({
-  system,
-  configuration,
+export function SetupDetailView({
+  setup,
   library,
   unit,
-  onRenameConfig,
-  onDuplicateConfig,
-  onRequestDeleteConfig,
+  onUpdateSetup,
+  onDuplicateSetup,
+  onRequestDeleteSetup,
   onCreateRequirement,
   onUpdateRequirement,
   onRemoveRequirement,
+  onSetContainer,
   onCreateProduct,
-}: ConfigurationViewProps) {
-  const [renaming, setRenaming] = useState(false);
+}: SetupDetailViewProps) {
   const [editor, setEditor] = useState<EditorState | null>(null);
+  const [editingDetails, setEditingDetails] = useState(false);
+  const [editingContainer, setEditingContainer] = useState(false);
 
   const gearById = useMemo(() => new Map(library.gear.map((entry) => [entry.id, entry])), [library.gear]);
   const requirements = useMemo(
-    () =>
-      library.requirements.filter(
-        (requirement) => requirement.configurationId === configuration.id,
-      ),
-    [configuration.id, library.requirements],
+    () => library.requirements.filter((requirement) => requirement.setupId === setup.id),
+    [library.requirements, setup.id],
   );
   const readiness = useMemo(
-    () => readinessFor(configuration.id, library.requirements, gearById),
-    [configuration.id, gearById, library.requirements],
+    () => setupReadiness(setup.id, library.requirements, gearById),
+    [gearById, library.requirements, setup.id],
   );
   const summaries = useMemo(
     () =>
@@ -87,8 +81,8 @@ export function ConfigurationView({
       list.push(requirement);
       grouped.set(requirement.category, list);
     }
-    return [...grouped.entries()].sort(([first], [second]) => compareCategories(first, second, system.name));
-  }, [requirements, system.name]);
+    return [...grouped.entries()].sort(([first], [second]) => compareCategories(first, second));
+  }, [requirements]);
 
   const formCategories = useMemo(() => {
     const seen = new Set<string>();
@@ -112,85 +106,97 @@ export function ConfigurationView({
       ? library.requirements.find((requirement) => requirement.id === editor.id) ?? null
       : null;
 
+  const containerGear = setup.container?.gearId ? gearById.get(setup.container.gearId) : undefined;
+  const containerLabel = containerGear?.name ?? setup.container?.name;
+
   return (
     <div>
       <nav className="crumbs" aria-label="Breadcrumb">
-        <a href="#/systems">Systems</a>
+        <a href="#/setups">My Setups</a>
         <span className="sep" aria-hidden="true">
           /
         </span>
-        <a href={`#/systems/${system.id}`}>{system.name}</a>
-        <span className="sep" aria-hidden="true">
-          /
-        </span>
-        <span>{configuration.name}</span>
+        <span>{setup.name}</span>
       </nav>
 
       <header className="page-head">
         <div className="page-title-block">
-          <h1>{configuration.name}</h1>
+          <span className="setup-activity">{setup.activity}</span>
+          <div className="title-line">
+            <h1>{setup.name}</h1>
+            <div className="title-actions">
+              <button
+                type="button"
+                className="icon-btn ghost"
+                onClick={() => setEditingDetails(true)}
+                aria-label="Edit setup details"
+                title="Edit setup details"
+              >
+                <PencilIcon size={14} />
+              </button>
+              <button
+                type="button"
+                className="icon-btn ghost"
+                onClick={onDuplicateSetup}
+                aria-label="Duplicate setup"
+                title="Duplicate setup"
+              >
+                <CopyIcon size={14} />
+              </button>
+              <button
+                type="button"
+                className="icon-btn ghost danger"
+                onClick={onRequestDeleteSetup}
+                aria-label="Delete setup"
+                title="Delete setup"
+              >
+                <TrashIcon size={14} />
+              </button>
+            </div>
+          </div>
+          {setup.description && <p className="page-lede">{setup.description}</p>}
         </div>
         <div className="head-actions">
           <button type="button" className="btn primary" onClick={() => setEditor({ id: null })}>
             <PlusIcon size={15} />
-            Add component
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => setRenaming(true)}
-            aria-label="Rename configuration"
-            title="Rename configuration"
-          >
-            <PencilIcon size={14} />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={onDuplicateConfig}
-            aria-label="Duplicate configuration"
-            title="Duplicate configuration"
-          >
-            <CopyIcon size={14} />
-          </button>
-          <button
-            type="button"
-            className="icon-btn danger"
-            onClick={onRequestDeleteConfig}
-            aria-label="Delete configuration"
-            title="Delete configuration"
-          >
-            <TrashIcon size={14} />
+            Add requirement
           </button>
         </div>
       </header>
 
-      {requirements.length > 0 && (
-        <section className="readiness" aria-label="Readiness">
-          {readiness.hasRequired ? (
-            <>
-              <div className="readiness-top">
-                <p className="readiness-count">
-                  <strong>{readiness.ownedUnits}</strong> of {readiness.requiredUnits} required owned
-                </p>
-                {readiness.ready && (
-                  <span className="ready-label">
-                    <CheckIcon size={13} />
-                    Ready
-                  </span>
-                )}
-              </div>
-              <div
-                className="progress"
-                role="progressbar"
-                aria-label="Required components owned"
-                aria-valuemin={0}
-                aria-valuemax={readiness.requiredUnits}
-                aria-valuenow={readiness.ownedUnits}
-              >
-                <span style={{ width: `${Math.round(readiness.ratio * 100)}%` }} />
-              </div>
+      <section className="readiness" aria-label="Equipment completion">
+        {readiness.hasRequired ? (
+          <>
+            <div className="readiness-top">
+              <p className="readiness-count">
+                <strong>{readiness.ownedUnits}</strong> of {readiness.requiredUnits} required owned
+              </p>
+              {readiness.ready ? (
+                <span className="ready-label">
+                  <CheckIcon size={13} />
+                  All required gear owned
+                </span>
+              ) : (
+                <span className="missing-label">{readiness.stillNeededUnits} still needed</span>
+              )}
+            </div>
+            <div
+              className="progress"
+              role="progressbar"
+              aria-label="Required equipment owned"
+              aria-valuemin={0}
+              aria-valuemax={readiness.requiredUnits}
+              aria-valuenow={readiness.ownedUnits}
+            >
+              <span style={{ width: `${Math.round(readiness.ratio * 100)}%` }} />
+            </div>
+            {readiness.stillNeededUnits > 0 && (
               <ul className="readiness-facts">
+                {readiness.unassignedUnits > 0 && (
+                  <li>
+                    <b>{readiness.unassignedUnits}</b> without a product
+                  </li>
+                )}
                 {readiness.toGetUnits > 0 && (
                   <li>
                     <b>{readiness.toGetUnits}</b> to get
@@ -201,63 +207,76 @@ export function ConfigurationView({
                     <b>{readiness.replaceUnits}</b> to replace
                   </li>
                 )}
-                {readiness.unassignedUnits > 0 && (
-                  <li>
-                    <b>{readiness.unassignedUnits}</b> unassigned
-                  </li>
-                )}
-                {readiness.optionalUnits > 0 && (
-                  <li>
-                    <b>{readiness.optionalUnits}</b> optional
-                  </li>
-                )}
-                {readiness.hasWeight && (
-                  <li>
-                    Estimated weight <b>{formatWeight(readiness.estimatedWeight, unit)}</b>
-                  </li>
-                )}
-                {readiness.hasWeight && readiness.missingWeight > 0 && (
-                  <li>
-                    Weight to get <b>{formatWeight(readiness.missingWeight, unit)}</b>
-                  </li>
-                )}
               </ul>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="readiness-top">
+              <p className="readiness-count">No required equipment yet</p>
+              {readiness.optionalUnits > 0 && (
+                <span className="readiness-optional">{readiness.optionalUnits} optional</span>
+              )}
+            </div>
+            <p className="form-hint">Add equipment to see what this setup still needs.</p>
+          </>
+        )}
+      </section>
+
+      <section className="setup-container" aria-label="Container">
+        <div className="setup-container-copy">
+          <span className="field-label">Container</span>
+          {containerLabel ? (
+            <p className="setup-container-name">
+              <strong>{containerLabel}</strong>
+              {containerGear && (
+                <span>
+                  {" "}
+                  · {statusLabel(containerGear.status)}
+                  {containerGear.grams > 0 ? ` · ${formatWeight(containerGear.grams, unit)}` : ""}
+                </span>
+              )}
+            </p>
+          ) : (
+            <p className="setup-container-empty">
+              No container yet. Pick a pack, duffel, or gear bin to carry this setup.
+            </p>
+          )}
+        </div>
+        <div className="setup-container-actions">
+          {containerLabel ? (
+            <>
+              <button type="button" className="btn small" onClick={() => setEditingContainer(true)}>
+                Change
+              </button>
+              <button
+                type="button"
+                className="btn small ghost-danger"
+                onClick={() => onSetContainer(undefined)}
+              >
+                Remove
+              </button>
             </>
           ) : (
-            <>
-              <div className="readiness-top">
-                <p className="readiness-count">No required components yet</p>
-              </div>
-              {readiness.optionalUnits > 0 && (
-                <ul className="readiness-facts">
-                  <li>
-                    <b>{readiness.optionalUnits}</b> optional
-                  </li>
-                </ul>
-              )}
-              <p className="form-hint">
-                Mark components Required or Optional. Optional components never lower completion.
-              </p>
-            </>
+            <button type="button" className="btn small" onClick={() => setEditingContainer(true)}>
+              Assign container
+            </button>
           )}
-        </section>
-      )}
+        </div>
+      </section>
 
       {groups.length === 0 ? (
         <div className="empty-panel">
-          <h2>No components yet</h2>
+          <h2>No equipment requirements yet</h2>
           <p>
-            Add what this configuration needs, like Sleeping bag or Pillow. Leave components
-            unassigned, or assign products from My Gear or the catalogue.
+            Add what this setup needs, such as shelter, a sleeping bag, or water treatment. You can
+            mark items as optional.
           </p>
           <div className="empty-actions">
             <button type="button" className="btn primary" onClick={() => setEditor({ id: null })}>
               <PlusIcon size={15} />
-              Add component
+              Add requirement
             </button>
-            <a className="btn" href="#/templates">
-              Browse templates
-            </a>
           </div>
         </div>
       ) : (
@@ -267,7 +286,7 @@ export function ConfigurationView({
               <div className="req-group-head">
                 <h2>{category}</h2>
                 <span>
-                  {entries.length} {entries.length === 1 ? "component" : "components"}
+                  {entries.length} {entries.length === 1 ? "requirement" : "requirements"}
                 </span>
               </div>
               <ul className="req-list">
@@ -288,8 +307,8 @@ export function ConfigurationView({
                         }
                         aria-label={
                           assigned.length === 0
-                            ? `Add a product for ${requirement.name}`
-                            : `Edit component ${requirement.name}`
+                            ? `Assign a product for ${requirement.name}`
+                            : `Edit requirement ${requirement.name}`
                         }
                       >
                         <span
@@ -311,9 +330,11 @@ export function ConfigurationView({
                             </span>
                           )}
                           {assigned.length === 0 ? (
-                            <span className="req-unassigned">
-                              <span>No product assigned</span>
-                              <span className="req-quick-add">Add product</span>
+                            <span
+                              className={`req-unassigned${requirement.optional ? "" : " is-missing"}`}
+                            >
+                              <span>{requirement.optional ? "No product yet" : "Missing product"}</span>
+                              <span className="req-quick-add">Assign product</span>
                             </span>
                           ) : (
                             assigned.map((gear) => (
@@ -338,8 +359,8 @@ export function ConfigurationView({
                           )}
                           {partial && (
                             <span className="req-partial">
-                              You own {summary.ownedUnits} of {summary.qty} · {summary.missingUnits}{" "}
-                              still needed
+                              You own {summary.ownedUnits} of {summary.qty} ·{" "}
+                              {summary.missingUnits} still needed
                             </span>
                           )}
                           {requirement.note && <span className="req-note">{requirement.note}</span>}
@@ -371,18 +392,27 @@ export function ConfigurationView({
         </div>
       )}
 
-      {renaming && (
-        <NameDialog
-          title="Rename configuration"
-          label="Configuration name"
-          initialValue={configuration.name}
-          placeholder="e.g. 3-season sleep system"
-          submitLabel="Save name"
-          onSubmit={(name) => {
-            setRenaming(false);
-            onRenameConfig(name);
+      {editingDetails && (
+        <SetupDetailsSheet
+          setup={setup}
+          onSave={(details) => {
+            onUpdateSetup(details);
+            setEditingDetails(false);
           }}
-          onClose={() => setRenaming(false)}
+          onClose={() => setEditingDetails(false)}
+        />
+      )}
+
+      {editingContainer && (
+        <ContainerSheet
+          existingContainer={setup.container}
+          allGear={library.gear}
+          unit={unit}
+          onSave={(container) => {
+            onSetContainer(container);
+            setEditingContainer(false);
+          }}
+          onClose={() => setEditingContainer(false)}
         />
       )}
 
@@ -391,7 +421,7 @@ export function ConfigurationView({
           key={editor.id ?? "new"}
           mode={editor.id ? "edit" : "create"}
           requirement={editingRequirement ?? undefined}
-          defaultCategory={system.name}
+          defaultCategory="General"
           initiallyPicking={Boolean(editor.picker)}
           allGear={library.gear}
           categories={formCategories}

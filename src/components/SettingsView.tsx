@@ -42,7 +42,7 @@ export function SettingsView({
       <header className="page-head">
         <div className="page-title-block">
           <h1>Settings / Backup</h1>
-          <p className="page-lede">Units, appearance, and a safe copy of your gear systems.</p>
+          <p className="page-lede">Units, appearance, and a safe copy of your gear and setups.</p>
         </div>
       </header>
 
@@ -107,16 +107,14 @@ export function SettingsView({
             <h2>Backup &amp; restore</h2>
             <p>
               Kitnest saves everything in this browser. Download a backup before switching devices,
-              or import one to bring your gear and systems across.
+              or import one to bring your gear and setups across.
             </p>
           </div>
           <p className="backup-stats">
             {library.gear.length} {library.gear.length === 1 ? "product" : "products"} ·{" "}
+            {library.setups.length} {library.setups.length === 1 ? "setup" : "setups"} ·{" "}
             {library.requirements.length}{" "}
-            {library.requirements.length === 1 ? "component" : "components"} ·{" "}
-            {library.systems.length} {library.systems.length === 1 ? "system" : "systems"} ·{" "}
-            {library.configurations.length}{" "}
-            {library.configurations.length === 1 ? "configuration" : "configurations"}
+            {library.requirements.length === 1 ? "requirement" : "requirements"}
           </p>
           <div className="backup-actions">
             <button type="button" className="btn primary" onClick={onDownload}>
@@ -129,8 +127,8 @@ export function SettingsView({
             </button>
           </div>
           <p className="settings-note">
-            Importing merges records and never deletes your local data. Version 3 backups upgrade on
-            import. Older backups bring in their products; old packs are not imported.
+            Importing merges records and never deletes your local data. Older backups upgrade on
+            import, so saved systems and configurations appear in My Setups.
           </p>
         </section>
 
@@ -138,7 +136,7 @@ export function SettingsView({
           <div>
             <h2>Local-first</h2>
             <p>
-              No account, no server, no tracking. Your products and systems stay in this browser
+              No account, no server, no tracking. Your products and setups stay in this browser
               until you export them.
             </p>
           </div>

@@ -12,7 +12,7 @@ export type Activity =
 
 export type ThemePreference = "system" | "light" | "dark";
 
-/** States shown for products and components. Optional belongs to components. */
+/** States shown for products and requirements. Optional belongs to requirements. */
 export type GearStatus = "owned" | "need" | "want" | "optional" | "replace";
 
 /** The four states a product record can have in My Gear. */
@@ -28,7 +28,7 @@ export interface GearSpec {
   origin?: SourceOrigin;
 }
 
-/** One shared product record in My Gear. Components point at it by id. */
+/** One shared product record in My Gear. Requirements point at it by id. */
 export interface Gear {
   id: string;
   name: string;
@@ -66,43 +66,55 @@ export interface GearDraft {
   weightSource?: SourceOrigin;
 }
 
+/** A container carries and organizes a setup. It is not a requirement. */
+export interface SetupContainer {
+  /** Display name, such as "Osprey Exos 48" or "Gear bin". */
+  name: string;
+  /** Optional My Gear product id when the container is a real product. */
+  gearId?: string;
+}
+
 /**
- * A top-level job made of several parts that work together, such as Sleep,
- * Clothing, or Climbing. A single product or gear type is not a system.
+ * A personal equipment setup for an activity, such as Summer backpacking.
+ * One setup holds one equipment list. Users can make more than one setup for
+ * the same activity when they need different versions.
  */
-export interface GearSystem {
+export interface Setup {
   id: string;
   name: string;
+  activity: string;
+  description?: string;
+  /** Optional container for organizing and carrying the equipment. */
+  container?: SetupContainer;
+  /** Set when the setup started from a suggested template. */
+  templateId?: string;
   createdAt: number;
 }
 
-export interface Configuration {
-  id: string;
-  systemId: string;
+export interface SetupDraft {
   name: string;
-  createdAt: number;
-  /** Set when the configuration came from a template; used to show Used and Update. */
-  templateId?: string;
+  activity: string;
+  description?: string;
 }
 
 /**
- * A system component: a generic functional role such as "Pillow" or "Shelter".
- * It belongs to one configuration and may point at zero or more products.
+ * An equipment requirement inside a setup: a functional role such as
+ * "Pillow" or "Shelter". It may point at zero or more products in My Gear.
  */
 export interface Requirement {
   id: string;
-  configurationId: string;
+  setupId: string;
   /** The functional role. Never replaced by a product name. */
   name: string;
   description?: string;
   category: string;
-  /** Optional components never lower readiness. */
+  /** Optional requirements never lower completion. */
   optional: boolean;
   qty: number;
   note?: string;
   /** Suggested criteria or guidance for this role, not product specs. */
   specs?: GearSpec[];
-  /** Products in My Gear that fulfill this component. Shared references. */
+  /** Products in My Gear that fulfil this requirement. Shared references. */
   productIds: string[];
 }
 
@@ -117,13 +129,12 @@ export interface RequirementDraft {
   productIds: string[];
 }
 
-/** Current library shape. Stored under the same browser key as version 3. */
+/** Current library shape. Stored under the same browser key as earlier versions. */
 export interface Library {
-  version: 4;
+  version: 5;
   unit: Unit;
   theme: ThemePreference;
   gear: Gear[];
-  systems: GearSystem[];
-  configurations: Configuration[];
+  setups: Setup[];
   requirements: Requirement[];
 }

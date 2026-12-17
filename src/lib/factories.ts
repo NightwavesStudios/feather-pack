@@ -1,13 +1,13 @@
 import type { CatalogItem } from "../data/catalog/types";
 import type {
-  Configuration,
   Gear,
   GearDraft,
   GearSpec,
-  GearSystem,
   InventoryStatus,
   Requirement,
   RequirementDraft,
+  Setup,
+  SetupDraft,
   SourceOrigin,
 } from "../types";
 import { createId } from "./ids";
@@ -58,21 +58,20 @@ export function makeGear(draft: GearDraft, id = createId("gear")): Gear {
   };
 }
 
-export function makeSystem(name: string, id = createId("sys")): GearSystem {
-  return { id, name: name.trim() || "Untitled system", createdAt: Date.now() };
+export function makeSetup(draft: SetupDraft, id = createId("setup")): Setup {
+  const description = draft.description?.trim();
+  return {
+    id,
+    name: draft.name.trim() || "Untitled setup",
+    activity: draft.activity.trim() || "Other adventure",
+    ...(description ? { description } : {}),
+    createdAt: Date.now(),
+  };
 }
 
-export function makeConfiguration(
-  systemId: string,
-  name: string,
-  id = createId("cfg"),
-): Configuration {
-  return { id, systemId, name: name.trim() || "Untitled configuration", createdAt: Date.now() };
-}
-
-/** A component belongs to a configuration. Products are linked only by id. */
+/** A requirement belongs to a setup. Products are linked only by id. */
 export function makeRequirement(
-  configurationId: string,
+  setupId: string,
   draft: RequirementDraft,
   id = createId("req"),
 ): Requirement {
@@ -81,10 +80,10 @@ export function makeRequirement(
   const specs = cleanSpecs(draft.specs, "user");
   return {
     id,
-    configurationId,
-    name: draft.name.trim() || "Untitled component",
+    setupId,
+    name: draft.name.trim() || "Untitled requirement",
     ...(description ? { description } : {}),
-    category: draft.category.trim() || "Uncategorised",
+    category: draft.category.trim() || "General",
     optional: Boolean(draft.optional),
     qty: clampQuantity(draft.qty),
     ...(note ? { note } : {}),

@@ -208,32 +208,52 @@ for (const retiredId of RETIRED_TEMPLATE_IDS) {
   if (TEMPLATES.some((template) => template.id === retiredId)) errors.push(`retired template ${retiredId} is active`);
 }
 
-// Apply and update lifecycle.
+// Apply, container, duplicate, and delete lifecycle for setups.
 const systemsLib = loadTs("src/lib/systems.ts");
-const emptyLibrary = { version: 4, unit: "metric", theme: "system", gear: [], systems: [], configurations: [], requirements: [] };
+const emptyLibrary = { version: 5, unit: "metric", theme: "system", gear: [], setups: [], requirements: [] };
 const first = TEMPLATES[0];
-const applied = systemsLib.applyTemplate(emptyLibrary, first, "cfg_test_1", 123456);
-const appliedAgain = systemsLib.applyTemplate(applied.library, first, "cfg_test_2", 123456);
-check(applied.library.configurations.length === 1, "applyTemplate did not add one configuration");
+const applied = systemsLib.applyTemplate(emptyLibrary, first, "setup_test_1", 123456);
+const appliedAgain = systemsLib.applyTemplate(applied.library, first, "setup_test_2", 123456);
+check(applied.library.setups.length === 1, "applyTemplate did not add one setup");
 check(applied.library.requirements.length === first.components.length, "applyTemplate requirement count mismatch");
 check(applied.library.gear.length === 0, "applyTemplate changed My Gear");
-check(applied.library.configurations[0].templateId === first.id, "applyTemplate did not link templateId");
-check(appliedAgain.library.configurations.length === 2, "second applyTemplate failed");
-check(appliedAgain.library.configurations[1].name !== appliedAgain.library.configurations[0].name, "template names did not get a suffix");
+check(applied.library.setups[0].templateId === first.id, "applyTemplate did not link templateId");
+check(applied.library.setups[0].activity.length > 0, "applyTemplate did not set an activity");
+check(
+  applied.library.requirements.every((requirement) => requirement.setupId === applied.library.setups[0].id),
+  "applyTemplate linked requirements to the wrong setup",
+);
+check(appliedAgain.library.setups.length === 2, "second applyTemplate failed");
+check(appliedAgain.library.setups[1].name !== appliedAgain.library.setups[0].name, "template names did not get a suffix");
 
-const linked = applied.library.configurations[0];
-const dropRequirement = applied.library.requirements.find((requirement) => requirement.configurationId === linked.id);
-const keptRequirements = applied.library.requirements.filter((requirement) => requirement.id !== dropRequirement.id);
-const prunedLibrary = { ...applied.library, requirements: keptRequirements };
-const updated = systemsLib.updateConfigurationFromTemplate(prunedLibrary, first);
-check(updated !== null, "updateConfigurationFromTemplate returned null for a linked configuration");
-check(updated?.addedRequirements === 1, `update should add one missing requirement, got ${updated?.addedRequirements}`);
-check(updated?.library.requirements.length === first.components.length, "update requirement count mismatch");
-for (const requirement of keptRequirements) {
-  if (!updated?.library.requirements.some((entry) => entry.id === requirement.id)) errors.push("update replaced existing requirement");
-}
-const noChange = systemsLib.updateConfigurationFromTemplate(updated.library, first);
-check(noChange?.addedRequirements === 0, "update added requirements when none were missing");
+const linked = applied.library.setups[0];
+const withContainer = systemsLib.updateSetupInLibrary(applied.library, linked.id, {
+  container: { name: "Gear bin" },
+});
+check(withContainer.setups[0].container?.name === "Gear bin", "updateSetupInLibrary did not save a container");
+check(
+  withContainer.requirements.length === applied.library.requirements.length,
+  "assigning a container added a requirement",
+);
+const duplicate = systemsLib.duplicateSetupInLibrary(withContainer, linked.id, "setup_test_copy", 123456);
+check(duplicate !== null, "duplicateSetupInLibrary returned null");
+check(duplicate?.library.setups.length === 2, "duplicate setup did not add one setup");
+check(
+  duplicate?.library.requirements.filter((requirement) => requirement.setupId === "setup_test_copy").length ===
+    first.components.length,
+  "duplicate setup requirement count mismatch",
+);
+check(
+  duplicate?.library.setups.some((setup) => setup.id === "setup_test_copy" && setup.container?.name === "Gear bin"),
+  "duplicate setup did not copy the container",
+);
+check(duplicate?.library.gear.length === 0, "duplicate setup changed My Gear");
+const deleted = duplicate ? systemsLib.deleteSetupFromLibrary(duplicate.library, "setup_test_copy") : null;
+check(deleted?.setups.length === 1, "deleteSetupFromLibrary did not remove the setup");
+check(
+  deleted?.requirements.every((requirement) => requirement.setupId === linked.id),
+  "deleteSetupFromLibrary left requirements behind",
+);
 
 // --- Result -----------------------------------------------------------------
 
@@ -249,6 +269,6 @@ if (errors.length > 0) {
   console.log(`Existing groups: HikeLoad ${hikeloadCount}, HikeLab ${hikelabCount}, curated ${curatedCount}, REI ${reiCount}`);
   console.log(`Sources: ${enabledSources.length} enabled, all robots.txt checks allowed`);
   console.log(`Harvest by category: ${JSON.stringify(Object.fromEntries(Object.entries(categories).sort((a, b) => b[1] - a[1])))}`);
-  console.log(`Systems: ${SYSTEM_SEEDS.length}; templates: ${TEMPLATES.length} active, ${RETIRED_TEMPLATE_IDS.size} retired; apply/update lifecycle passed`);
+  console.log(`Templates: ${SYSTEM_SEEDS.length} legacy groups; ${TEMPLATES.length} active, ${RETIRED_TEMPLATE_IDS.size} retired; setup apply/container/duplicate lifecycle passed`);
   console.log(`Unique ids: ${ids.size}; unique brand+model keys: ${keys.size}`);
 }

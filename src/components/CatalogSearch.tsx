@@ -167,7 +167,7 @@ export function CatalogSearch({ unit, selected, context, onSelect, onClear }: Ca
         </div>
       ) : (
         <div className="catalog-suggestions">
-          <span>{context?.name || context?.category ? "For this component" : "Try"}</span>
+          <span>{context?.name || context?.category ? "For this requirement" : "Try"}</span>
           {trySearches.map((search) => (
             <button key={search} type="button" className="chip" onClick={() => chooseQuery(search)}>
               {search}
