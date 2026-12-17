@@ -174,21 +174,6 @@ export function BackpackIcon({ size = 16 }: IconProps) {
   );
 }
 
-export function CompassIcon({ size = 16 }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <circle cx="8" cy="8" r="5.6" stroke="currentColor" strokeWidth="1.25" />
-      <path
-        d="m10.1 5.9-1.2 3-3 1.2 1.2-3 3-1.2Z"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 export function GridIcon({ size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">

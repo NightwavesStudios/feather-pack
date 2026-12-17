@@ -7,13 +7,11 @@ import { startingPointCounts } from "../lib/systems";
 import { ChevronDownIcon, ChevronRightIcon, CopyIcon, PlusIcon, GridIcon } from "./icons";
 import { Sheet } from "./Sheet";
 
-export type SetupCreatorStep = "choose" | "suggested" | "scratch" | "duplicate";
+type SetupCreatorStep = "choose" | "suggested" | "scratch" | "duplicate";
 
 interface CreateSetupSheetProps {
   setupCount: number;
   setupOptions?: Array<{ id: string; name: string; activity: string; description?: string; requirementCount: number }>;
-  initialStep?: SetupCreatorStep;
-  initialActivity?: string;
   onUseStartingPoint: (startingPoint: StartingPoint) => void;
   onCreateScratch: (draft: SetupDraft) => void;
   onDuplicateSetup: (setupId: string) => void;
@@ -27,7 +25,8 @@ const STEP_COPY: Record<SetupCreatorStep, { title: string; subtitle: string }> =
   },
   suggested: {
     title: "Suggested starting points",
-    subtitle: "Pick a complete ready-made setup. You can edit every requirement after.",
+    subtitle:
+      "Pick a complete ready-made setup. You can edit every requirement and choose a container after you create it.",
   },
   scratch: {
     title: "Start from scratch",
@@ -42,16 +41,14 @@ const STEP_COPY: Record<SetupCreatorStep, { title: string; subtitle: string }> =
 export function CreateSetupSheet({
   setupCount,
   setupOptions = [],
-  initialStep,
-  initialActivity,
   onUseStartingPoint,
   onCreateScratch,
   onDuplicateSetup,
   onClose,
 }: CreateSetupSheetProps) {
-  const [step, setStep] = useState<SetupCreatorStep>(initialStep ?? (initialActivity ? "scratch" : "choose"));
+  const [step, setStep] = useState<SetupCreatorStep>("choose");
   const [name, setName] = useState("");
-  const [activity, setActivity] = useState(initialActivity ?? "Backpacking");
+  const [activity, setActivity] = useState("Backpacking");
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -221,11 +218,7 @@ export function CreateSetupSheet({
             </p>
           )}
           <div className="sheet-actions">
-            <button
-              type="button"
-              className="btn"
-              onClick={() => (initialActivity ? onClose() : setStep("choose"))}
-            >
+            <button type="button" className="btn" onClick={() => setStep("choose")}>
               Back
             </button>
             <button type="submit" className="btn primary">

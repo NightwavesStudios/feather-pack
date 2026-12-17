@@ -259,7 +259,7 @@ export function SetupDetailView({
             </>
           ) : (
             <button type="button" className="btn small" onClick={() => setEditingContainer(true)}>
-              Assign container
+              Choose container
             </button>
           )}
         </div>
@@ -316,7 +316,12 @@ export function SetupDetailView({
                           aria-hidden="true"
                         />
                         <span className="req-copy">
-                          <span className="req-name">{requirement.name}</span>
+                          <span className="req-name-line">
+                            <span className="req-name">{requirement.name}</span>
+                            {requirement.perishable && (
+                              <span className="req-tag">Perishable</span>
+                            )}
+                          </span>
                           {requirement.description && (
                             <span className="req-sub">{requirement.description}</span>
                           )}

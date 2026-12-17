@@ -32,23 +32,20 @@ import {
 } from "./lib/systems";
 import { mergeGearDuplicates } from "./lib/duplicates";
 import { makeGear, makeRequirement, makeSetup } from "./lib/factories";
-import { DiscoverView } from "./components/DiscoverView";
 import { MySetupsView } from "./components/MySetupsView";
 import { SetupDetailView } from "./components/SetupDetailView";
 import { MyGearView } from "./components/MyGearView";
 import { SettingsView } from "./components/SettingsView";
-import { CreateSetupSheet, type SetupCreatorStep } from "./components/CreateSetupSheet";
+import { CreateSetupSheet } from "./components/CreateSetupSheet";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import {
   BackpackIcon,
   BrandMark,
-  CompassIcon,
   LayersIcon,
   SettingsIcon,
 } from "./components/icons";
 
 type Route =
-  | { view: "discover" }
   | { view: "setups" }
   | { view: "setup"; setupId: string }
   | { view: "gear" }
@@ -59,11 +56,6 @@ interface ConfirmState {
   message: string;
   confirmLabel: string;
   action: () => void;
-}
-
-interface SetupCreatorState {
-  step?: SetupCreatorStep;
-  activity?: string;
 }
 
 function safeDecode(value: string): string {
@@ -77,12 +69,10 @@ function safeDecode(value: string): string {
 function parseRoute(hash: string): Route {
   const path = hash.replace(/^#\/?/, "").split("?")[0];
   const parts = path.split("/").filter(Boolean).map(safeDecode);
-  if (parts[0] === "discover") return { view: "discover" };
   if (parts[0] === "gear") return { view: "gear" };
   if (parts[0] === "settings") return { view: "settings" };
   if (parts[0] === "setups" && parts[1]) return { view: "setup", setupId: parts[1] };
   if (parts[0] === "setups") return { view: "setups" };
-  if (parts[0] === "templates") return { view: "discover" };
   if (parts[0] === "systems") {
     if (parts[2] === "configs" && parts[3]) {
       return { view: "setup", setupId: parts[3] };
@@ -122,7 +112,7 @@ export default function App() {
   const [saveFailed, setSaveFailed] = useState(false);
   const saveFailedRef = useRef(false);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
-  const [setupCreator, setSetupCreator] = useState<SetupCreatorState | null>(null);
+  const [setupCreatorOpen, setSetupCreatorOpen] = useState(false);
   const [hash, setHash] = useState(() => window.location.hash);
 
   const route = useMemo(() => parseRoute(hash), [hash]);
@@ -161,8 +151,7 @@ export default function App() {
 
   useEffect(() => {
     let title = "Kitnest — Outdoor gear setups";
-    if (route.view === "discover") title = "Discover · Kitnest";
-    else if (route.view === "setups") title = "My Setups · Kitnest";
+    if (route.view === "setups") title = "My Setups · Kitnest";
     else if (route.view === "gear") title = "My Gear · Kitnest";
     else if (route.view === "settings") title = "Settings / Backup · Kitnest";
     else if (route.view === "setup") {
@@ -183,7 +172,7 @@ export default function App() {
   const createScratchSetup = (draft: SetupDraft) => {
     const setup = makeSetup({ ...draft, name: uniqueSetupName(library.setups, draft.name) });
     setLibrary((current) => ({ ...current, setups: [...current.setups, setup] }));
-    setSetupCreator(null);
+    setSetupCreatorOpen(false);
     navigate(`/setups/${setup.id}`);
     notify(`${setup.name} created`);
   };
@@ -191,7 +180,7 @@ export default function App() {
   const handleUseStartingPoint = (startingPoint: StartingPoint) => {
     const result = applyStartingPoint(library, startingPoint);
     setLibrary(result.library);
-    setSetupCreator(null);
+    setSetupCreatorOpen(false);
     navigate(`/setups/${result.setupId}`);
     notify(
       `${startingPoint.name} added to My Setups · ${result.addedRequirements} ${
@@ -205,7 +194,7 @@ export default function App() {
     if (!result) return;
     const copy = result.library.setups.find((setup) => setup.id === result.setupId);
     setLibrary(result.library);
-    setSetupCreator(null);
+    setSetupCreatorOpen(false);
     navigate(`/setups/${result.setupId}`);
     notify(copy ? `Duplicated as ${copy.name}` : "Setup duplicated");
   };
@@ -326,15 +315,8 @@ export default function App() {
   /* ---------- Render ---------- */
 
   let content;
-  if (route.view === "discover") {
-    content = (
-      <DiscoverView
-        onUseStartingPoint={handleUseStartingPoint}
-        onCreateForActivity={(activity) => setSetupCreator({ step: "scratch", activity })}
-      />
-    );
-  } else if (route.view === "setups") {
-    content = <MySetupsView library={library} onCreateSetup={() => setSetupCreator({})} />;
+  if (route.view === "setups") {
+    content = <MySetupsView library={library} onCreateSetup={() => setSetupCreatorOpen(true)} />;
   } else if (route.view === "setup") {
     const setup = library.setups.find((entry) => entry.id === route.setupId);
     content = setup ? (
@@ -395,14 +377,6 @@ export default function App() {
           </a>
 
           <nav className="nav" aria-label="Main navigation">
-            <a
-              className="nav-link"
-              href="#/discover"
-              aria-current={route.view === "discover" ? "page" : undefined}
-            >
-              <CompassIcon size={16} />
-              Discover
-            </a>
             <a
               className="nav-link"
               href="#/setups"
@@ -466,15 +440,6 @@ export default function App() {
         <nav className="tabbar" aria-label="Main navigation">
           <a
             className="tab-link"
-            href="#/discover"
-            aria-current={route.view === "discover" ? "page" : undefined}
-            aria-label="Discover"
-          >
-            <CompassIcon size={19} />
-            <span>Discover</span>
-          </a>
-          <a
-            className="tab-link"
             href="#/setups"
             aria-current={isSetupsRoute ? "page" : undefined}
             aria-label="My Setups"
@@ -494,7 +459,7 @@ export default function App() {
         </nav>
       </div>
 
-      {setupCreator && (
+      {setupCreatorOpen && (
         <CreateSetupSheet
           setupCount={library.setups.length}
           setupOptions={library.setups.map((setup) => ({
@@ -506,12 +471,10 @@ export default function App() {
               (requirement) => requirement.setupId === setup.id,
             ).length,
           }))}
-          initialStep={setupCreator.step}
-          initialActivity={setupCreator.activity}
           onUseStartingPoint={handleUseStartingPoint}
           onCreateScratch={createScratchSetup}
           onDuplicateSetup={duplicateSetup}
-          onClose={() => setSetupCreator(null)}
+          onClose={() => setSetupCreatorOpen(false)}
         />
       )}
 

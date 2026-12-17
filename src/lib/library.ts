@@ -165,6 +165,7 @@ function normalizeRequirementV5(raw: unknown): Requirement | null {
     ...(description ? { description } : {}),
     category: text(raw.category) ?? "General",
     optional: raw.optional === true,
+    ...(raw.perishable === true ? { perishable: true } : {}),
     qty,
     ...(note ? { note } : {}),
     ...(specs.length > 0 ? { specs } : {}),
@@ -966,6 +967,7 @@ function sameRequirementContent(first: Requirement, second: Requirement): boolea
     (first.description ?? "") === (second.description ?? "") &&
     first.category === second.category &&
     first.optional === second.optional &&
+    (first.perishable ?? false) === (second.perishable ?? false) &&
     first.qty === second.qty &&
     (first.note ?? "") === (second.note ?? "") &&
     JSON.stringify(first.specs ?? []) === JSON.stringify(second.specs ?? []) &&

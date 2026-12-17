@@ -1738,12 +1738,32 @@ textarea {
   min-width: 0;
 }
 
+.req-name-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
 .req-name {
   color: var(--ink);
   font-size: 14px;
   font-weight: 500;
   line-height: 1.35;
   overflow-wrap: anywhere;
+}
+
+.req-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--st-need-bg);
+  color: var(--st-need);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
 }
 
 .req-sub {
@@ -2451,149 +2471,6 @@ textarea {
   font-weight: 500;
 }
 
-/* ---------- Discover ---------- */
-
-.discover-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  align-items: start;
-}
-
-.discover-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  padding: 18px 18px 16px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-}
-
-.discover-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 10px;
-}
-
-.discover-head h2 {
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.25;
-}
-
-.discover-count {
-  color: var(--faint);
-  font-family: var(--mono);
-  font-size: 10.5px;
-  white-space: nowrap;
-}
-
-.discover-desc {
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.discover-needs h3,
-.discover-starts h3 {
-  margin-bottom: 5px;
-  color: var(--ink-2);
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.discover-needs ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.discover-needs li {
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--ink-2);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.discover-starts {
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-
-.discover-start-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.discover-start {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  padding: 10px 11px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg);
-  text-align: left;
-  transition: border-color 0.12s ease, background 0.12s ease;
-}
-
-.discover-start:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.discover-start-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.discover-start-copy strong {
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.35;
-}
-
-.discover-start-copy span {
-  color: var(--muted);
-  font-size: 11.5px;
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.discover-start-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex: none;
-  color: var(--accent);
-  font-family: var(--mono);
-  font-size: 10.5px;
-  white-space: nowrap;
-}
-
-.discover-actions {
-  margin-top: auto;
-  padding-top: 2px;
-}
-
 /* ---------- Create setup sheet ---------- */
 
 .setup-method-list {
@@ -3045,7 +2922,7 @@ textarea {
     left: 0;
     z-index: 30;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 2px;
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
@@ -3079,8 +2956,7 @@ textarea {
 }
 
 @media (max-width: 760px) {
-  .setup-grid,
-  .discover-grid {
+  .setup-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -3157,8 +3033,7 @@ textarea {
     padding: 16px;
   }
 
-  .setup-card,
-  .discover-card {
+  .setup-card {
     padding: 16px;
   }
 
@@ -3166,15 +3041,13 @@ textarea {
     padding: 14px;
   }
 
-  .start-row,
-  .discover-start {
+  .start-row {
     flex-direction: column;
     align-items: stretch;
     gap: 6px;
   }
 
-  .start-meta,
-  .discover-start-meta {
+  .start-meta {
     align-self: flex-start;
   }
 

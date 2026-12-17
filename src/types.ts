@@ -111,6 +111,8 @@ export interface Requirement {
   category: string;
   /** Optional requirements never lower completion. */
   optional: boolean;
+  /** True when the item runs out or expires and needs restocking or replacement. */
+  perishable?: boolean;
   qty: number;
   note?: string;
   /** Suggested criteria or guidance for this role, not product specs. */
@@ -124,6 +126,7 @@ export interface RequirementDraft {
   description?: string;
   category: string;
   optional: boolean;
+  perishable?: boolean;
   qty: number;
   note?: string;
   specs?: GearSpec[];

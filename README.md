@@ -21,7 +21,7 @@ Setup (3-season backpacking)
 - Each setup has a **name**, an **activity**, an optional **description**, an optional **container**, and a creation time.
 - Setups can be renamed, edited, duplicated, and deleted. Deleting a setup removes its requirements. Products stay in My Gear.
 - Duplicating a setup copies its requirements and product links. Products themselves are not copied.
-- A **container** is the pack, bag, bin, or other item that carries a setup. It can be a plain name or point at a product in My Gear. It is not a requirement and does not count toward readiness or weight.
+- A **container** is the pack, duffel, gear bin, or other item that carries a setup. Open **Choose container** in the Container section at the top of a setup to pick a product from My Gear or type a name. It is not a requirement and does not count toward readiness or weight.
 
 ### Requirements
 
@@ -33,6 +33,7 @@ Each requirement has:
 - **Category**: a text label used to group rows inside the setup. The form suggests standard category names and existing categories, and accepts custom text.
 - **Description**: what the role does in the setup.
 - **Required or Optional**: optional requirements never lower readiness.
+- **Perishable**: marks items that run out or expire, such as food, fuel, sunscreen, batteries, chalk, and first-aid supplies. It shows as a Perishable tag and does not change readiness.
 - **Quantity**: whole number from 1 to 999.
 - **Note**: advice for this setup.
 - **Suggested criteria**: labelled values such as `R-value: 3 to 4`. These are guidance, not product specifications.
@@ -58,33 +59,33 @@ My Gear supports search across name, brand, model, category, notes, and specific
 
 Deleting a product unassigns it from every requirement. Requirements and setups stay. Editing a product updates every requirement and setup that references it.
 
-## Discover and starting points
-
-**Discover** shows the outdoor activities: Hiking, Climbing, Backpacking, Caving, Mountaineering, Camping, Bikepacking, Paddling, Ski touring, and Other adventure. Each activity card lists what you need for that activity and its suggested starting points.
+## Starting points
 
 A **starting point** is a complete, ready-made setup. There are 13 starting points:
 
 | Starting point | Activity | What it covers |
 | --- | --- | --- |
-| Day hike | Hiking | Daypack, water, layers, rain jacket, navigation, light, first aid |
-| 3-season backpacking | Backpacking | Backpack, tent, sleep system, stove and cook kit, water filter, clothing, first aid |
-| Winter backpacking | Backpacking | 4-season tent, winter sleep system, cold-weather clothing, stove, bottles, optional avalanche kit |
-| Camping | Camping | Tent or hammock, sleep system, camp stove and cook kit, light, camp comfort, first aid |
-| Bouldering | Climbing | Shoes, chalk, crash pad, brush, water, optional bag and tape |
-| Sport and top-rope climbing | Climbing | Rope, harness, belay gear, quickdraws, helmet, shoes |
-| Trad and multi-pitch climbing | Climbing | Rope, trad rack, quickdraws, anchor material, harness, helmet, shoes |
-| Via ferrata | Climbing | Lanyard set, harness, helmet, gloves, approach shoes |
-| Alpine mountaineering | Mountaineering | Boots, crampons, ice axe, rope, crevasse rescue, avalanche rescue, storm layers |
-| Caving | Caving | Helmet, three lights, coveralls, knee pads, gloves, boots, pack, first aid |
-| Bikepacking | Bikepacking | Bike, bags, helmet, lights, repair kit, water, tent and sleep kit, layers |
-| Paddling | Paddling | Boat, paddle, life jacket, dry bag, water shoes, jacket, water, first aid |
-| Ski touring | Ski touring | Skis or splitboard, boots, skins, poles, helmet and goggles, avalanche kit, layers |
+| Day hike | Hiking | Trail food, water, filter, layers, rain jacket, navigation, light, first aid, sun protection |
+| 3-season backpacking | Backpacking | Tent, sleep system, stove and cook kit, food, water filter, clothing, navigation, first aid, toilet kit, optional bear storage |
+| Winter backpacking | Backpacking | 4-season tent, winter sleep system, cold-weather clothing, stove and food, navigation, sun protection, optional avalanche kit |
+| Camping | Camping | Tent or hammock, sleep system, camp stove and cook kit, food, water, light, camp comfort, first aid |
+| Bouldering | Climbing | Shoes, chalk bag and chalk, crash pad, water, first aid, optional brush and tape |
+| Sport and top-rope climbing | Climbing | Rope, harness, belay gear, quickdraws, helmet, shoes, food, water, first aid |
+| Trad and multi-pitch climbing | Climbing | Rope, trad rack, nut tool, quickdraws, anchor material, harness, helmet, shoes, light, food and water, first aid |
+| Via ferrata | Climbing | Lanyard set, harness, helmet, gloves, approach shoes, layers, food and water, first aid |
+| Alpine mountaineering | Mountaineering | Boots, crampons, ice axe, rope, rescue gear, avalanche kit, storm layers, food and water, first aid |
+| Caving | Caving | Helmet, three lights, coveralls, knee pads, gloves, boots, water, food, map, first aid |
+| Bikepacking | Bikepacking | Bike, helmet, lights, repair kit, water, food, tent and sleep kit, layers, first aid |
+| Paddling | Paddling | Boat, paddle, life jacket, water shoes, jacket, water, food, sun protection, first aid |
+| Ski touring | Ski touring | Skis or splitboard, boots, skins, poles, helmet and goggles, avalanche kit, layers, food and water, first aid |
 
 - Applying a starting point creates a new setup with its activity, description, and generic requirements. Every requirement can be edited or removed.
 - Starting points never add products to My Gear and never change products in My Gear.
+- Starting points do not add a pack, bag, or other carry item. Pick the container in the **Container** section at the top of the setup: a pack, duffel, gear bin, or any other container.
+- Starting points mark each requirement as **Required** or **Optional**, and include realistic quantities, suggested criteria, and notes for the conditions where an item is needed.
+- Starting points mark **Perishable** items such as food, fuel, sunscreen, batteries, chalk, and first-aid supplies. These items run out or expire, so restock or replace them before each trip. Perishable is a reminder only; readiness still follows Required and Optional.
 - Starting points contain generic requirement names, descriptions, suggested criteria, and notes. They contain no brands, product records, or weights.
 - In **Create a setup**, you can use a suggested starting point, start from scratch, or duplicate an existing setup.
-- In **Discover**, each activity card lists its starting points and has a **Start from scratch** button that creates an empty setup with that activity.
 
 Kitnest used to store gear in **systems** and **configurations** (version 4 and earlier). Version 5 libraries store **setups** and **requirements** instead. Old data upgrades on load and on import. Old version 3 template placeholder products become generic requirements using a small legacy lookup table, and links to real products become requirement product links.
 
@@ -217,13 +218,12 @@ Download backup creates `kitnest-backup-YYYY-MM-DD.json` with `app`, `version: 5
 
 Kitnest uses hash routes, so it works as a static site without server rewrites:
 
-- `#/discover`: activities and suggested starting points
 - `#/setups`: My Setups
 - `#/setups/:setupId`: one setup
 - `#/gear`: My Gear
 - `#/settings`: settings and backups
 
-Old links such as `#/templates`, `#/systems`, and `#/systems/:systemId/configs/:configId` still open the matching new view.
+Old links such as `#/discover`, `#/templates`, `#/systems`, and `#/systems/:systemId/configs/:configId` open My Setups or the matching setup.
 
 Desktop uses a left sidebar. Small screens use a top brand bar and bottom tab bar. Dialogs use accessible sheets and confirmation prompts. The My Setups and My Gear tabs show their counts.
 
@@ -239,12 +239,11 @@ src/
   styles.css               Main layout, components, and theme styles
   requirements.css         Setup and requirement styles
   components/
-    DiscoverView.tsx       Activities, needs lists, and starting points
     MySetupsView.tsx       Setup cards with readiness
     SetupDetailView.tsx    One setup, readiness, groups, requirements
     SetupDetailsSheet.tsx  Edit setup name, activity, and description
     CreateSetupSheet.tsx   Create from starting point, scratch, or duplicate
-    ContainerSheet.tsx     Choose a pack, bag, bin, or other container
+    ContainerSheet.tsx     Choose a pack, duffel, gear bin, or other container
     RequirementSheet.tsx   Add/edit a requirement and assign products
     MyGearView.tsx         Product inventory, filters, usage, duplicates
     GearForm.tsx           Add/edit a product form
@@ -260,7 +259,7 @@ src/
   data/
     startingPoints.ts      13 complete starting points for setups
     legacyPlaceholders.ts  Old version 3 placeholder names for migration
-    systems.ts             Legacy activity groups and category order
+    systems.ts             Standard requirement category order
     catalog/
       types.ts             Catalogue item type
       index.ts             Catalogue data merge, count, search index
@@ -271,7 +270,7 @@ src/
       specialty.ts         Curated specialty presets
       harvested/           Generated harvested presets (do not edit by hand)
   lib/
-    activities.ts          Activity ids, labels, descriptions, and needs
+    activities.ts          Activity ids and labels
     duplicates.ts          Duplicate product detection and merge
     factories.ts           Validated record creation helpers
     ids.ts                 Id generator

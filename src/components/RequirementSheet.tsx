@@ -53,6 +53,7 @@ export function RequirementSheet({
   const [category, setCategory] = useState(requirement?.category ?? defaultCategory);
   const [description, setDescription] = useState(requirement?.description ?? "");
   const [optional, setOptional] = useState(requirement?.optional ?? false);
+  const [perishable, setPerishable] = useState(requirement?.perishable ?? false);
   const [qty, setQty] = useState(requirement?.qty ?? 1);
   const [note, setNote] = useState(requirement?.note ?? "");
   const [productIds, setProductIds] = useState<string[]>(requirement?.productIds ?? []);
@@ -153,6 +154,7 @@ export function RequirementSheet({
       description: description.trim() || undefined,
       category: category.trim() || "Uncategorised",
       optional,
+      perishable,
       qty,
       note: note.trim() || undefined,
       productIds: productIds.filter((id) => knownIds.has(id)),
@@ -543,6 +545,22 @@ export function RequirementSheet({
                 </button>
               </div>
               <span className="form-hint">Optional items do not count as missing equipment.</span>
+            </div>
+
+            <div className="field">
+              <span className="field-label">Perishable</span>
+              <div className="segmented" role="group" aria-label="Perishable item">
+                <button type="button" aria-pressed={!perishable} onClick={() => setPerishable(false)}>
+                  No
+                </button>
+                <button type="button" aria-pressed={perishable} onClick={() => setPerishable(true)}>
+                  Yes
+                </button>
+              </div>
+              <span className="form-hint">
+                Perishable and consumable items run out or expire. Restock or replace them before
+                each trip.
+              </span>
             </div>
 
             {requirement?.specs && requirement.specs.length > 0 && (

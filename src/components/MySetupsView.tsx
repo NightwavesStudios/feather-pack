@@ -39,17 +39,13 @@ export function MySetupsView({ library, onCreateSetup }: MySetupsViewProps) {
         <div className="empty-panel setup-empty">
           <h2>No setups yet</h2>
           <p>
-            Start with a suggested equipment list, start from scratch, or explore activities in
-            Discover to see what you need.
+            Start with a suggested equipment list, or start from scratch and add your own gear.
           </p>
           <div className="empty-actions">
             <button type="button" className="btn primary" onClick={onCreateSetup}>
               <PlusIcon size={15} />
               Create a setup
             </button>
-            <a className="btn" href="#/discover">
-              Explore Discover
-            </a>
           </div>
         </div>
       ) : (

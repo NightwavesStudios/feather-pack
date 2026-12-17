@@ -257,9 +257,6 @@ export function MyGearView({
               <PlusIcon size={15} />
               Add your first product
             </button>
-            <a className="btn" href="#/discover">
-              Explore Discover
-            </a>
           </div>
         </div>
       ) : (

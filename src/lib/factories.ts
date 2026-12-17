@@ -85,6 +85,7 @@ export function makeRequirement(
     ...(description ? { description } : {}),
     category: draft.category.trim() || "General",
     optional: Boolean(draft.optional),
+    ...(draft.perishable ? { perishable: true } : {}),
     qty: clampQuantity(draft.qty),
     ...(note ? { note } : {}),
     ...(specs.length > 0 ? { specs } : {}),

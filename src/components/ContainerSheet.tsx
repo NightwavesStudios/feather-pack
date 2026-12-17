@@ -66,8 +66,8 @@ export function ContainerSheet({
 
   return (
     <Sheet
-      title={existingContainer ? "Change container" : "Assign a container"}
-      subtitle="Pick a product from My Gear or name any container. A container is not a requirement."
+      title={existingContainer ? "Change container" : "Choose a container"}
+      subtitle="Pick a pack, duffel, or gear bin from My Gear, or name your own. A container is not a requirement."
       onClose={onClose}
     >
       {allGear.length > 0 ? (
@@ -84,7 +84,7 @@ export function ContainerSheet({
             />
           </div>
           <p className="form-hint container-hint">
-            Packs and bags show first. Any product can be used as a container.
+            Packs, duffels and gear bins show first. Any product can be a container.
           </p>
           {filteredGear.length === 0 ? (
             <p className="pick-empty">No products match “{query.trim()}”.</p>
